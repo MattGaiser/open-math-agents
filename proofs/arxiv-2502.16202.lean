@@ -16,7 +16,7 @@ namespace PCFLocalBranches
 open Polynomial IsLocalRing Function List
 open scoped Ring
 
-lemma exists_root_complete {R : Type*} [CommRing R] (I : Ideal R)
+noncomputable def exists_root_complete {R : Type*} [CommRing R] (I : Ideal R)
     [IsAdicComplete I R] (f : R[X]) (a₀ : R) (h₁ : f.eval a₀ ∈ I)
     (h₂ : IsUnit (Ideal.Quotient.mk I (f.derivative.eval a₀))) :
     ∃ a : R, f.IsRoot a ∧ a - a₀ ∈ I := by
@@ -104,7 +104,7 @@ lemma exists_root_complete {R : Type*} [CommRing R] (I : Ideal R)
       rw [SModEq.zero, Ideal.neg_mem_iff]
       exact Ideal.mul_mem_right _ _ h₁
 
-lemma exists_powerSeries_root {K : Type*} [Field K]
+noncomputable def exists_powerSeries_root {K : Type*} [Field K]
     (f : (PowerSeries K)[X]) (b : K)
     (h₀ : PowerSeries.constantCoeff (f.eval (PowerSeries.C b)) = 0)
     (h₁ : PowerSeries.constantCoeff (f.derivative.eval (PowerSeries.C b)) ≠ 0) :
@@ -121,17 +121,6 @@ lemma exists_powerSeries_root {K : Type*} [Field K]
   refine ⟨β,?_,hβ⟩
   rwa [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff, map_sub,
     PowerSeries.constantCoeff_C, sub_eq_zero] at hβb
-
-lemma powerSeries_root_unique {K : Type*} [Field K]
-    (f : (PowerSeries K)[X]) (β γ : PowerSeries K)
-    (hβ : f.eval β = 0) (hγ : f.eval γ = 0)
-    (hconst : PowerSeries.constantCoeff β = PowerSeries.constantCoeff γ)
-    (hderiv : PowerSeries.constantCoeff (f.derivative.eval β) ≠ 0) : β = γ := by
-  apply IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub hβ hγ
-  · rw [PowerSeries.isUnit_iff_constantCoeff, map_sub, hconst, sub_self]
-    exact not_isUnit_zero
-  · rw [PowerSeries.isUnit_iff_constantCoeff]
-    exact hderiv.isUnit
 
 noncomputable def rescaleEquiv {K : Type*} [Field K] (u : Kˣ) :
     PowerSeries K ≃ₐ[K] PowerSeries K where
@@ -152,7 +141,7 @@ noncomputable def rescaleEquiv {K : Type*} [Field K] (u : Kˣ) :
     · subst n; simp
     · simp [PowerSeries.coeff_C, h]
 
-lemma constantCoeff_eval {K : Type*} [Field K]
+noncomputable def constantCoeff_eval {K : Type*} [Field K]
     (f : (PowerSeries K)[X]) (b : PowerSeries K) :
     PowerSeries.constantCoeff (f.eval b) =
       (f.map PowerSeries.constantCoeff).eval (PowerSeries.constantCoeff b) := by
@@ -165,7 +154,7 @@ noncomputable def normalizedEquation {K : Type*} [Field K]
     (R : K[X]) (e m : ℕ) : (PowerSeries K)[X] :=
   X ^ e * (R.map PowerSeries.C).comp (C (PowerSeries.X ^ m) * X) - 1
 
-lemma normalizedEquation_constant {K : Type*} [Field K]
+noncomputable def normalizedEquation_constant {K : Type*} [Field K]
     (R : K[X]) (e m : ℕ) (hm : m ≠ 0) :
     (normalizedEquation R e m).map PowerSeries.constantCoeff =
       X ^ e * C (R.eval 0) - 1 := by
@@ -173,7 +162,7 @@ lemma normalizedEquation_constant {K : Type*} [Field K]
     PowerSeries.constantCoeff_X, zero_pow hm, Polynomial.comp_zero,
     Polynomial.eval_zero_map]
 
-theorem exists_ramified_branch {K : Type*} [Field K] [CharZero K]
+noncomputable def exists_ramified_branch {K : Type*} [Field K] [CharZero K]
     (R : K[X]) (e m : ℕ) (he : e ≠ 0) (hm : m ≠ 0)
     (a : K) (ha : a ^ e * R.eval 0 = 1) :
     ∃ β : PowerSeries K, PowerSeries.constantCoeff β = a ∧
@@ -206,14 +195,14 @@ theorem exists_ramified_branch {K : Type*} [Field K] [CharZero K]
     simpa [Q,normalizedEquation,Polynomial.eval_comp] using hQ
   exact sub_eq_zero.mp h
 
-lemma ramified_branch_equation {K : Type*} [Field K]
+noncomputable def ramified_branch_equation {K : Type*} [Field K]
     (R : K[X]) (e m : ℕ) (β : PowerSeries K)
     (hβ : β ^ e * (R.map PowerSeries.C).eval (PowerSeries.X ^ m * β) = 1) :
     (PowerSeries.X ^ m * β) ^ e *
         (R.map PowerSeries.C).eval (PowerSeries.X ^ m * β) = PowerSeries.X ^ (m*e) := by
   rw [mul_pow, mul_assoc, hβ, mul_one, ← pow_mul]
 
-theorem local_factor_branch {K : Type*} [Field K] [CharZero K]
+noncomputable def local_factor_branch {K : Type*} [Field K] [CharZero K]
     (P R : K[X]) (q p : K) (e m : ℕ) (he : e ≠ 0) (hm : m ≠ 0)
     (hfactor : P.comp (X + C q) - C p = X ^ e * R)
     (a : K) (ha : a ^ e * R.eval 0 = 1) :
@@ -231,21 +220,7 @@ theorem local_factor_branch {K : Type*} [Field K] [CharZero K]
   rw [ramified_branch_equation R e m β hroot] at h
   exact (sub_eq_iff_eq_add.mp h).trans (add_comm _ _)
 
-lemma rotated_coefficient {K : Type*} [Field K]
-    (u : K) (m : ℕ) (z : PowerSeries K) :
-    PowerSeries.coeff m (PowerSeries.rescale (u : K) z) = u ^ m * PowerSeries.coeff m z :=
-  PowerSeries.coeff_rescale z u m
-
-lemma distinct_rotations {K : Type*} [Field K]
-    (u v : K) (m : ℕ) (z : PowerSeries K)
-    (hz : PowerSeries.coeff m z ≠ 0) (huv : u ^ m ≠ v ^ m) :
-    PowerSeries.rescale u z ≠ PowerSeries.rescale v z := by
-  intro h
-  have hc := congrArg (PowerSeries.coeff m) h
-  rw [rotated_coefficient, rotated_coefficient] at hc
-  exact huv (mul_right_cancel₀ hz hc)
-
-theorem exists_local_branch {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+noncomputable def exists_local_branch {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
     (P R : K[X]) (q p : K) (e m : ℕ) (he : e ≠ 0) (hm : m ≠ 0)
     (hfactor : P.comp (X + C q) - C p = X ^ e * R) (hR : R.eval 0 ≠ 0) :
     ∃ a : K, ∃ β : PowerSeries K, PowerSeries.constantCoeff β = a ∧ a ≠ 0 ∧
@@ -277,13 +252,13 @@ noncomputable def laurentRotate {K : Type*} [Field K] (u : Kˣ) :
   IsFractionRing.algEquivOfAlgEquiv (K := LaurentSeries K) (L := LaurentSeries K)
     (rescaleEquiv u)
 
-lemma laurentRotate_coe {K : Type*} [Field K] (u : Kˣ) (z : PowerSeries K) :
+noncomputable def laurentRotate_coe {K : Type*} [Field K] (u : Kˣ) (z : PowerSeries K) :
     laurentRotate u (algebraMap (PowerSeries K) (LaurentSeries K) z) =
       algebraMap (PowerSeries K) (LaurentSeries K) (PowerSeries.rescale (u : K) z) := by
   exact IsFractionRing.algEquivOfAlgEquiv_algebraMap
     (K := LaurentSeries K) (L := LaurentSeries K) (rescaleEquiv u) z
 
-lemma laurentRotate_X {K : Type*} [Field K] (u : Kˣ) :
+noncomputable def laurentRotate_X {K : Type*} [Field K] (u : Kˣ) :
     laurentRotate u
         (algebraMap (PowerSeries K) (LaurentSeries K) PowerSeries.X) =
       algebraMap K (LaurentSeries K) u *
@@ -292,7 +267,7 @@ lemma laurentRotate_X {K : Type*} [Field K] (u : Kˣ) :
   change algebraMap (PowerSeries K) (LaurentSeries K) (algebraMap K (PowerSeries K) u) * _ = _
   rw [← IsScalarTower.algebraMap_apply K (PowerSeries K) (LaurentSeries K)]
 
-theorem laurentRotate_fixes_parameter {K : Type*} [Field K]
+noncomputable def laurentRotate_fixes_parameter {K : Type*} [Field K]
     (u : Kˣ) (N : ℕ) (hN : (u : K)^N = 1) (q : K) :
     laurentRotate u (algebraMap K (LaurentSeries K) q +
       (algebraMap (PowerSeries K) (LaurentSeries K) PowerSeries.X)^N) =
@@ -306,7 +281,7 @@ end PCFLocalBranches
 namespace PCFLocalBranches
 open Polynomial
 
-lemma rescale_eval_constant_polynomial {K : Type*} [Field K]
+noncomputable def rescale_eval_constant_polynomial {K : Type*} [Field K]
     (P : K[X]) (u : Kˣ) (z : PowerSeries K) :
     PowerSeries.rescale (u : K) ((P.map PowerSeries.C).eval z) =
       (P.map PowerSeries.C).eval (PowerSeries.rescale (u : K) z) := by
@@ -317,7 +292,7 @@ lemma rescale_eval_constant_polynomial {K : Type*} [Field K]
   simpa only [Polynomial.eval_map, hc] using
     Polynomial.hom_eval₂ P PowerSeries.C (PowerSeries.rescale (u : K)) z
 
-lemma rotated_polynomial_root {K : Type*} [Field K]
+noncomputable def rotated_polynomial_root {K : Type*} [Field K]
     (P : K[X]) (u : Kˣ) (z : PowerSeries K) (p : K) (N : ℕ)
     (hu : (u : K) ^ N = 1)
     (hz : (P.map PowerSeries.C).eval z = PowerSeries.C p + PowerSeries.X ^ N) :
@@ -328,7 +303,7 @@ lemma rotated_polynomial_root {K : Type*} [Field K]
       (rescaleEquiv u).commutes p,
     map_pow, PowerSeries.rescale_X, mul_pow, ← map_pow, hu, map_one, one_mul]
 
-lemma branch_constant_and_coefficient {K : Type*} [Field K]
+noncomputable def branch_constant_and_coefficient {K : Type*} [Field K]
     (q : K) (m : ℕ) (hm : m ≠ 0) (β : PowerSeries K) :
     PowerSeries.constantCoeff (PowerSeries.X ^ m * β + PowerSeries.C q) = q ∧
       PowerSeries.coeff m (PowerSeries.X ^ m * β + PowerSeries.C q) =
@@ -339,40 +314,7 @@ lemma branch_constant_and_coefficient {K : Type*} [Field K]
       simpa using (PowerSeries.coeff_X_pow_mul β m 0)
     simpa [map_add, PowerSeries.coeff_C, hm] using h
 
-theorem exists_distinct_local_root_orbit {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
-    (P R : K[X]) (q p : K) (e m : ℕ) (he : e ≠ 0) (hm : m ≠ 0)
-    (hfactor : P.comp (X + C q) - C p = X ^ e * R) (hR : R.eval 0 ≠ 0)
-    (u : Kˣ) (hu : IsPrimitiveRoot (u : K) (m * e)) :
-    ∃ roots : Fin e → PowerSeries K, Function.Injective roots ∧
-      ∀ i, PowerSeries.constantCoeff (roots i) = q ∧
-        (P.map PowerSeries.C).eval (roots i) = PowerSeries.C p + PowerSeries.X ^ (m * e) := by
-  obtain ⟨a, β, hβ, ha, hP⟩ := exists_local_branch P R q p e m he hm hfactor hR
-  let z := PowerSeries.X ^ m * β + PowerSeries.C q
-  have hz : PowerSeries.constantCoeff z = q ∧ PowerSeries.coeff m z = a := by
-    simpa [z, hβ] using branch_constant_and_coefficient q m hm β
-  have hshort : IsPrimitiveRoot ((u : K) ^ m) e :=
-    IsPrimitiveRoot.pow (Nat.mul_pos (Nat.pos_of_ne_zero hm) (Nat.pos_of_ne_zero he)) hu rfl
-  let roots : Fin e → PowerSeries K := fun i => PowerSeries.rescale (↑(u ^ i.val) : K) z
-  refine ⟨roots, ?_, ?_⟩
-  · intro i j hij
-    have hc := congrArg (PowerSeries.coeff m) hij
-    simp only [roots, PowerSeries.coeff_rescale, Units.val_pow_eq_pow_val, hz.2] at hc
-    have heq := mul_right_cancel₀ ha hc
-    apply Fin.ext
-    apply hshort.pow_inj i.isLt j.isLt
-    simpa only [← pow_mul, Nat.mul_comm] using heq
-  · intro i
-    constructor
-    · change PowerSeries.constantCoeff (PowerSeries.rescale (↑(u ^ i.val) : K) z) = q
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale]
-      simpa using hz.1
-    · apply rotated_polynomial_root P (u ^ i.val) z p (m * e) ?_ hP
-      change ((u : K) ^ i.val) ^ (m * e) = 1
-      calc
-        _ = ((u : K) ^ (m * e)) ^ i.val := by simp only [← pow_mul, Nat.mul_comm]
-        _ = 1 := by rw [hu.pow_eq_one, one_pow]
-
-theorem exists_local_root_with_leading_coefficient {K : Type*}
+noncomputable def exists_local_root_with_leading_coefficient {K : Type*}
     [Field K] [CharZero K] [IsAlgClosed K]
     (P R : K[X]) (q p : K) (e m : ℕ) (he : e ≠ 0) (hm : m ≠ 0)
     (hfactor : P.comp (X + C q) - C p = X ^ e * R) (hR : R.eval 0 ≠ 0) :
@@ -384,7 +326,7 @@ theorem exists_local_root_with_leading_coefficient {K : Type*}
   · exact (branch_constant_and_coefficient q m hm β).1
   · simpa [(branch_constant_and_coefficient q m hm β).2, hβ] using ha
 
-theorem injective_local_rotations {K : Type*} [Field K]
+noncomputable def injective_local_rotations {K : Type*} [Field K]
     (z : PowerSeries K) (e m : ℕ) (he : e ≠ 0) (hm : m ≠ 0)
     (hz : PowerSeries.coeff m z ≠ 0) (u : Kˣ)
     (hu : IsPrimitiveRoot (u : K) (m * e)) :
@@ -404,7 +346,7 @@ end PCFLocalBranches
 namespace PCFLocalBranches
 open Polynomial
 
-theorem powerSeries_X_transcendental {K : Type*} [Field K] :
+noncomputable def powerSeries_X_transcendental {K : Type*} [Field K] :
     Transcendental K (PowerSeries.X : PowerSeries K) := by
   apply transcendental_iff_injective.mpr
   intro P Q h
@@ -412,7 +354,7 @@ theorem powerSeries_X_transcendental {K : Type*} [Field K] :
   simpa only [Polynomial.aeval_def, PowerSeries.algebraMap_eq,
     Polynomial.eval₂_C_X_eq_coe] using h
 
-theorem powerSeries_parameter_transcendental {K : Type*} [Field K]
+noncomputable def powerSeries_parameter_transcendental {K : Type*} [Field K]
     (q : K) (N : ℕ) (hN : N ≠ 0) :
     Transcendental K (PowerSeries.C q + PowerSeries.X ^ N) := by
   have h := (powerSeries_X_transcendental (K := K)).aeval (X ^ N + C q)
@@ -423,34 +365,12 @@ theorem powerSeries_parameter_transcendental {K : Type*} [Field K]
 noncomputable def localParameter {K : Type*} [Field K] (q : K) (N : ℕ) : LaurentSeries K :=
   algebraMap (PowerSeries K) (LaurentSeries K) (PowerSeries.C q + PowerSeries.X ^ N)
 
-theorem localParameter_transcendental {K : Type*} [Field K]
+noncomputable def localParameter_transcendental {K : Type*} [Field K]
     (q : K) (N : ℕ) (hN : N ≠ 0) : Transcendental K (localParameter q N) := by
   exact (transcendental_algebraMap_iff (IsFractionRing.injective (PowerSeries K)
     (LaurentSeries K))).mpr (powerSeries_parameter_transcendental q N hN)
 
-noncomputable def parameterPolynomialMap {K : Type*} [Field K] (q : K) (N : ℕ) :
-    K[X] →ₐ[K] LaurentSeries K := Polynomial.aeval (localParameter q N)
-
-theorem parameterPolynomialMap_injective {K : Type*} [Field K]
-    (q : K) (N : ℕ) (hN : N ≠ 0) : Function.Injective (parameterPolynomialMap q N) :=
-  transcendental_iff_injective.mp (localParameter_transcendental q N hN)
-
-noncomputable def parameterEmbedding {K : Type*} [Field K] (q : K) (N : ℕ) (hN : N ≠ 0) :
-    RatFunc K →ₐ[K] LaurentSeries K :=
-  RatFunc.liftAlgHom (parameterPolynomialMap q N)
-    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (parameterPolynomialMap_injective q N hN))
-
-theorem parameterEmbedding_polynomial {K : Type*} [Field K]
-    (q : K) (N : ℕ) (hN : N ≠ 0) (P : K[X]) :
-    parameterEmbedding q N hN (algebraMap K[X] (RatFunc K) P) =
-      P.eval₂ (algebraMap K (LaurentSeries K)) (localParameter q N) := by
-  unfold parameterEmbedding
-  simpa [parameterPolynomialMap, Polynomial.aeval_def] using
-    (RatFunc.liftAlgHom_apply_div' (parameterPolynomialMap q N)
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (parameterPolynomialMap_injective q N hN)) P 1)
-
-theorem rotation_fixes_localParameter {K : Type*} [Field K]
+noncomputable def rotation_fixes_localParameter {K : Type*} [Field K]
     (q : K) (N : ℕ) (u : Kˣ) (hu : (u : K) ^ N = 1) :
     laurentRotate u (localParameter q N) = localParameter q N := by
   have hc : algebraMap (PowerSeries K) (LaurentSeries K) (PowerSeries.C q) =
@@ -461,21 +381,6 @@ theorem rotation_fixes_localParameter {K : Type*} [Field K]
   simpa only [localParameter, map_add, map_pow, hc] using
     laurentRotate_fixes_parameter u N hu q
 
-theorem rotation_fixes_embedded_polynomial {K : Type*} [Field K]
-    (q : K) (N : ℕ) (hN : N ≠ 0) (u : Kˣ) (hu : (u : K) ^ N = 1) (P : K[X]) :
-    laurentRotate u (parameterEmbedding q N hN (algebraMap K[X] (RatFunc K) P)) =
-      parameterEmbedding q N hN (algebraMap K[X] (RatFunc K) P) := by
-  simp only [parameterEmbedding_polynomial]
-  simpa only [Polynomial.aeval_def, rotation_fixes_localParameter q N u hu] using
-    (Polynomial.aeval_algHom_apply (laurentRotate u) (localParameter q N) P).symm
-
-theorem rotation_fixes_parameterEmbedding {K : Type*} [Field K]
-    (q : K) (N : ℕ) (hN : N ≠ 0) (u : Kˣ) (hu : (u : K) ^ N = 1) (r : RatFunc K) :
-    laurentRotate u (parameterEmbedding q N hN r) = parameterEmbedding q N hN r := by
-  induction r using RatFunc.induction_on with
-  | f P Q hQ =>
-    simp only [map_div₀, rotation_fixes_embedded_polynomial q N hN u hu]
-
 end PCFLocalBranches
 
 namespace PCFLocalBranches
@@ -483,12 +388,12 @@ open Polynomial
 open scoped BigOperators
 open scoped Classical
 
-lemma constantCoeff_rescale_eq {K : Type*} [Field K] (u : K) (z : PowerSeries K) :
+noncomputable def constantCoeff_rescale_eq {K : Type*} [Field K] (u : K) (z : PowerSeries K) :
     PowerSeries.constantCoeff (PowerSeries.rescale u z) = PowerSeries.constantCoeff z := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale]
   simp
 
-lemma powerSeries_to_laurent_eval {K : Type*} [Field K]
+noncomputable def powerSeries_to_laurent_eval {K : Type*} [Field K]
     (P : K[X]) (z : PowerSeries K) :
     algebraMap (PowerSeries K) (LaurentSeries K) ((P.map PowerSeries.C).eval z) =
       (P.map (algebraMap K (LaurentSeries K))).eval
@@ -500,7 +405,7 @@ lemma powerSeries_to_laurent_eval {K : Type*} [Field K]
     exact (IsScalarTower.algebraMap_apply K (PowerSeries K) (LaurentSeries K) c).symm
   rw [Polynomial.eval_map, Polynomial.hom_eval₂, hc, Polynomial.eval_map]
 
-theorem local_factor_of_rootMultiplicity {K : Type*} [Field K]
+noncomputable def local_factor_of_rootMultiplicity {K : Type*} [Field K]
     (P : K[X]) (p q : K) (hP : P - C p ≠ 0) :
     ∃ R : K[X],
       P.comp (X + C q) - C p = X ^ ((P - C p).rootMultiplicity q) * R ∧ R.eval 0 ≠ 0 := by
@@ -514,7 +419,7 @@ theorem local_factor_of_rootMultiplicity {K : Type*} [Field K]
   · simpa [R, Polynomial.eval_comp] using
       (Polynomial.eval_divByMonic_pow_rootMultiplicity_ne_zero q hP)
 
-theorem sum_rootMultiplicities {K : Type*} [Field K] [IsAlgClosed K]
+noncomputable def sum_rootMultiplicities {K : Type*} [Field K] [IsAlgClosed K]
     (P : K[X]) : ∑ q : P.roots.toFinset, P.rootMultiplicity (q : K) = P.natDegree := by
   classical
   rw [Finset.sum_coe_sort_eq_attach,
@@ -527,7 +432,7 @@ noncomputable def localOrbitRoot {K : Type*} [Field K]
     (a : Σ i, Fin (e i)) : PowerSeries K :=
   PowerSeries.rescale (↑(u ^ a.2.val) : K) (z a.1)
 
-theorem localOrbitRoot_injective {K : Type*} [Field K]
+noncomputable def localOrbitRoot_injective {K : Type*} [Field K]
     {I : Type*} (z : I → PowerSeries K) (e m : I → ℕ) (N : ℕ)
     (center : I → K) (hc : Function.Injective center)
     (he : ∀ i, e i ≠ 0) (hm : ∀ i, m i ≠ 0) (hmul : ∀ i, m i * e i = N)
@@ -546,7 +451,7 @@ theorem localOrbitRoot_injective {K : Type*} [Field K]
   subst b
   rfl
 
-theorem localOrbitRoot_eval {K : Type*} [Field K]
+noncomputable def localOrbitRoot_eval {K : Type*} [Field K]
     {I : Type*} (P : K[X]) (p : K) (z : I → PowerSeries K) (e : I → ℕ)
     (N : ℕ) (hz : ∀ i, (P.map PowerSeries.C).eval (z i) =
       PowerSeries.C p + PowerSeries.X ^ N)
@@ -559,7 +464,7 @@ theorem localOrbitRoot_eval {K : Type*} [Field K]
     _ = ((u : K) ^ N) ^ a.2.val := by simp only [← pow_mul, Nat.mul_comm]
     _ = 1 := by rw [hu, one_pow]
 
-theorem splitting_from_complete_local_branches {K : Type*} [Field K]
+noncomputable def splitting_from_complete_local_branches {K : Type*} [Field K]
     {I : Type*} [Fintype I] (P : K[X]) (hP : P.natDegree ≠ 0) (p : K)
     (z : I → PowerSeries K) (e m : I → ℕ) (N : ℕ)
     (center : I → K) (hc : Function.Injective center)
@@ -609,7 +514,7 @@ theorem splitting_from_complete_local_branches {K : Type*} [Field K]
   change S.card = f.natDegree
   exact hcard.trans hdeg.symm
 
-theorem ramified_parameter_splits_of_multiplicities_dvd {K : Type*}
+noncomputable def ramified_parameter_splits_of_multiplicities_dvd {K : Type*}
     [Field K] [CharZero K] [IsAlgClosed K]
     (P : K[X]) (hP : P.natDegree ≠ 0) (p : K) (N : ℕ) (hN : N ≠ 0)
     (hdiv : ∀ q : (P - C p).roots.toFinset, (P - C p).rootMultiplicity (q : K) ∣ N) :
@@ -651,79 +556,6 @@ theorem ramified_parameter_splits_of_multiplicities_dvd {K : Type*}
     (fun i : S => (i : K)) Subtype.val_injective
     (fun i => Nat.ne_of_gt (hepos i)) hm hmul hz hlead hroot' hsum u hu
 
-theorem exists_common_ramified_parameter_splitting {K I : Type*}
-    [Field K] [CharZero K] [IsAlgClosed K] [Fintype I]
-    (P : I → K[X]) (hP : ∀ i, (P i).natDegree ≠ 0) (p : K) :
-    ∃ N : ℕ, N ≠ 0 ∧ ∀ i,
-      ((P i).map (algebraMap K (LaurentSeries K)) - C (localParameter p N)).Splits := by
-  classical
-  let S : I → Finset K := fun i => (P i - C p).roots.toFinset
-  let e : (i : I) → S i → ℕ := fun i q => (P i - C p).rootMultiplicity (q : K)
-  have hepos (i : I) (q : S i) : 0 < e i q := by
-    have hQ : P i - C p ≠ 0 := by
-      intro h
-      apply hP i
-      calc
-        (P i).natDegree = (P i - C p).natDegree := by simp
-        _ = 0 := by rw [h]; rfl
-    apply (Polynomial.rootMultiplicity_pos hQ).mpr
-    exact ((P i - C p).mem_roots hQ).mp (Multiset.mem_toFinset.mp q.property)
-  let E : I → ℕ := fun i => ∏ q : S i, e i q
-  let N : ℕ := ∏ i, E i
-  have hN : N ≠ 0 := Nat.ne_of_gt
-    (Finset.prod_pos (fun i _ => Finset.prod_pos (fun q _ => hepos i q)))
-  refine ⟨N, hN, ?_⟩
-  intro i
-  apply ramified_parameter_splits_of_multiplicities_dvd (P i) (hP i) p N hN
-  intro q
-  exact (Finset.dvd_prod_of_mem (e i) (Finset.mem_univ q)).trans
-    (Finset.dvd_prod_of_mem E (Finset.mem_univ i))
-
-theorem exists_ramified_parameter_splitting {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
-    (P : K[X]) (hP : P.natDegree ≠ 0) (p : K) :
-    ∃ N : ℕ, N ≠ 0 ∧
-      (P.map (algebraMap K (LaurentSeries K)) - C (localParameter p N)).Splits := by
-  classical
-  let Q := P - C p
-  have hQ : Q ≠ 0 := by
-    intro h
-    apply hP
-    calc
-      P.natDegree = Q.natDegree := by simp [Q]
-      _ = 0 := by rw [h]; rfl
-  let S : Finset K := Q.roots.toFinset
-  let e : S → ℕ := fun i => Q.rootMultiplicity (i : K)
-  have hepos (i : S) : 0 < e i := by
-    apply (Polynomial.rootMultiplicity_pos hQ).mpr
-    exact (Q.mem_roots hQ).mp (Multiset.mem_toFinset.mp i.property)
-  let N := ∏ i : S, e i
-  have hNpos : 0 < N := Finset.prod_pos (fun i _ => hepos i)
-  have hN : N ≠ 0 := Nat.ne_of_gt hNpos
-  have hdiv (i : S) : e i ∣ N := Finset.dvd_prod_of_mem e (Finset.mem_univ i)
-  let m : S → ℕ := fun i => N / e i
-  have hm (i : S) : m i ≠ 0 :=
-    Nat.ne_of_gt (Nat.div_pos (Nat.le_of_dvd hNpos (hdiv i)) (hepos i))
-  have hmul (i : S) : m i * e i = N := Nat.div_mul_cancel (hdiv i)
-  letI : NeZero N := ⟨hN⟩
-  letI : NeZero (N : K) := ⟨Nat.cast_ne_zero.mpr hN⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot K N
-  let u : Kˣ := (hζ.isUnit hN).unit
-  have hu : IsPrimitiveRoot (u : K) N := by simpa only [u, IsUnit.unit_spec] using hζ
-  have hfactor (i : S) := local_factor_of_rootMultiplicity P p i hQ
-  choose R hfactor hR using hfactor
-  have hlocal (i : S) := exists_local_root_with_leading_coefficient P (R i) i p
-    (e i) (m i) (Nat.ne_of_gt (hepos i)) (hm i) (hfactor i) (hR i)
-  choose z hz hlead hroot using hlocal
-  have hroot' (i : S) : (P.map PowerSeries.C).eval (z i) =
-      PowerSeries.C p + PowerSeries.X ^ N := by
-    simpa only [hmul i] using hroot i
-  have hsum : ∑ i : S, e i = P.natDegree := by
-    simpa [e, S, Q] using sum_rootMultiplicities Q
-  refine ⟨N, hN, ?_⟩
-  exact splitting_from_complete_local_branches P hP p z e m N
-    (fun i : S => (i : K)) Subtype.val_injective
-    (fun i => Nat.ne_of_gt (hepos i)) hm hmul hz hlead hroot' hsum u hu
-
 end PCFLocalBranches
 
 namespace PCFLocalBranches
@@ -735,28 +567,6 @@ noncomputable def ambientRootGaloisElement {F L : Type*} [Field F] [Field L]
   letI : Fact ((f.map (algebraMap F L)).Splits) := ⟨hsplit⟩
   exact Polynomial.Gal.restrict f L σ
 
-theorem ambientRootGaloisElement_commutes {F L : Type*} [Field F] [Field L]
-    [Algebra F L] (f : F[X]) (hsplit : (f.map (algebraMap F L)).Splits)
-    (σ : L ≃ₐ[F] L) :
-    letI : Fact ((f.map (algebraMap F L)).Splits) := ⟨hsplit⟩
-    ∀ x : f.SplittingField,
-      algebraMap f.SplittingField L (ambientRootGaloisElement f hsplit σ x) =
-        σ (algebraMap f.SplittingField L x) := by
-  letI : Fact ((f.map (algebraMap F L)).Splits) := ⟨hsplit⟩
-  intro x
-  exact AlgEquiv.restrictNormal_commutes σ f.SplittingField x
-
-noncomputable def parameterRotation {K : Type*} [Field K]
-    (q : K) (N : ℕ) (hN : N ≠ 0) (u : Kˣ) (hu : (u : K) ^ N = 1) :
-    letI : Algebra (RatFunc K) (LaurentSeries K) :=
-      (parameterEmbedding q N hN).toRingHom.toAlgebra
-    LaurentSeries K ≃ₐ[RatFunc K] LaurentSeries K := by
-  letI : Algebra (RatFunc K) (LaurentSeries K) :=
-    (parameterEmbedding q N hN).toRingHom.toAlgebra
-  exact
-    { (laurentRotate u).toRingEquiv with
-      commutes' := fun r => rotation_fixes_parameterEmbedding q N hN u hu r }
-
 end PCFLocalBranches
 
 namespace PCFLocalBranches
@@ -767,7 +577,7 @@ noncomputable def rationalParameterEmbedding {R L : Type*} [Field R] [Field L] [
   RatFunc.liftAlgHom (Polynomial.aeval t)
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (transcendental_iff_injective.mp ht))
 
-theorem rationalParameterEmbedding_polynomial {R L : Type*} [Field R] [Field L] [Algebra R L]
+noncomputable def rationalParameterEmbedding_polynomial {R L : Type*} [Field R] [Field L] [Algebra R L]
     (t : L) (ht : Transcendental R t) (P : R[X]) :
     rationalParameterEmbedding t ht (algebraMap R[X] (RatFunc R) P) =
       P.eval₂ (algebraMap R L) t := by
@@ -777,7 +587,7 @@ theorem rationalParameterEmbedding_polynomial {R L : Type*} [Field R] [Field L] 
       (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
         (transcendental_iff_injective.mp ht)) P 1)
 
-theorem rationalParameterEmbedding_fixed {R L : Type*} [Field R] [Field L] [Algebra R L]
+noncomputable def rationalParameterEmbedding_fixed {R L : Type*} [Field R] [Field L] [Algebra R L]
     (t : L) (ht : Transcendental R t) (σ : L ≃ₐ[R] L) (hσ : σ t = t) (r : RatFunc R) :
     σ (rationalParameterEmbedding t ht r) = rationalParameterEmbedding t ht r := by
   have hpoly (P : R[X]) : σ (rationalParameterEmbedding t ht
@@ -792,7 +602,7 @@ theorem rationalParameterEmbedding_fixed {R L : Type*} [Field R] [Field L] [Alge
 noncomputable def genericFiber {R : Type*} [Field R] (P : R[X]) : (RatFunc R)[X] :=
   P.map (algebraMap R (RatFunc R)) - C (algebraMap R[X] (RatFunc R) X)
 
-theorem genericFiber_map {R L : Type*} [Field R] [Field L] [Algebra R L]
+noncomputable def genericFiber_map {R L : Type*} [Field R] [Field L] [Algebra R L]
     (P : R[X]) (t : L) (ht : Transcendental R t) :
     (genericFiber P).map (rationalParameterEmbedding t ht).toRingHom =
       P.map (algebraMap R L) - C t := by
@@ -812,7 +622,7 @@ include instBase
 local instance originalLaurentTower : IsScalarTower R K (LaurentSeries K) :=
   IsScalarTower.of_algebraMap_eq (R := R) (S := K) (A := LaurentSeries K) fun _ => rfl
 
-theorem localParameter_transcendental_original_base
+noncomputable def localParameter_transcendental_original_base
     (p : K) (N : ℕ) (hN : N ≠ 0) : Transcendental R (localParameter p N) :=
   (localParameter_transcendental p N hN).of_tower_top R
 
@@ -834,7 +644,7 @@ noncomputable def originalParameterRotation
         (localParameter_transcendental_original_base (R := R) p N hN)
         ((laurentRotate u).restrictScalars R) (rotation_fixes_localParameter p N u hu) r }
 
-theorem original_genericFiber_splits (P : R[X]) (p : K) (N : ℕ) (hN : N ≠ 0)
+noncomputable def original_genericFiber_splits (P : R[X]) (p : K) (N : ℕ) (hN : N ≠ 0)
     (hsplit : ((P.map (algebraMap R K)).map (algebraMap K (LaurentSeries K)) -
       C (localParameter p N)).Splits) :
     letI : Algebra (RatFunc R) (LaurentSeries K) :=
@@ -846,50 +656,30 @@ theorem original_genericFiber_splits (P : R[X]) (p : K) (N : ℕ) (hN : N ≠ 0)
   rw [originalParameterEmbedding, genericFiber_map]
   simpa only [Polynomial.map_map, ← IsScalarTower.algebraMap_eq R K (LaurentSeries K)] using hsplit
 
-noncomputable def originalLocalGaloisElement (P : R[X]) (p : K) (N : ℕ) (hN : N ≠ 0)
-    (hsplit : ((P.map (algebraMap R K)).map (algebraMap K (LaurentSeries K)) -
-      C (localParameter p N)).Splits)
-    (u : Kˣ) (hu : (u : K) ^ N = 1) : (genericFiber P).Gal := by
-  letI : Algebra (RatFunc R) (LaurentSeries K) :=
-    (originalParameterEmbedding (R := R) p N hN).toRingHom.toAlgebra
-  exact ambientRootGaloisElement (genericFiber P)
-    (original_genericFiber_splits P p N hN hsplit)
-    (originalParameterRotation (R := R) p N hN u hu)
-
 end OriginalBase
 end PCFLocalBranches
 
 namespace PCFLocalBranches
 
-lemma laurentRotate_one_apply {K : Type*} [Field K] (z : LaurentSeries K) :
+noncomputable def laurentRotate_one_apply {K : Type*} [Field K] (z : LaurentSeries K) :
     laurentRotate (1 : Kˣ) z = z := by
   obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (PowerSeries K) z
   simp only [map_div₀, laurentRotate_coe, Units.val_one, PowerSeries.rescale_one,
     RingHom.id_apply]
 
-lemma laurentRotate_mul_apply {K : Type*} [Field K]
+noncomputable def laurentRotate_mul_apply {K : Type*} [Field K]
     (u v : Kˣ) (z : LaurentSeries K) :
     laurentRotate (u * v) z = laurentRotate u (laurentRotate v z) := by
   obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (PowerSeries K) z
   simp only [map_div₀, laurentRotate_coe, PowerSeries.rescale_rescale, Units.val_mul]
   rw [mul_comm (u : K) (v : K)]
 
-noncomputable def laurentRotationHom {K : Type*} [Field K] :
-    Kˣ →* (LaurentSeries K ≃ₐ[K] LaurentSeries K) where
-  toFun := laurentRotate
-  map_one' := by apply AlgEquiv.ext; intro z; exact laurentRotate_one_apply z
-  map_mul' u v := by apply AlgEquiv.ext; intro z; exact laurentRotate_mul_apply u v z
-
-lemma laurentRotate_pow {K : Type*} [Field K] (u : Kˣ) (i : ℕ) :
-    laurentRotate (u ^ i) = laurentRotate u ^ i :=
-  (laurentRotationHom (K := K)).map_pow u i
-
 end PCFLocalBranches
 
 namespace PCFLocalBranches
 open Polynomial
 
-theorem ambientRootGaloisElement_pow_smul {F L : Type*} [Field F] [Field L]
+noncomputable def ambientRootGaloisElement_pow_smul {F L : Type*} [Field F] [Field L]
     [Algebra F L] (f : F[X]) (hsplit : (f.map (algebraMap F L)).Splits)
     (σ : L ≃ₐ[F] L) (i : ℕ) :
     letI : Fact ((f.map (algebraMap F L)).Splits) := ⟨hsplit⟩
@@ -901,7 +691,7 @@ theorem ambientRootGaloisElement_pow_smul {F L : Type*} [Field F] [Field L]
   rw [← map_pow]
   exact Polynomial.Gal.restrict_smul (σ ^ i) x
 
-theorem injective_restricted_root_orbit {F L : Type*} [Field F] [Field L]
+noncomputable def injective_restricted_root_orbit {F L : Type*} [Field F] [Field L]
     [Algebra F L] (f : F[X]) (hsplit : (f.map (algebraMap F L)).Splits)
     (σ : L ≃ₐ[F] L) (d : ℕ) :
     letI : Fact ((f.map (algebraMap F L)).Splits) := ⟨hsplit⟩
@@ -926,7 +716,7 @@ end PCFLocalBranches
 namespace PCFRamification
 open Polynomial
 
-theorem rootMultiplicity_of_power_factor {K : Type*} [Field K]
+noncomputable def rootMultiplicity_of_power_factor {K : Type*} [Field K]
     (P R : K[X]) (x : K) (e : ℕ)
     (hfactor : P = (X - C x) ^ e * R) (hR : R.eval x ≠ 0) : P.rootMultiplicity x = e := by
   have hR0 : R ≠ 0 := by intro h; rw [h, Polynomial.eval_zero] at hR; exact hR rfl
@@ -934,7 +724,7 @@ theorem rootMultiplicity_of_power_factor {K : Type*} [Field K]
     Polynomial.rootMultiplicity_mul_X_sub_C_pow hR0,
     Polynomial.rootMultiplicity_eq_zero hR, zero_add]
 
-theorem rootMultiplicity_comp_sub_C {K : Type*} [Field K]
+noncomputable def rootMultiplicity_comp_sub_C {K : Type*} [Field K]
     (P Q : K[X]) (p x : K)
     (hP : P - C p ≠ 0) (hQ : Q - C (Q.eval x) ≠ 0) :
     (P.comp Q - C p).rootMultiplicity x =
@@ -969,14 +759,14 @@ noncomputable def iteratePolynomial {K : Type*} [Field K] (f : K[X]) : ℕ → K
   | 0 => X
   | n + 1 => (iteratePolynomial f n).comp f
 
-lemma eval_iteratePolynomial {K : Type*} [Field K] (f : K[X]) (n : ℕ) (x : K) :
+noncomputable def eval_iteratePolynomial {K : Type*} [Field K] (f : K[X]) (n : ℕ) (x : K) :
     (iteratePolynomial f n).eval x = (fun y => f.eval y)^[n] x := by
   induction n generalizing x with
   | zero => simp [iteratePolynomial]
   | succ n ih =>
     rw [iteratePolynomial, Polynomial.eval_comp, ih, Function.iterate_succ_apply]
 
-lemma natDegree_iteratePolynomial {K : Type*} [Field K] (f : K[X]) (n : ℕ) :
+noncomputable def natDegree_iteratePolynomial {K : Type*} [Field K] (f : K[X]) (n : ℕ) :
     (iteratePolynomial f n).natDegree = f.natDegree ^ n := by
   induction n with
   | zero => simp [iteratePolynomial]
@@ -1028,7 +818,7 @@ def atLevel {n : ℕ} (g : Aut n) (d : ℕ) (hd : d ≤ n) : Equiv.Perm (Word d)
 @[simp] lemma atLevel_mul {n : ℕ} (g h : Aut n) (d : ℕ) (hd : d ≤ n) :
     atLevel (g * h) d hd = atLevel g d hd * atLevel h d hd := rfl
 
-theorem init_atLevel {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (w : Word (d + 1)) :
+noncomputable def init_atLevel {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (w : Word (d + 1)) :
     Fin.init (atLevel g (d + 1) hd w) =
       atLevel g d (by omega) (Fin.init w) :=
   g.property ⟨d, by omega⟩ w
@@ -1040,7 +830,7 @@ def parent (n : ℕ) : Aut (n + 1) →* Aut n where
   map_one' := by apply Subtype.ext; rfl
   map_mul' g h := by apply Subtype.ext; rfl
 
-lemma word_ext {d : ℕ} {w z : Word (d + 1)}
+noncomputable def word_ext {d : ℕ} {w z : Word (d + 1)}
     (hinit : Fin.init w = Fin.init z) (hlast : w (Fin.last d) = z (Fin.last d)) : w = z := by
   apply (Fin.snocEquiv (fun _ : Fin (d + 1) => Fin 3)).symm.injective
   exact Prod.ext hlast hinit
@@ -1048,7 +838,7 @@ lemma word_ext {d : ℕ} {w z : Word (d + 1)}
 def localValue {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) (i : Fin 3) : Fin 3 :=
   atLevel g (d + 1) hd (Fin.snoc v i) (Fin.last d)
 
-theorem localValue_injective {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
+noncomputable def localValue_injective {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
     Function.Injective (localValue g hd v) := by
   intro i j hij
   have hwords : atLevel g (d + 1) hd (Fin.snoc v i) =
@@ -1066,7 +856,7 @@ noncomputable def localPerm {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word
   Equiv.ofBijective (localValue g hd v)
     ⟨localValue_injective g hd v, Finite.surjective_of_injective (localValue_injective g hd v)⟩
 
-theorem action_on_snoc {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) (i : Fin 3) :
+noncomputable def action_on_snoc {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) (i : Fin 3) :
     atLevel g (d + 1) hd (Fin.snoc v i) =
       Fin.snoc (atLevel g d (by omega) v) (localPerm g hd v i) := by
   apply word_ext
@@ -1075,7 +865,7 @@ theorem action_on_snoc {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) (
   · simp only [Fin.snoc_last]
     rfl
 
-theorem localPerm_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
+noncomputable def localPerm_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
     localPerm (g * h) hd v =
       localPerm g hd (atLevel h d (by omega) v) * localPerm h hd v := by
   apply Equiv.ext
@@ -1101,7 +891,7 @@ def fiberPerm {n : ℕ} (g : Equiv.Perm (Word n)) (π : Word n → Equiv.Perm (F
     fiberPerm g π (Fin.snoc v i) = Fin.snoc (g v) (π v i) := by
   simp [fiberPerm, skewEquiv, Fin.snocEquiv]
 
-theorem init_fiberPerm {n : ℕ} (g : Equiv.Perm (Word n))
+noncomputable def init_fiberPerm {n : ℕ} (g : Equiv.Perm (Word n))
     (π : Word n → Equiv.Perm (Fin 3)) (w : Word (n + 1)) :
     Fin.init (fiberPerm g π w) = g (Fin.init w) := by
   induction w using Fin.snocCases with
@@ -1144,11 +934,11 @@ def extend {n : ℕ} (g : Aut n) (π : Word n → Equiv.Perm (Fin 3)) : Aut (n +
   funext d
   exact extend_old g π d
 
-theorem atLevel_extend_old {n : ℕ} (g : Aut n) (π : Word n → Equiv.Perm (Fin 3))
+noncomputable def atLevel_extend_old {n : ℕ} (g : Aut n) (π : Word n → Equiv.Perm (Fin 3))
     (d : ℕ) (hd : d ≤ n) : atLevel (extend g π) d (by omega) = atLevel g d hd := by
   exact extend_old g π ⟨d, Nat.lt_succ_of_le hd⟩
 
-theorem localPerm_extend_last {n : ℕ} (g : Aut n) (π : Word n → Equiv.Perm (Fin 3))
+noncomputable def localPerm_extend_last {n : ℕ} (g : Aut n) (π : Word n → Equiv.Perm (Fin 3))
     (v : Word n) : localPerm (extend g π) (d := n) le_rfl v = π v := by
   apply Equiv.ext
   intro i
@@ -1158,7 +948,7 @@ theorem localPerm_extend_last {n : ℕ} (g : Aut n) (π : Word n → Equiv.Perm 
   rw [htop]
   simp
 
-theorem localPerm_extend_old {n d : ℕ} (g : Aut n)
+noncomputable def localPerm_extend_old {n d : ℕ} (g : Aut n)
     (π : Word n → Equiv.Perm (Fin 3)) (hd : d + 1 ≤ n) (v : Word d) :
     localPerm (extend g π) (by omega) v = localPerm g hd v := by
   apply Equiv.ext
@@ -1167,13 +957,13 @@ theorem localPerm_extend_old {n d : ℕ} (g : Aut n)
   rw [atLevel_extend_old g π (d + 1) hd]
   rfl
 
-theorem parent_localPerm {n d : ℕ} (g : Aut (n + 1)) (hd : d + 1 ≤ n) (v : Word d) :
+noncomputable def parent_localPerm {n d : ℕ} (g : Aut (n + 1)) (hd : d + 1 ≤ n) (v : Word d) :
     localPerm (parent n g) hd v = localPerm g (by omega) v := by
   apply Equiv.ext
   intro i
   rfl
 
-theorem reconstruct {n : ℕ} (g : Aut (n + 1)) :
+noncomputable def reconstruct {n : ℕ} (g : Aut (n + 1)) :
     extend (parent n g) (fun v => localPerm g (d := n) le_rfl v) = g := by
   apply Subtype.ext
   funext d
@@ -1190,17 +980,13 @@ theorem reconstruct {n : ℕ} (g : Aut (n + 1)) :
       rfl
   · exact extend_old (parent n g) _ j
 
-lemma atLevel_parent {n : ℕ} (g : Aut (n + 1)) (d : ℕ) (hd : d ≤ n) :
+noncomputable def atLevel_parent {n : ℕ} (g : Aut (n + 1)) (d : ℕ) (hd : d ≤ n) :
     atLevel (parent n g) d hd = atLevel g d (by omega) := rfl
 
 def levelHom (n d : ℕ) (hd : d ≤ n) : Aut n →* Equiv.Perm (Word d) where
   toFun g := atLevel g d hd
   map_one' := rfl
   map_mul' _ _ := rfl
-
-theorem parent_surjective (n : ℕ) : Function.Surjective (parent n) := by
-  intro g
-  exact ⟨extend g (fun _ => 1), parent_extend g (fun _ => 1)⟩
 
 noncomputable def lastKernelHom (n : ℕ) :
     (parent n).ker →* (Word n → Equiv.Perm (Fin 3)) where
@@ -1222,24 +1008,11 @@ noncomputable def lastKernelHom (n : ℕ) :
     rw [hh]
     rfl
 
-theorem lastKernelHom_injective (n : ℕ) : Function.Injective (lastKernelHom n) := by
+noncomputable def lastKernelHom_injective (n : ℕ) : Function.Injective (lastKernelHom n) := by
   intro g h hlast
   apply Subtype.ext
   rw [← reconstruct g.val, ← reconstruct h.val, g.property, h.property]
   exact congrArg (extend (1 : Aut n)) hlast
-
-theorem lastKernelHom_surjective (n : ℕ) : Function.Surjective (lastKernelHom n) := by
-  intro π
-  let g : (parent n).ker := ⟨extend (1 : Aut n) π, by
-    exact parent_extend (1 : Aut n) π⟩
-  refine ⟨g, ?_⟩
-  funext v
-  exact localPerm_extend_last (1 : Aut n) π v
-
-noncomputable def lastKernelEquiv (n : ℕ) :
-    (parent n).ker ≃* (Word n → Equiv.Perm (Fin 3)) :=
-  MulEquiv.ofBijective (lastKernelHom n)
-    ⟨lastKernelHom_injective n, lastKernelHom_surjective n⟩
 
 abbrev Portrait (n : ℕ) := ∀ d : ℕ, d < n → Word d → Equiv.Perm (Fin 3)
 
@@ -1253,7 +1026,7 @@ def fromPortrait : (n : ℕ) → Portrait n → Aut n
   | 0, _ => 1
   | n + 1, σ => extend (fromPortrait n (restrictPortrait σ)) (σ n (Nat.lt_succ_self n))
 
-theorem localPerm_fromPortrait : ∀ (n : ℕ) (σ : Portrait n) (d : ℕ) (hd : d < n) (v : Word d),
+noncomputable def localPerm_fromPortrait : ∀ (n : ℕ) (σ : Portrait n) (d : ℕ) (hd : d < n) (v : Word d),
     localPerm (fromPortrait n σ) (Nat.succ_le_of_lt hd) v = σ d hd v := by
   intro n
   induction n with
@@ -1269,7 +1042,7 @@ theorem localPerm_fromPortrait : ∀ (n : ℕ) (σ : Portrait n) (d : ℕ) (hd :
       rw [localPerm_extend_old _ _ (Nat.succ_le_of_lt hdn)]
       exact ih (restrictPortrait σ) d hdn v
 
-theorem from_readPortrait : ∀ (n : ℕ) (g : Aut n), fromPortrait n (readPortrait g) = g := by
+noncomputable def from_readPortrait : ∀ (n : ℕ) (g : Aut n), fromPortrait n (readPortrait g) = g := by
   intro n
   induction n with
   | zero => intro g; exact Subsingleton.elim _ _
@@ -1291,7 +1064,7 @@ noncomputable def portraitEquiv (n : ℕ) : Aut n ≃ Portrait n where
     funext d hd v
     exact localPerm_fromPortrait n σ d hd v
 
-theorem top_determines : ∀ (n : ℕ) (g h : Aut n),
+noncomputable def top_determines : ∀ (n : ℕ) (g h : Aut n),
     atLevel g n le_rfl = atLevel h n le_rfl → g = h := by
   intro n
   induction n with
@@ -1325,10 +1098,10 @@ def truncate {d e : ℕ} (h : d ≤ e) (w : Word e) : Word d :=
 
 @[simp] lemma truncate_self {d : ℕ} (w : Word d) : truncate le_rfl w = w := rfl
 
-lemma truncate_init {d e : ℕ} (h : d ≤ e) (w : Word (e + 1)) :
+noncomputable def truncate_init {d e : ℕ} (h : d ≤ e) (w : Word (e + 1)) :
     truncate (Nat.le_succ_of_le h) w = truncate h (Fin.init w) := rfl
 
-theorem truncate_atLevel {n : ℕ} (g : Aut n) :
+noncomputable def truncate_atLevel {n : ℕ} (g : Aut n) :
     ∀ (e : ℕ) (he : e ≤ n) (d : ℕ) (hd : d ≤ e) (w : Word e),
       truncate hd (atLevel g e he w) =
         atLevel g d (hd.trans he) (truncate hd w) := by
@@ -1350,7 +1123,7 @@ theorem truncate_atLevel {n : ℕ} (g : Aut n) :
         ih (Nat.le_trans (Nat.le_succ e) he) d hle, ← truncate_init]
       exact hle
 
-lemma truncate_snoc_last {n : ℕ} (w : Word n) (i : Fin n) :
+noncomputable def truncate_snoc_last {n : ℕ} (w : Word n) (i : Fin n) :
     truncate (Nat.succ_le_of_lt i.isLt) w =
       Fin.snoc (truncate (Nat.le_of_lt i.isLt) w) (w i) := by
   apply word_ext
@@ -1360,7 +1133,7 @@ lemma truncate_snoc_last {n : ℕ} (w : Word n) (i : Fin n) :
     change w (Fin.castLE (Nat.succ_le_of_lt i.isLt) (Fin.last i.val)) = w i
     exact congrArg w (Fin.ext rfl)
 
-theorem atLevel_coordinate {n : ℕ} (g : Aut n) (w : Word n) (i : Fin n) :
+noncomputable def atLevel_coordinate {n : ℕ} (g : Aut n) (w : Word n) (i : Fin n) :
     atLevel g n le_rfl w i =
       localPerm g (Nat.succ_le_of_lt i.isLt)
         (truncate (Nat.le_of_lt i.isLt) w) (w i) := by
@@ -1373,23 +1146,11 @@ theorem atLevel_coordinate {n : ℕ} (g : Aut n) (w : Word n) (i : Fin n) :
 def leafAction {n : ℕ} (σ : Portrait n) (w : Word n) : Word n :=
   fun i => σ i.val i.isLt (truncate (Nat.le_of_lt i.isLt) w) (w i)
 
-theorem readPortrait_leafAction {n : ℕ} (g : Aut n) (w : Word n) :
-    leafAction (readPortrait g) w = atLevel g n le_rfl w := by
-  funext i
-  exact (atLevel_coordinate g w i).symm
-
-theorem fromPortrait_leafAction {n : ℕ} (σ : Portrait n) (w : Word n) :
+noncomputable def fromPortrait_leafAction {n : ℕ} (σ : Portrait n) (w : Word n) :
     atLevel (fromPortrait n σ) n le_rfl w = leafAction σ w := by
   funext i
   rw [atLevel_coordinate, localPerm_fromPortrait]
   rfl
-
-theorem leafAction_injective {n : ℕ} (σ : Portrait n) :
-    Function.Injective (leafAction σ) := by
-  have heq : leafAction σ = atLevel (fromPortrait n σ) n le_rfl :=
-    funext (fun w => (fromPortrait_leafAction σ w).symm)
-  rw [heq]
-  exact (atLevel (fromPortrait n σ) n le_rfl).injective
 
 end PCFTree
 
@@ -1402,11 +1163,11 @@ noncomputable def sign2 (p : S3) : ZMod 2 := if Equiv.Perm.sign p = 1 then 0 els
 
 @[simp] lemma sign2_one : sign2 (1 : S3) = 0 := by decide
 
-lemma sign2_mul (p q : S3) : sign2 (p * q) = sign2 p + sign2 q := by
+noncomputable def sign2_mul (p q : S3) : sign2 (p * q) = sign2 p + sign2 q := by
   have h : ∀ p q : S3, sign2 (p * q) = sign2 p + sign2 q := by decide
   exact h p q
 
-lemma sign2_eq_zero_iff (p : S3) : sign2 p = 0 ↔ Equiv.Perm.sign p = 1 := by
+noncomputable def sign2_eq_zero_iff (p : S3) : sign2 p = 0 ↔ Equiv.Perm.sign p = 1 := by
   have h : ∀ p : S3, sign2 p = 0 ↔ Equiv.Perm.sign p = 1 := by decide
   exact h p
 
@@ -1420,7 +1181,7 @@ lemma sign2_eq_zero_iff (p : S3) : sign2 p = 0 ↔ Equiv.Perm.sign p = 1 := by
 noncomputable def localSign {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d) : ZMod 2 :=
   sign2 (localPerm g hd v)
 
-lemma localSign_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
+noncomputable def localSign_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
     localSign (g * h) hd v =
       localSign g hd (atLevel h d (by omega) v) + localSign h hd v := by
   simp only [localSign, localPerm_mul, sign2_mul]
@@ -1434,7 +1195,7 @@ noncomputable def outputSign {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Wor
 @[simp] lemma outputSign_one {n d : ℕ} (hd : d + 1 ≤ n) (v : Word d) :
     outputSign (1 : Aut n) hd v = 0 := by simp [outputSign]
 
-lemma outputSign_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
+noncomputable def outputSign_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
     outputSign (g * h) hd v = outputSign g hd v +
       outputSign h hd ((atLevel g d (by omega)).symm v) := by
   unfold outputSign
@@ -1444,7 +1205,7 @@ lemma outputSign_mul {n d : ℕ} (g h : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
     simp only [Equiv.apply_symm_apply, atLevel_mul, Equiv.Perm.mul_apply]
   rw [hinv, localSign_mul, Equiv.apply_symm_apply]
 
-lemma outputSign_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
+noncomputable def outputSign_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
     (hfix : atLevel g d (by omega) v = v) : outputSign g hd v = localSign g hd v := by
   have h : (atLevel g d (by omega)).symm v = v := by
     apply (atLevel g d (by omega)).injective
@@ -1497,24 +1258,24 @@ noncomputable def evenPortraitEquiv (n : ℕ) : evenSubgroup n ≃ (Vertices n �
     simpa only using localPerm_fromPortrait n
       (fun d hd w => (π ⟨⟨d, hd⟩, w⟩).val) v.1.val v.1.isLt v.2
 
-lemma card_S3 : Fintype.card (Equiv.Perm (Fin 3)) = 6 := by decide
-lemma card_evenPerm : Fintype.card EvenPerm = 3 := by decide
+noncomputable def card_S3 : Fintype.card (Equiv.Perm (Fin 3)) = 6 := by decide
+noncomputable def card_evenPerm : Fintype.card EvenPerm = 3 := by decide
 
-theorem card_treeAut (n : ℕ) : Nat.card (Aut n) = 6 ^ Nat.card (Vertices n) := by
+noncomputable def card_treeAut (n : ℕ) : Nat.card (Aut n) = 6 ^ Nat.card (Vertices n) := by
   calc
     Nat.card (Aut n) = Nat.card (Portrait n) := Nat.card_congr (portraitEquiv n)
     _ = Nat.card (Vertices n → Equiv.Perm (Fin 3)) := Nat.card_congr (portraitVertexEquiv n)
     _ = 6 ^ Nat.card (Vertices n) := by
       simp only [Nat.card_eq_fintype_card, Fintype.card_fun, card_S3]
 
-theorem card_evenSubgroup (n : ℕ) : Nat.card (evenSubgroup n) = 3 ^ Nat.card (Vertices n) := by
+noncomputable def card_evenSubgroup (n : ℕ) : Nat.card (evenSubgroup n) = 3 ^ Nat.card (Vertices n) := by
   calc
     Nat.card (evenSubgroup n) = Nat.card (Vertices n → EvenPerm) :=
       Nat.card_congr (evenPortraitEquiv n)
     _ = 3 ^ Nat.card (Vertices n) := by
       simp only [Nat.card_eq_fintype_card, Fintype.card_fun, card_evenPerm]
 
-theorem index_evenSubgroup (n : ℕ) : (evenSubgroup n).index = 2 ^ Nat.card (Vertices n) := by
+noncomputable def index_evenSubgroup (n : ℕ) : (evenSubgroup n).index = 2 ^ Nat.card (Vertices n) := by
   have h := (evenSubgroup n).card_mul_index
   rw [card_evenSubgroup, card_treeAut] at h
   have heq : 6 ^ Nat.card (Vertices n) =
@@ -1536,10 +1297,10 @@ noncomputable def evenSylow (n : ℕ) : Sylow 3 (Aut n) := by
 
 @[simp] lemma evenSylow_coe (n : ℕ) : (evenSylow n : Subgroup (Aut n)) = evenSubgroup n := rfl
 
-theorem card_evenSylow (n : ℕ) : Nat.card (evenSylow n) = 3 ^ Nat.card (Vertices n) :=
+noncomputable def card_evenSylow (n : ℕ) : Nat.card (evenSylow n) = 3 ^ Nat.card (Vertices n) :=
   card_evenSubgroup n
 
-theorem card_word (n : ℕ) : Nat.card (Word n) = 3 ^ n := by
+noncomputable def card_word (n : ℕ) : Nat.card (Word n) = 3 ^ n := by
   simp only [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin]
 
 end PCFTree
@@ -1587,34 +1348,18 @@ noncomputable def labels {α : Type*} (f : α → α) (t : α)
   | d + 1 => (rootChildrenEquiv f t d).trans
       ((Equiv.sigmaCongrRight (E d)).trans (appendEquiv f t d (labels f t E d)))
 
-theorem labels_parent {α : Type*} (f : α → α) (t : α)
+noncomputable def labels_parent {α : Type*} (f : α → α) (t : α)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (d : ℕ) (x : Roots f t (d + 1)) :
     Fin.init (labels f t E (d + 1) x) = labels f t E d (parent f t d x) := by
   simp [labels, rootChildrenEquiv, appendEquiv] <;> rfl
 
-theorem conjugacy_iterate {α β : Type*} (f : α → α) (g : β → β) (A : α ≃ β)
+noncomputable def conjugacy_iterate {α β : Type*} (f : α → α) (g : β → β) (A : α ≃ β)
     (hA : ∀ x, A (f x) = g (A x)) (d : ℕ) (x : α) : A (f^[d] x) = g^[d] (A x) := by
   induction d generalizing x with
   | zero => rfl
   | succ d ih =>
     rw [Function.iterate_succ_apply, ih, hA, Function.iterate_succ_apply]
-
-def conjugacyRoots {α β : Type*} (f : α → α) (g : β → β) (A : α ≃ β)
-    (hA : ∀ x, A (f x) = g (A x)) (t : α) (d : ℕ) : Roots f t d ≃ Roots g (A t) d where
-  toFun x := ⟨A x.val, by rw [← conjugacy_iterate f g A hA, x.property]⟩
-  invFun x := ⟨A.symm x.val, by
-    apply A.injective
-    rw [conjugacy_iterate f g A hA, A.apply_symm_apply, x.property]⟩
-  left_inv x := by apply Subtype.ext; exact A.symm_apply_apply x.val
-  right_inv x := by apply Subtype.ext; exact A.apply_symm_apply x.val
-
-theorem conjugacyRoots_parent {α β : Type*} (f : α → α) (g : β → β) (A : α ≃ β)
-    (hA : ∀ x, A (f x) = g (A x)) (t : α) (d : ℕ) (x : Roots f t (d + 1)) :
-    conjugacyRoots f g A hA t d (parent f t d x) =
-      parent g (A t) d (conjugacyRoots f g A hA t (d + 1) x) := by
-  apply Subtype.ext
-  exact hA x.val
 
 section Action
 variable {α G : Type*} [Group G] (f : α → α) (t : α)
@@ -1622,7 +1367,7 @@ variable (ρ : G →* Equiv.Perm α)
 variable (hcomm : ∀ g x, f (ρ g x) = ρ g (f x)) (hfix : ∀ g, ρ g t = t)
 include hcomm
 
-lemma action_iterate (g : G) (d : ℕ) (x : α) : f^[d] (ρ g x) = ρ g (f^[d] x) := by
+noncomputable def action_iterate (g : G) (d : ℕ) (x : α) : f^[d] (ρ g x) = ρ g (f^[d] x) := by
   induction d generalizing x with
   | zero => rfl
   | succ d ih =>
@@ -1642,7 +1387,7 @@ def rootAction (g : G) (d : ℕ) : Equiv.Perm (Roots f t d) where
     rw [map_inv]
     exact (ρ g).apply_symm_apply x.val
 
-lemma rootAction_parent (g : G) (d : ℕ) (x : Roots f t (d + 1)) :
+noncomputable def rootAction_parent (g : G) (d : ℕ) (x : Roots f t (d + 1)) :
     parent f t d (rootAction f t ρ hcomm hfix g (d + 1) x) =
       rootAction f t ρ hcomm hfix g d (parent f t d x) := by
   apply Subtype.ext
@@ -1654,7 +1399,7 @@ noncomputable def wordAction (g : G) (d : ℕ) : Equiv.Perm (PCFTree.Word d) :=
   (labels f t E d).symm.trans
     ((rootAction f t ρ hcomm hfix g d).trans (labels f t E d))
 
-theorem wordAction_coherent (g : G) (d : ℕ) (w : PCFTree.Word (d + 1)) :
+noncomputable def wordAction_coherent (g : G) (d : ℕ) (w : PCFTree.Word (d + 1)) :
     Fin.init (wordAction f t ρ hcomm hfix E g (d + 1) w) =
       wordAction f t ρ hcomm hfix E g d (Fin.init w) := by
   let x := (labels f t E (d + 1)).symm w
@@ -1680,14 +1425,14 @@ noncomputable def actionHom (n : ℕ) : G →* PCFTree.Aut n where
     intro w
     simp [wordAction, rootAction, map_mul] <;> rfl
 
-theorem parent_actionHom (n : ℕ) (g : G) :
+noncomputable def parent_actionHom (n : ℕ) (g : G) :
     PCFTree.parent n (actionHom f t ρ hcomm hfix E (n + 1) g) =
       actionHom f t ρ hcomm hfix E n g := by
   apply Subtype.ext
   funext d
   rfl
 
-theorem parent_range (n : ℕ) :
+noncomputable def parent_range (n : ℕ) :
     ((actionHom f t ρ hcomm hfix E (n + 1)).range).map (PCFTree.parent n) =
       (actionHom f t ρ hcomm hfix E n).range := by
   apply SetLike.ext
@@ -1707,7 +1452,7 @@ namespace PCFRegularFibers
 open Polynomial
 open scoped Classical
 
-theorem separable_of_derivative_nonzero_at_roots {L : Type*} [Field L] [IsAlgClosed L]
+noncomputable def separable_of_derivative_nonzero_at_roots {L : Type*} [Field L] [IsAlgClosed L]
     (P : L[X]) (hsimple : ∀ x : L, P.eval x = 0 → P.derivative.eval x ≠ 0) : P.Separable := by
   by_contra hs
   rw [Polynomial.Separable, ← gcd_isUnit_iff, Polynomial.isUnit_iff_degree_eq_zero] at hs
@@ -1716,7 +1461,7 @@ theorem separable_of_derivative_nonzero_at_roots {L : Type*} [Field L] [IsAlgClo
     (Polynomial.eval_eq_zero_of_dvd_of_eval_eq_zero (gcd_dvd_left _ _) hx)
     (Polynomial.eval_eq_zero_of_dvd_of_eval_eq_zero (gcd_dvd_right _ _) hx)
 
-theorem iterate_mem {α : Type*} (f : α → α) (S : Set α)
+noncomputable def iterate_mem {α : Type*} (f : α → α) (S : Set α)
     (hS : ∀ x ∈ S, f x ∈ S) (d : ℕ) {x : α} (hx : x ∈ S) : f^[d] x ∈ S := by
   induction d with
   | zero => exact hx
@@ -1724,7 +1469,7 @@ theorem iterate_mem {α : Type*} (f : α → α) (S : Set α)
     rw [Function.iterate_succ_apply']
     exact hS _ ih
 
-theorem node_not_mem {α : Type*} (f : α → α) (S : Set α)
+noncomputable def node_not_mem {α : Type*} (f : α → α) (S : Set α)
     (hS : ∀ x ∈ S, f x ∈ S) (t : α) (ht : t ∉ S) (d : ℕ)
     (y : PCFRootTree.Roots f t d) : y.val ∉ S := by
   intro hy
@@ -1732,7 +1477,7 @@ theorem node_not_mem {α : Type*} (f : α → α) (S : Set α)
   rw [← y.property]
   exact iterate_mem f S hS d hy
 
-theorem translated_separable {L : Type*} [Field L] [IsAlgClosed L]
+noncomputable def translated_separable {L : Type*} [Field L] [IsAlgClosed L]
     (P : L[X]) (S : Set L) (hcrit : ∀ x : L, P.derivative.eval x = 0 → P.eval x ∈ S)
     (y : L) (hy : y ∉ S) : (P - C y).Separable := by
   apply separable_of_derivative_nonzero_at_roots
@@ -1773,7 +1518,7 @@ noncomputable def regularChildLabels {L : Type*} [Field L] [IsAlgClosed L]
       Polynomial.card_rootSet_eq_natDegree hsep hsplit
   exact (fiberRootEquiv P y.val (by rw [hdegree]; decide)).trans (Fintype.equivFinOfCardEq hcard)
 
-lemma isAlgebraic_aeval_of_input {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def isAlgebraic_aeval_of_input {K L : Type*} [Field K] [Field L] [Algebra K L]
     (P : K[X]) {x : L} (hx : IsAlgebraic K x) : IsAlgebraic K (Polynomial.aeval x P) := by
   by_contra h
   exact (transcendental_aeval_iff.mp h).1 hx
@@ -1813,7 +1558,7 @@ variable [IsAlgClosed L]
 
 noncomputable def parameter : L := algebraMap (RatFunc K) L RatFunc.X
 
-theorem parameter_transcendental : Transcendental K (parameter (K := K) (L := L)) :=
+noncomputable def parameter_transcendental : Transcendental K (parameter (K := K) (L := L)) :=
   (transcendental_algebraMap_iff (RingHom.injective (algebraMap (RatFunc K) L))).mpr
     RatFunc.transcendental_X
 
@@ -1822,7 +1567,7 @@ def automorphismAction : (L ≃ₐ[RatFunc K] L) →* Equiv.Perm L where
   map_one' := rfl
   map_mul' _ _ := rfl
 
-lemma evaluation_commutes (P : K[X]) (σ : L ≃ₐ[RatFunc K] L) (x : L) :
+noncomputable def evaluation_commutes (P : K[X]) (σ : L ≃ₐ[RatFunc K] L) (x : L) :
     (P.map (algebraMap K L)).eval (automorphismAction σ x) =
       automorphismAction σ ((P.map (algebraMap K L)).eval x) := by
   change (P.map (algebraMap K L)).eval (σ x) = σ ((P.map (algebraMap K L)).eval x)
@@ -1831,7 +1576,7 @@ lemma evaluation_commutes (P : K[X]) (σ : L ≃ₐ[RatFunc K] L) (x : L) :
     AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply] using
     Polynomial.aeval_algHom_apply (σ.restrictScalars K) x P
 
-lemma parameter_fixed (σ : L ≃ₐ[RatFunc K] L) :
+noncomputable def parameter_fixed (σ : L ≃ₐ[RatFunc K] L) :
     automorphismAction σ (parameter (K := K) (L := L)) = parameter (K := K) (L := L) :=
   σ.commutes RatFunc.X
 
@@ -1849,7 +1594,7 @@ noncomputable def actionHom (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ) :
 noncomputable def Gamma (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ) :
     Subgroup (PCFTree.Aut n) := (actionHom (L := L) P hdegree n).range
 
-theorem Gamma_parent (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ) :
+noncomputable def Gamma_parent (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ) :
     (Gamma (L := L) P hdegree (n + 1)).map (PCFTree.parent n) =
       Gamma (L := L) P hdegree n :=
   PCFRootTree.parent_range (P.map (algebraMap K L)).eval parameter automorphismAction
@@ -1859,7 +1604,7 @@ noncomputable def faithfulLeafHom (P : K[X]) (hdegree : P.natDegree = 3) (n : �
     Gamma (L := L) P hdegree n →* Equiv.Perm (PCFTree.Word n) :=
   (PCFTree.levelHom n n le_rfl).comp (Gamma (L := L) P hdegree n).subtype
 
-theorem faithfulLeafHom_injective (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ) :
+noncomputable def faithfulLeafHom_injective (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ) :
     Function.Injective (faithfulLeafHom (L := L) P hdegree n) := by
   intro g h hgh
   apply Subtype.ext
@@ -1871,17 +1616,13 @@ end PCFGenericTree
 namespace PCFTriadKernel
 abbrev S3 := Equiv.Perm (Fin 3)
 
-lemma even_cube (p : S3) (h : Equiv.Perm.sign p = 1) : p ^ 3 = 1 := by
-  have finite_fact : ∀ p : S3, Equiv.Perm.sign p = 1 → p ^ 3 = 1 := by decide
-  exact finite_fact p h
-
-lemma conjugate_even (p q : S3) (h : Equiv.Perm.sign p = 1) :
+noncomputable def conjugate_even (p q : S3) (h : Equiv.Perm.sign p = 1) :
     q⁻¹ * p * q = if Equiv.Perm.sign q = 1 then p else p⁻¹ := by
   have finite_fact : ∀ p q : S3, Equiv.Perm.sign p = 1 →
       q⁻¹ * p * q = if Equiv.Perm.sign q = 1 then p else p⁻¹ := by decide
   exact finite_fact p q h
 
-lemma even_power (p q : S3) (hp : Equiv.Perm.sign p = 1) (hne : p ≠ 1)
+noncomputable def even_power (p q : S3) (hp : Equiv.Perm.sign p = 1) (hne : p ≠ 1)
     (hq : Equiv.Perm.sign q = 1) : ∃ j : Fin 3, p ^ j.val = q := by
   have finite_fact : ∀ p q : S3, Equiv.Perm.sign p = 1 → p ≠ 1 →
       Equiv.Perm.sign q = 1 → ∃ j : Fin 3, p ^ j.val = q := by decide
@@ -1894,7 +1635,7 @@ def single (i : I) (p : S3) : I → S3 := fun j => if j = i then p else 1
 def pair (i j : I) (p : I → S3) : I → S3 :=
   fun k => if k = i ∨ k = j then p k else 1
 
-lemma commutator_pair (K : Subgroup (I → S3)) (p q : I → S3)
+noncomputable def commutator_pair (K : Subgroup (I → S3)) (p q : I → S3)
     (hp : p ∈ K) (hq : q ∈ K) (heven : ∀ i, Equiv.Perm.sign (p i) = 1)
     (i j : I) (hodd : ∀ k, Equiv.Perm.sign (q k) = 1 ↔ k ≠ i ∧ k ≠ j) :
     pair i j p ∈ K := by
@@ -1923,7 +1664,7 @@ lemma commutator_pair (K : Subgroup (I → S3)) (p q : I → S3)
       simp only [if_pos ho, inv_mul_cancel, pair, if_neg hk]
   exact heq ▸ hc
 
-theorem single_of_three_pairs (K : Subgroup (I → S3)) (p : I → S3)
+noncomputable def single_of_three_pairs (K : Subgroup (I → S3)) (p : I → S3)
     (heven : ∀ i, Equiv.Perm.sign (p i) = 1) (i j k : I)
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hijK : pair i j p ∈ K) (hikK : pair i k p ∈ K) (hjkK : pair j k p ∈ K) :
@@ -1947,7 +1688,7 @@ theorem single_of_three_pairs (K : Subgroup (I → S3)) (p : I → S3)
         · simp [pair, single, hai, haj, hak]
   exact heq ▸ hprod
 
-theorem contains_all_even [Fintype I] (K : Subgroup (I → S3)) (p : I → S3)
+noncomputable def contains_all_even [Fintype I] (K : Subgroup (I → S3)) (p : I → S3)
     (hp : p ∈ K) (heven : ∀ i, Equiv.Perm.sign (p i) = 1) (hne : ∀ i, p i ≠ 1)
     (htriples : ∀ i, ∃ j k, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
       ∀ a b, (a = i ∧ b = j) ∨ (a = i ∧ b = k) ∨ (a = j ∧ b = k) →
@@ -1992,21 +1733,6 @@ theorem contains_all_even [Fintype I] (K : Subgroup (I → S3)) (p : I → S3)
       exact heq ▸ hm
   simpa using hfinite Finset.univ
 
-theorem full_of_even_and_sign (K L : Subgroup (I → S3))
-    (hKL : K ≤ L)
-    (heven : ∀ r : I → S3, (∀ i, Equiv.Perm.sign (r i) = 1) → r ∈ K)
-    (hsign : ∀ r ∈ L, ∃ q ∈ K, ∀ i, Equiv.Perm.sign (q i) = Equiv.Perm.sign (r i)) :
-    K = L := by
-  apply le_antisymm hKL
-  intro r hr
-  obtain ⟨q,hq,hqsign⟩ := hsign r hr
-  have hdiff : r * q⁻¹ ∈ K := heven _ (by
-    intro i
-    change Equiv.Perm.sign (r i * (q i)⁻¹) = 1
-    rw [map_mul, map_inv, hqsign i, mul_inv_cancel])
-  have hmem := K.mul_mem hdiff hq
-  simpa only [inv_mul_cancel_right] using hmem
-
 end PCFTriadKernel
 
 namespace PCFWavelet
@@ -2018,7 +1744,7 @@ def rot : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
 
 def diff (v : Triple) : Triple := v + fun i => v (rot i)
 
-lemma local_generation (v : Triple) (hv : ∃ i j, v i ≠ v j) (q : Triple)
+noncomputable def local_generation (v : Triple) (hv : ∃ i j, v i ≠ v j) (q : Triple)
     (hq : ∑ i, q i = 0) :
     ∃ a b : Bool, q = (if a then diff v else 0) +
       (if b then fun i => diff v (rot i) else 0) := by
@@ -2034,17 +1760,17 @@ def embed (b : B) (v : Triple) : B × Fin 3 → F2 := fun p => if p.1 = b then v
 def rotateAt (b : B) (v : B × Fin 3 → F2) : B × Fin 3 → F2 :=
   fun p => if p.1 = b then v (p.1, rot p.2) else v p
 
-lemma embed_add (b : B) (v w : Triple) : embed b (v + w) = embed b v + embed b w := by
+noncomputable def embed_add (b : B) (v w : Triple) : embed b (v + w) = embed b v + embed b w := by
   funext p
   by_cases hp : p.1 = b <;> simp [embed, hp]
 
 @[simp] lemma embed_zero (b : B) : embed b 0 = 0 := by funext p; simp [embed]
 
-lemma rotate_embed (b : B) (v : Triple) : rotateAt b (embed b v) = embed b (fun i => v (rot i)) := by
+noncomputable def rotate_embed (b : B) (v : Triple) : rotateAt b (embed b v) = embed b (fun i => v (rot i)) := by
   funext p
   by_cases hp : p.1 = b <;> simp [rotateAt, embed, hp]
 
-lemma local_difference (b : B) (v : B × Fin 3 → F2) :
+noncomputable def local_difference (b : B) (v : B × Fin 3 → F2) :
     v + rotateAt b v = embed b (diff (fun i => v (b, i))) := by
   funext p
   by_cases hp : p.1 = b
@@ -2057,7 +1783,7 @@ lemma local_difference (b : B) (v : B × Fin 3 → F2) :
       exact hfinite _
     simpa [rotateAt, embed, hp] using htwo
 
-theorem contains_triple_augmentation [Fintype B]
+noncomputable def contains_triple_augmentation [Fintype B]
     (S : AddSubgroup (B × Fin 3 → F2))
     (hrotate : ∀ b v, v ∈ S → rotateAt b v ∈ S)
     (hwitness : ∀ b, ∃ v ∈ S, ∃ i j, v (b,i) ≠ v (b,j)) :
@@ -2091,42 +1817,6 @@ def rowSum : ((B × Fin 3) × Fin 3 → F2) →+ (B × Fin 3 → F2) where
   map_zero' := by funext p; simp
   map_add' v w := by funext p; simp [Finset.sum_add_distrib]
 
-def rotateRows (b : B) (v : (B × Fin 3) × Fin 3 → F2) : (B × Fin 3) × Fin 3 → F2 :=
-  fun p => if p.1.1 = b then v ((p.1.1, rot p.1.2),p.2) else v p
-
-lemma rowSum_rotate (b : B) (v : (B × Fin 3) × Fin 3 → F2) :
-    rowSum (rotateRows b v) = rotateAt b (rowSum v) := by
-  funext p
-  by_cases hp : p.1 = b <;> simp [rowSum, rotateRows, rotateAt, hp]
-
-theorem contains_nine_augmentation [Fintype B]
-    (S : AddSubgroup ((B × Fin 3) × Fin 3 → F2))
-    (hbottom : ∀ v, (∀ p, ∑ j, v (p,j) = 0) → v ∈ S)
-    (hrotate : ∀ b v, v ∈ S → rotateRows b v ∈ S)
-    (hwitness : ∀ b, ∃ v ∈ S, ∃ i j, rowSum v (b,i) ≠ rowSum v (b,j)) :
-    ∀ v, (∀ b, ∑ i, ∑ j, v ((b,i),j) = 0) → v ∈ S := by
-  classical
-  let T : AddSubgroup (B × Fin 3 → F2) := S.map rowSum
-  have hTrot : ∀ b w, w ∈ T → rotateAt b w ∈ T := by
-    intro b w hw
-    obtain ⟨v,hv,rfl⟩ := AddSubgroup.mem_map.mp hw
-    exact AddSubgroup.mem_map.mpr ⟨rotateRows b v,hrotate b v hv,rowSum_rotate b v⟩
-  have hTnon : ∀ b, ∃ w ∈ T, ∃ i j, w (b,i) ≠ w (b,j) := by
-    intro b
-    obtain ⟨v,hv,i,j,hij⟩ := hwitness b
-    exact ⟨rowSum v,AddSubgroup.mem_map.mpr ⟨v,hv,rfl⟩,i,j,hij⟩
-  intro v hv
-  have hrows : rowSum v ∈ T := contains_triple_augmentation T hTrot hTnon (rowSum v) hv
-  obtain ⟨w,hw,heq⟩ := AddSubgroup.mem_map.mp hrows
-  have hdiff : v - w ∈ S := hbottom (v-w) (by
-    intro p
-    have hp := congrFun heq p
-    change (∑ j : Fin 3, (v (p,j) - w (p,j))) = 0
-    rw [Finset.sum_sub_distrib]
-    exact sub_eq_zero.mpr hp.symm)
-  have hmem := S.add_mem hdiff hw
-  simpa only [sub_add_cancel] using hmem
-
 end PCFWavelet
 
 namespace PCFSignCocycle
@@ -2134,7 +1824,7 @@ namespace PCFSignCocycle
 variable {G I A : Type*} [Group G] [AddCommGroup A]
   (π : G →* Equiv.Perm I) (s : G → I → A)
 
-lemma inverse_value
+noncomputable def inverse_value
     (hone : ∀ i, s 1 i = 0)
     (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i)) (g : G) (i : I) : s g⁻¹ i = -s g (π g i) := by
   have h := hmul g g⁻¹ (π g i)
@@ -2144,7 +1834,7 @@ lemma inverse_value
     s g⁻¹ i = (s g (π g i) + s g⁻¹ i) - s g (π g i) := by abel
     _ = -s g (π g i) := by rw [hh]; simp
 
-theorem commutator_value
+noncomputable def commutator_value
     (hone : ∀ i, s 1 i = 0)
     (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i)) (g u : G) (i : I)
     (hfix : π g i = i) (hfix' : π g ((π u)⁻¹ i) = (π u)⁻¹ i) :
@@ -2161,7 +1851,7 @@ theorem commutator_value
   have hs : π g ((π u).symm i) = (π u).symm i := hfix'
   simp [hs] <;> abel
 
-theorem commutator_in_kernel (g u : G)
+noncomputable def commutator_in_kernel (g u : G)
     (hcomm : Commute (π g) (π u)) :
     g * u * g⁻¹ * u⁻¹ ∈ π.ker := by
   rw [MonoidHom.mem_ker]
@@ -2169,7 +1859,7 @@ theorem commutator_in_kernel (g u : G)
   rw [hcomm.eq]
   simp [mul_assoc]
 
-theorem commutator_in_subgroup (H : Subgroup G) (g u : G)
+noncomputable def commutator_in_subgroup (H : Subgroup G) (g u : G)
     (hg : g ∈ H) (hu : u ∈ H) : g * u * g⁻¹ * u⁻¹ ∈ H :=
   H.mul_mem (H.mul_mem (H.mul_mem hg hu) (H.inv_mem hg)) (H.inv_mem hu)
 
@@ -2200,7 +1890,7 @@ def kernelSigns (π : G →* Equiv.Perm I) (s : G → I → F2)
     simpa only [hπg, Equiv.Perm.one_apply] using
       PCFSignCocycle.inverse_value π s hone hmul g i
 
-lemma conjugate_value (π : G →* Equiv.Perm I) (s : G → I → F2)
+noncomputable def conjugate_value (π : G →* Equiv.Perm I) (s : G → I → F2)
     (hone : ∀ i, s 1 i = 0)
     (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i))
     (u k : G) (hk : π k = 1) (i : I) :
@@ -2210,7 +1900,7 @@ lemma conjugate_value (π : G →* Equiv.Perm I) (s : G → I → F2)
   simp only [Equiv.Perm.inv_def, Equiv.apply_symm_apply]
   abel
 
-theorem kernelSigns_precompose (π : G →* Equiv.Perm I) (s : G → I → F2)
+noncomputable def kernelSigns_precompose (π : G →* Equiv.Perm I) (s : G → I → F2)
     (hone : ∀ i, s 1 i = 0)
     (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i))
     (H : Subgroup G) (u : G) (hu : u ∈ H) (v : I → F2)
@@ -2223,7 +1913,7 @@ theorem kernelSigns_precompose (π : G →* Equiv.Perm I) (s : G → I → F2)
     simpa only [map_inv, inv_inv] using
       conjugate_value π s hone hmul u⁻¹ k hπk i
 
-lemma difference_nonconstant (v : Fin 3 → F2) (hv : ∃ i j, v i ≠ v j) :
+noncomputable def difference_nonconstant (v : Fin 3 → F2) (hv : ∃ i j, v i ≠ v j) :
     ∃ i j, v i - v (PCFWavelet.rot.symm i) ≠
       v j - v (PCFWavelet.rot.symm j) := by
   have hf : ∀ v : Fin 3 → F2, (∃ i j, v i ≠ v j) →
@@ -2241,14 +1931,14 @@ variable (H : Subgroup G)
 def IsTripleRotation (b : B) (u : G) : Prop :=
   ∀ p : B × Fin 3, π u p = if p.1 = b then (b, PCFWavelet.rot p.2) else p
 
-lemma tripleRotation_inverse (b : B) (u : G) (hu : IsTripleRotation π b u)
+noncomputable def tripleRotation_inverse (b : B) (u : G) (hu : IsTripleRotation π b u)
     (i : Fin 3) : (π u)⁻¹ (b, i) = (b, PCFWavelet.rot.symm i) := by
   apply (π u).injective
   rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply]
   rw [hu (b, PCFWavelet.rot.symm i)]
   simp
 
-lemma tripleRotation_commutes (b : B) (u g : G) (hu : IsTripleRotation π b u)
+noncomputable def tripleRotation_commutes (b : B) (u g : G) (hu : IsTripleRotation π b u)
     (hg : ∀ i : Fin 3, π g (b, i) = (b, i)) : Commute (π g) (π u) := by
   apply Equiv.Perm.Disjoint.commute
   rintro ⟨c, i⟩
@@ -2258,7 +1948,7 @@ lemma tripleRotation_commutes (b : B) (u g : G) (hu : IsTripleRotation π b u)
   · right
     simpa only [Prod.fst, if_neg hc] using hu (c, i)
 
-theorem triple_augmentation
+noncomputable def triple_augmentation
     (hrot : ∀ b, ∃ u ∈ H, IsTripleRotation π b u)
     (hwit : ∀ b, ∃ g ∈ H, (∀ i : Fin 3, π g (b, i) = (b, i)) ∧
       ∃ i j, s g (b, i) ≠ s g (b, j)) :
@@ -2308,73 +1998,6 @@ variable (hone : ∀ i, s 1 i = 0)
 variable (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i))
 variable (H : Subgroup G)
 
-def IsRowRotation (b : B) (u : G) : Prop :=
-  ∀ p : (B × Fin 3) × Fin 3,
-    π u p = if p.1.1 = b then ((b, PCFWavelet.rot p.1.2), p.2) else p
-
-lemma rowRotation_inverse (b : B) (u : G) (hu : IsRowRotation π b u)
-    (i j : Fin 3) : (π u)⁻¹ ((b, i), j) = ((b, PCFWavelet.rot.symm i), j) := by
-  apply (π u).injective
-  rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply]
-  rw [hu ((b, PCFWavelet.rot.symm i), j)]
-  simp
-
-lemma rowRotation_commutes (b : B) (u g : G) (hu : IsRowRotation π b u)
-    (hg : ∀ i j : Fin 3, π g ((b, i), j) = ((b, i), j)) : Commute (π g) (π u) := by
-  apply Equiv.Perm.Disjoint.commute
-  rintro ⟨⟨c, i⟩, j⟩
-  by_cases hc : c = b
-  · subst c
-    exact Or.inl (hg i j)
-  · right
-    simpa only [Prod.fst, if_neg hc] using hu ((c, i), j)
-
-theorem nine_augmentation
-    (hbottom : ∀ v : (B × Fin 3) × Fin 3 → F2,
-      (∀ p, ∑ j, v (p, j) = 0) → v ∈ kernelSigns π s hone hmul H)
-    (hrot : ∀ b, ∃ u ∈ H, IsRowRotation π b u)
-    (hwit : ∀ b, ∃ g ∈ H, (∀ i j : Fin 3, π g ((b, i), j) = ((b, i), j)) ∧
-      ∃ i j, (∑ k, s g ((b, i), k)) ≠ (∑ k, s g ((b, j), k))) :
-    ∀ v : (B × Fin 3) × Fin 3 → F2, (∀ b, ∑ i, ∑ j, v ((b, i), j) = 0) →
-      v ∈ kernelSigns π s hone hmul H := by
-  let S := kernelSigns π s hone hmul H
-  apply PCFWavelet.contains_nine_augmentation S hbottom
-  · intro b v hv
-    obtain ⟨u, hu, hurot⟩ := hrot b
-    have h := kernelSigns_precompose π s hone hmul H u hu v hv
-    have heq : (fun i => v (π u i)) = PCFWavelet.rotateRows b v := by
-      funext p
-      rcases p with ⟨⟨c, i⟩, j⟩
-      by_cases hc : c = b
-      · subst c
-        rw [hurot ((b, i), j)]
-        simp [PCFWavelet.rotateRows]
-      · rw [hurot ((c, i), j)]
-        simp [PCFWavelet.rotateRows, hc]
-    exact heq ▸ h
-  · intro b
-    obtain ⟨g, hg, hgfix, i, j, hnon⟩ := hwit b
-    obtain ⟨u, hu, hurot⟩ := hrot b
-    let c := g * u * g⁻¹ * u⁻¹
-    have hcH : c ∈ H := PCFSignCocycle.commutator_in_subgroup H g u hg hu
-    have hcπ : π c = 1 := PCFSignCocycle.commutator_in_kernel π g u
-      (rowRotation_commutes π b u g hurot hgfix)
-    have hvalue (q r : Fin 3) : s c ((b, q), r) =
-        s g ((b, q), r) - s g ((b, PCFWavelet.rot.symm q), r) := by
-      have hf := hgfix (PCFWavelet.rot.symm q) r
-      rw [← rowRotation_inverse π b u hurot q r] at hf
-      simpa only [c, rowRotation_inverse π b u hurot q r] using
-        PCFSignCocycle.commutator_value π s hone hmul g u ((b, q), r) (hgfix q r) hf
-    have hrows (q : Fin 3) : PCFWavelet.rowSum (s c) (b, q) =
-        (∑ r, s g ((b, q), r)) - (∑ r, s g ((b, PCFWavelet.rot.symm q), r)) := by
-      change (∑ r, s c ((b, q), r)) = _
-      simp_rw [hvalue]
-      rw [Finset.sum_sub_distrib]
-    obtain ⟨i, j, hij⟩ := difference_nonconstant (fun q => ∑ r, s g ((b, q), r)) ⟨i, j, hnon⟩
-    refine ⟨s c, ⟨c, hcH, hcπ, rfl⟩, i, j, ?_⟩
-    rw [hrows, hrows]
-    exact hij
-
 end PCFKernelSigns
 
 namespace PCFActualEven
@@ -2386,7 +2009,7 @@ variable {I B : Type*} [DecidableEq I] [DecidableEq B] [Fintype B]
 def pairMask (a b : I) : I → F2 :=
   fun c => (if c = a then 1 else 0) + (if c = b then 1 else 0)
 
-lemma pairMask_zero_iff (a b : I) (hab : a ≠ b) (c : I) :
+noncomputable def pairMask_zero_iff (a b : I) (hab : a ≠ b) (c : I) :
     pairMask a b c = 0 ↔ c ≠ a ∧ c ≠ b := by
   by_cases ha : c = a
   · subst c
@@ -2396,14 +2019,14 @@ lemma pairMask_zero_iff (a b : I) (hab : a ≠ b) (c : I) :
       simp [pairMask, hab.symm]
     · simp [pairMask, ha, hb]
 
-lemma pairMask_triple_sum (b : B) (i j : Fin 3) (c : B) :
+noncomputable def pairMask_triple_sum (b : B) (i j : Fin 3) (c : B) :
     (∑ k : Fin 3, pairMask (b, i) (b, j) (c, k)) = 0 := by
   by_cases hc : c = b
   · subst c
     norm_num [pairMask, Finset.sum_add_distrib] <;> decide
   · simp [pairMask, Prod.mk.injEq, hc]
 
-theorem contains_all_even_of_triple_signs
+noncomputable def contains_all_even_of_triple_signs
     (K : Subgroup ((B × Fin 3) → S3)) (p : (B × Fin 3) → S3)
     (hp : p ∈ K) (heven : ∀ i, Equiv.Perm.sign (p i) = 1) (hne : ∀ i, p i ≠ 1)
     (haug : ∀ v : B × Fin 3 → F2, (∀ b, ∑ i, v (b, i) = 0) →
@@ -2429,7 +2052,7 @@ theorem contains_all_even_of_triple_signs
     · exact hmask b i k hik
     · exact hmask b j k hjk
 
-theorem contains_of_even_and_sign (K L : Subgroup (I → S3))
+noncomputable def contains_of_even_and_sign (K L : Subgroup (I → S3))
     (heven : ∀ r : I → S3, (∀ i, Equiv.Perm.sign (r i) = 1) → r ∈ K)
     (hsign : ∀ r ∈ L, ∃ q ∈ K, ∀ i, Equiv.Perm.sign (q i) = Equiv.Perm.sign (r i)) :
     L ≤ K := by
@@ -2451,26 +2074,26 @@ open scoped Classical BigOperators
 noncomputable def psFiber {K : Type*} [Field K] (P : K[X]) (p : K) (N : ℕ) :
     (PowerSeries K)[X] := P.map PowerSeries.C - C (PowerSeries.C p + PowerSeries.X ^ N)
 
-lemma psFiber_degree {K : Type*} [Field K] (P : K[X]) (p : K) (N : ℕ) :
+noncomputable def psFiber_degree {K : Type*} [Field K] (P : K[X]) (p : K) (N : ℕ) :
     (psFiber P p N).natDegree = P.natDegree := by
   unfold psFiber
   rw [Polynomial.natDegree_sub_C, Polynomial.natDegree_map]
 
-lemma psFiber_ne_zero {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def psFiber_ne_zero {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) : psFiber P p N ≠ 0 := by
   intro h
   apply hP
   rw [← psFiber_degree P p N, h]
   rfl
 
-lemma mem_psFiber {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def mem_psFiber {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) (z : PowerSeries K) :
     z ∈ (psFiber P p N).rootSet (PowerSeries K) ↔
       (P.map PowerSeries.C).eval z = PowerSeries.C p + PowerSeries.X ^ N := by
   rw [Polynomial.mem_rootSet_of_ne (psFiber_ne_zero P hP p N)]
   simp [psFiber, Polynomial.aeval_def, sub_eq_zero]
 
-lemma rescale_fixes_psParameter {K : Type*} [Field K] (p : K) (N : ℕ)
+noncomputable def rescale_fixes_psParameter {K : Type*} [Field K] (p : K) (N : ℕ)
     (u : Kˣ) (hu : (u : K) ^ N = 1) :
     PowerSeries.rescale (u : K) (PowerSeries.C p + PowerSeries.X ^ N) =
       PowerSeries.C p + PowerSeries.X ^ N := by
@@ -2494,12 +2117,12 @@ noncomputable def psRootRotation {K : Type*} [Field K] (P : K[X]) (hP : P.natDeg
       rw [rescale_eval_constant_polynomial, hz, rescale_fixes_psParameter p N u hu]
     · exact rotated_polynomial_root P u z p N hu)
 
-lemma psRootRotation_val {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def psRootRotation_val {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) (u : Kˣ) (hu : (u : K) ^ N = 1)
     (x : (psFiber P p N).rootSet (PowerSeries K)) :
     (psRootRotation P hP p N u hu x).val = PowerSeries.rescale (u : K) x.val := rfl
 
-lemma psRootRotation_pow_val {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def psRootRotation_pow_val {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) (u : Kˣ) (hu : (u : K) ^ N = 1)
     (x : (psFiber P p N).rootSet (PowerSeries K)) (l : ℕ) :
     ((psRootRotation P hP p N u hu ^ l) x).val =
@@ -2510,7 +2133,7 @@ lemma psRootRotation_pow_val {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree 
     rw [pow_succ', Equiv.Perm.mul_apply, psRootRotation_val, ih,
       PowerSeries.rescale_rescale, pow_succ, Units.val_mul]
 
-lemma psRootRotation_center {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def psRootRotation_center {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) (u : Kˣ) (hu : (u : K) ^ N = 1)
     (x : (psFiber P p N).rootSet (PowerSeries K)) :
     PowerSeries.constantCoeff (psRootRotation P hP p N u hu x).val =
@@ -2526,7 +2149,7 @@ noncomputable def psRootArray {K I : Type*} [Field K]
   fun a => ⟨localOrbitRoot z e u a,
     (mem_psFiber P hP p N _).mpr (localOrbitRoot_eval P p z e N hz u hu a)⟩
 
-theorem psRootArray_bijective {K I : Type*} [Field K] [Fintype I]
+noncomputable def psRootArray_bijective {K I : Type*} [Field K] [Fintype I]
     (P : K[X]) (hP : P.natDegree ≠ 0) (p : K) (N : ℕ)
     (z : I → PowerSeries K) (e m : I → ℕ)
     (center : I → K) (hc : Function.Injective center)
@@ -2575,7 +2198,7 @@ namespace PCFLocalBranches
 open Polynomial
 open scoped Classical BigOperators
 
-theorem cycleOn_of_surjective_local_orbit {α : Type*}
+noncomputable def cycleOn_of_surjective_local_orbit {α : Type*}
     (p : Equiv.Perm α) (S : Set α) (hbij : Set.BijOn p S S)
     (x : α) (hx : x ∈ S)
     (horbit : ∀ y ∈ S, ∃ n : ℕ, (p ^ n) x = y) : p.IsCycleOn S := by
@@ -2602,7 +2225,7 @@ variable (hsum : ∑ i, e i = P.natDegree)
 variable (u : Kˣ) (hu : IsPrimitiveRoot (u : K) N)
 include hP hc he hm hmul hz hlead hroot hsum hu
 
-theorem card_psCenterFiber (i : I) :
+noncomputable def card_psCenterFiber (i : I) :
     Nat.card {x : (psFiber P p N).rootSet (PowerSeries K) //
       PowerSeries.constantCoeff x.val = center i} = e i := by
   let A := psRootArray P hP p N z e hroot u hu.pow_eq_one
@@ -2617,7 +2240,7 @@ theorem card_psCenterFiber (i : I) :
         PowerSeries.constantCoeff x.val) A hA hcenter i)).symm
     _ = e i := Nat.card_fin (e i)
 
-theorem psRootRotation_centerCycle (i : I) :
+noncomputable def psRootRotation_centerCycle (i : I) :
     (psRootRotation P hP p N u hu.pow_eq_one).IsCycleOn
       {x | PowerSeries.constantCoeff x.val = center i} := by
   let R := psRootRotation P hP p N u hu.pow_eq_one
@@ -2660,7 +2283,7 @@ namespace PCFLocalBranches
 open Polynomial
 open scoped Classical BigOperators
 
-theorem psCenterCycles_of_multiplicities_dvd {K : Type*}
+noncomputable def psCenterCycles_of_multiplicities_dvd {K : Type*}
     [Field K] [CharZero K] [IsAlgClosed K]
     (P : K[X]) (hP : P.natDegree ≠ 0) (p : K) (N : ℕ) (hN : N ≠ 0)
     (hdiv : ∀ x : (P - C p).roots.toFinset,
@@ -2708,48 +2331,12 @@ theorem psCenterCycles_of_multiplicities_dvd {K : Type*}
       Subtype.val_injective (fun i => Nat.ne_of_gt (hepos i)) hm hmul hz hlead
       hroot' hsum u hu i
 
-theorem exists_common_psCenterCycles {K I : Type*}
-    [Field K] [CharZero K] [IsAlgClosed K] [Fintype I]
-    (P : I → K[X]) (hP : ∀ i, (P i).natDegree ≠ 0) (p : K) :
-    ∃ N : ℕ, N ≠ 0 ∧ ∃ u : Kˣ, ∃ hu : IsPrimitiveRoot (u : K) N,
-      ∀ i, ∀ x ∈ (P i - C p).roots.toFinset,
-        Nat.card {z : (psFiber (P i) p N).rootSet (PowerSeries K) //
-            PowerSeries.constantCoeff z.val = x} = (P i - C p).rootMultiplicity x ∧
-        (psRootRotation (P i) (hP i) p N u hu.pow_eq_one).IsCycleOn
-          {z | PowerSeries.constantCoeff z.val = x} := by
-  let S : I → Finset K := fun i => (P i - C p).roots.toFinset
-  let e : (i : I) → S i → ℕ := fun i q => (P i - C p).rootMultiplicity (q : K)
-  have hepos (i : I) (q : S i) : 0 < e i q := by
-    have hQ : P i - C p ≠ 0 := by
-      intro h
-      apply hP i
-      calc
-        (P i).natDegree = (P i - C p).natDegree := by simp
-        _ = 0 := by rw [h]; rfl
-    apply (Polynomial.rootMultiplicity_pos hQ).mpr
-    exact ((P i - C p).mem_roots hQ).mp (Multiset.mem_toFinset.mp q.property)
-  let E : I → ℕ := fun i => ∏ q : S i, e i q
-  let N : ℕ := ∏ i, E i
-  have hN : N ≠ 0 := Nat.ne_of_gt
-    (Finset.prod_pos (fun i _ => Finset.prod_pos (fun q _ => hepos i q)))
-  letI : NeZero N := ⟨hN⟩
-  letI : NeZero (N : K) := ⟨Nat.cast_ne_zero.mpr hN⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot K N
-  let u : Kˣ := (hζ.isUnit hN).unit
-  have hu : IsPrimitiveRoot (u : K) N := by simpa only [u, IsUnit.unit_spec] using hζ
-  refine ⟨N, hN, u, hu, ?_⟩
-  intro i
-  apply psCenterCycles_of_multiplicities_dvd (P i) (hP i) p N hN ?_ u hu
-  intro q
-  exact (Finset.dvd_prod_of_mem (e i) (Finset.mem_univ q)).trans
-    (Finset.dvd_prod_of_mem E (Finset.mem_univ i))
-
 end PCFLocalBranches
 
 namespace PCFSylow
 open scoped Classical
 
-theorem exists_sylow_le_of_full_prime_power {G : Type*} [Group G] [Finite G]
+noncomputable def exists_sylow_le_of_full_prime_power {G : Type*} [Group G] [Finite G]
     (p m : ℕ) [Fact p.Prime] (S : Sylow p G) (hS : Nat.card S = p ^ m)
     (H : Subgroup G) (hH : p ^ m ∣ Nat.card H) :
     ∃ Q : Sylow p G, (Q : Subgroup G) ≤ H := by
@@ -2777,7 +2364,7 @@ theorem exists_sylow_le_of_full_prime_power {G : Type*} [Group G] [Finite G]
   have hval : y.val.val = x := congrArg (fun z : Q => z.val) hy
   exact hval ▸ y.val.property
 
-theorem exists_conjugate_le_of_full_prime_power {G : Type*} [Group G] [Finite G]
+noncomputable def exists_conjugate_le_of_full_prime_power {G : Type*} [Group G] [Finite G]
     (p m : ℕ) [Fact p.Prime] (S : Sylow p G) (hS : Nat.card S = p ^ m)
     (H : Subgroup G) (hH : p ^ m ∣ Nat.card H) :
     ∃ g : G, ((g • S : Sylow p G) : Subgroup G) ≤ H := by
@@ -2791,11 +2378,11 @@ namespace PCFCyclicFibers
 open Equiv
 open scoped Classical
 
-lemma bijOn_univ (p : Equiv.Perm α) : Set.BijOn p Set.univ Set.univ :=
+noncomputable def bijOn_univ (p : Equiv.Perm α) : Set.BijOn p Set.univ Set.univ :=
   ⟨fun _ _ => Set.mem_univ _, p.injective.injOn,
     fun y _ => ⟨p.symm y, Set.mem_univ _, p.apply_symm_apply y⟩⟩
 
-theorem cycleOn_univ_of_surjective_orbit {α : Type*} (p : Equiv.Perm α) (x : α)
+noncomputable def cycleOn_univ_of_surjective_orbit {α : Type*} (p : Equiv.Perm α) (x : α)
     (horbit : Function.Surjective (fun i : ℕ => (p ^ i) x)) : p.IsCycleOn Set.univ := by
   refine ⟨bijOn_univ p, ?_⟩
   intro y _ z _
@@ -2807,7 +2394,7 @@ theorem cycleOn_univ_of_surjective_orbit {α : Type*} (p : Equiv.Perm α) (x : �
   rw [← hi, ← zpow_natCast, ← Equiv.Perm.mul_apply, ← zpow_add, sub_add_cancel,
     zpow_natCast, hj]
 
-theorem cycleOn_univ_of_injective_finite_orbit {α : Type*} [Fintype α]
+noncomputable def cycleOn_univ_of_injective_finite_orbit {α : Type*} [Fintype α]
     (p : Equiv.Perm α) (x : α) (d : ℕ) (hcard : d = Fintype.card α)
     (horbit : Function.Injective (fun i : Fin d => (p ^ i.val) x)) : p.IsCycleOn Set.univ := by
   have hbij : Function.Bijective (fun i : Fin d => (p ^ i.val) x) :=
@@ -2818,7 +2405,7 @@ theorem cycleOn_univ_of_injective_finite_orbit {α : Type*} [Fintype α]
   obtain ⟨i, hi⟩ := hbij.surjective y
   exact ⟨i.val, hi⟩
 
-lemma equivariant_pow {α β : Type*} (p : Equiv.Perm α) (q : Equiv.Perm β)
+noncomputable def equivariant_pow {α β : Type*} (p : Equiv.Perm α) (q : Equiv.Perm β)
     (r : α → β) (hr : ∀ x, r (p x) = q (r x)) (n : ℕ) (x : α) :
     r ((p ^ n) x) = (q ^ n) (r x) := by
   induction n with
@@ -2828,7 +2415,7 @@ lemma equivariant_pow {α β : Type*} (p : Equiv.Perm α) (q : Equiv.Perm β)
     change r (p ((p ^ n) x)) = q ((q ^ n) (r x))
     rw [hr, ih]
 
-theorem cycleOn_univ_quotient {α β : Type*} [Fintype α]
+noncomputable def cycleOn_univ_quotient {α β : Type*} [Fintype α]
     (p : Equiv.Perm α) (q : Equiv.Perm β) (r : α → β)
     (hp : p.IsCycleOn Set.univ) (hsurj : Function.Surjective r)
     (hr : ∀ x, r (p x) = q (r x)) : q.IsCycleOn Set.univ := by
@@ -2841,14 +2428,14 @@ theorem cycleOn_univ_quotient {α β : Type*} [Fintype α]
   refine ⟨(n : ℤ), ?_⟩
   rw [zpow_natCast, ← equivariant_pow p q r hr n a, hn]
 
-theorem cycleOn_univ_pow_card {α : Type*} [Fintype α]
+noncomputable def cycleOn_univ_pow_card {α : Type*} [Fintype α]
     (p : Equiv.Perm α) (hp : p.IsCycleOn Set.univ) : p ^ Fintype.card α = 1 := by
   have hp' : p.IsCycleOn (Finset.univ : Finset α) := by simpa using hp
   ext x
   simpa only [Finset.card_univ, Equiv.Perm.one_apply] using
     hp'.pow_card_apply (Finset.mem_univ x)
 
-theorem return_orbit_surjective {α β : Type*} [Fintype α] [Fintype β]
+noncomputable def return_orbit_surjective {α β : Type*} [Fintype α] [Fintype β]
     (p : Equiv.Perm α) (q : Equiv.Perm β) (r : α → β)
     (hp : p.IsCycleOn Set.univ) (hsurj : Function.Surjective r)
     (hr : ∀ x, r (p x) = q (r x)) (x y : α) (hxy : r x = r y) :
@@ -2866,7 +2453,7 @@ theorem return_orbit_surjective {α β : Type*} [Fintype α] [Fintype β]
   rw [Nat.mul_comm, Nat.div_mul_cancel hdiv]
   exact hn
 
-theorem ternary_cycle_even_nontrivial (p : Equiv.Perm (Fin 3))
+noncomputable def ternary_cycle_even_nontrivial (p : Equiv.Perm (Fin 3))
     (hp : p.IsCycleOn Set.univ) : Equiv.Perm.sign p = 1 ∧ p ≠ 1 := by
   have hp' : p.IsCycleOn (Finset.univ : Finset (Fin 3)) := by simpa using hp
   have hfix : ∀ i : Fin 3, p i ≠ i := fun i => hp'.apply_ne (by decide) (Finset.mem_univ i)
@@ -2888,16 +2475,16 @@ def rotation : S3 := Equiv.swap 0 1 * Equiv.swap 1 2
 noncomputable def decode (v : F2 × Fin 3) : S3 :=
   rotation ^ v.2.val * if v.1 = 0 then 1 else Equiv.swap 0 1
 
-lemma decode_bijective : Function.Bijective decode := by decide
+noncomputable def decode_bijective : Function.Bijective decode := by decide
 
-lemma parity_decode (v : F2 × Fin 3) : parity (decode v) = v.1 := by
+noncomputable def parity_decode (v : F2 × Fin 3) : parity (decode v) = v.1 := by
   have finite_fact : ∀ v : F2 × Fin 3, parity (decode v) = v.1 := by decide
   exact finite_fact v
 
 noncomputable def decodeEquiv : F2 × Fin 3 ≃ S3 := Equiv.ofBijective decode decode_bijective
 noncomputable def bitPhaseEquiv : S3 ≃ F2 × Fin 3 := decodeEquiv.symm
 
-lemma bitPhase_bit (p : S3) : (bitPhaseEquiv p).1 = parity p := by
+noncomputable def bitPhase_bit (p : S3) : (bitPhaseEquiv p).1 = parity p := by
   have h := parity_decode (bitPhaseEquiv p)
   change parity (decodeEquiv (decodeEquiv.symm p)) = (bitPhaseEquiv p).1 at h
   rw [Equiv.apply_symm_apply] at h
@@ -2934,19 +2521,11 @@ noncomputable def parityFiberEquiv (m : ℕ) (b : F2) :
     · simp
     · funext i; simp
 
-theorem card_parityFiber (m : ℕ) (b : F2) : Nat.card (Fiber m b) = 3 * 6 ^ m := by
+noncomputable def card_parityFiber (m : ℕ) (b : F2) : Nat.card (Fiber m b) = 3 * 6 ^ m := by
   rw [Nat.card_congr (parityFiberEquiv m b)]
   have hcard : Fintype.card S3 = 6 := by decide
   simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin,
     Fintype.card_fun, hcard]
-
-theorem card_triple (b : F2) : Nat.card (Fiber 2 b) = 108 := by
-  rw [card_parityFiber]
-  norm_num
-
-theorem card_nine (b : F2) : Nat.card (Fiber 8 b) = 5038848 := by
-  rw [card_parityFiber]
-  norm_num
 
 end PCFParity
 
@@ -2958,7 +2537,7 @@ noncomputable def tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1))) :
     Subgroup (Word n → Equiv.Perm (Fin 3)) :=
   (H.comap (parent n).ker.subtype).map (lastKernelHom n)
 
-lemma mem_tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1)))
+noncomputable def mem_tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1)))
     (r : Word n → Equiv.Perm (Fin 3)) : r ∈ tupleKernel n H ↔
     ∃ g ∈ H, parent n g = 1 ∧ (fun v => localPerm g (d := n) le_rfl v) = r := by
   constructor
@@ -2967,7 +2546,7 @@ lemma mem_tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1)))
   · rintro ⟨g, hg, hp, hr⟩
     exact ⟨⟨g, hp⟩, hg, hr⟩
 
-lemma parent_eq_one_iff_level {n : ℕ} (g : Aut (n + 1)) :
+noncomputable def parent_eq_one_iff_level {n : ℕ} (g : Aut (n + 1)) :
     parent n g = 1 ↔ atLevel g n (by omega) = 1 := by
   constructor
   · intro h
@@ -2977,7 +2556,7 @@ lemma parent_eq_one_iff_level {n : ℕ} (g : Aut (n + 1)) :
     apply top_determines n
     simpa only [atLevel_parent, atLevel_one] using h
 
-lemma kernel_pow_snoc {n : ℕ} (g : (parent n).ker)
+noncomputable def kernel_pow_snoc {n : ℕ} (g : (parent n).ker)
     (k : ℕ) (v : Word n) (i : Fin 3) :
     atLevel (g.val ^ k) (n + 1) le_rfl (Fin.snoc v i) =
       Fin.snoc v (((lastKernelHom n g) v ^ k) i) := by
@@ -2993,7 +2572,7 @@ lemma kernel_pow_snoc {n : ℕ} (g : (parent n).ker)
   rw [hh]
   rfl
 
-theorem full_cycle_kernel_element {n : ℕ} (H : Subgroup (Aut (n + 1)))
+noncomputable def full_cycle_kernel_element {n : ℕ} (H : Subgroup (Aut (n + 1)))
     (g : Aut (n + 1)) (hg : g ∈ H)
     (hcycle : (atLevel g (n + 1) le_rfl).IsCycleOn Set.univ) :
     ∃ p ∈ tupleKernel n H, ∀ v : Word n,
@@ -3054,12 +2633,12 @@ noncomputable def returnPerm (y : β) : Equiv.Perm {x : α // r x = y} :=
       (cycleOn_univ_quotient p q r hp hsurj hr)]
     rfl)
 
-lemma returnPerm_pow_val (y : β) (x : {x : α // r x = y}) (n : ℕ) :
+noncomputable def returnPerm_pow_val (y : β) (x : {x : α // r x = y}) (n : ℕ) :
     ((returnPerm p q r hp hsurj hr y ^ n) x).val =
       (p ^ (Fintype.card β * n)) x.val := by
   simp only [returnPerm, Equiv.Perm.subtypePerm_pow, Equiv.Perm.subtypePerm_apply, pow_mul]
 
-theorem returnPerm_cycle (y : β) :
+noncomputable def returnPerm_cycle (y : β) :
     (returnPerm p q r hp hsurj hr y).IsCycleOn Set.univ := by
   obtain ⟨x, hx⟩ := hsurj y
   apply cycleOn_univ_of_surjective_orbit _ (⟨x, hx⟩ : {x : α // r x = y})
@@ -3072,7 +2651,7 @@ theorem returnPerm_cycle (y : β) :
 
 include hp hsurj hr
 
-theorem card_return_fiber (e : ℕ)
+noncomputable def card_return_fiber (e : ℕ)
     (hcard : Fintype.card α = Fintype.card β * e) (y : β) :
     Fintype.card {x : α // r x = y} = e := by
   obtain ⟨x, hx⟩ := hsurj y
@@ -3103,70 +2682,17 @@ namespace PCFInertiaSign
 open scoped Classical
 abbrev S3 := Equiv.Perm (Fin 3)
 
-noncomputable def centerSet {I : Type*} (C : Fin 3 → I) (i : Fin 3) : Finset (Fin 3) :=
-  Finset.univ.filter (fun j => C j = C i)
-
-lemma centerSet_card {I : Type*} (C : Fin 3 → I) (i : Fin 3) :
-    (centerSet C i).card = Nat.card {j : Fin 3 // C j = C i} := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rfl
-
-lemma sign_even_iff_eq_one_of_square_one (p : S3) (hp : p ^ 2 = 1) :
+noncomputable def sign_even_iff_eq_one_of_square_one (p : S3) (hp : p ^ 2 = 1) :
     Equiv.Perm.sign p = 1 ↔ p = 1 := by
   have hf : ∀ p : S3, p ^ 2 = 1 → (Equiv.Perm.sign p = 1 ↔ p = 1) := by decide
   exact hf p hp
-
-theorem even_iff_all_singleton {I : Type*} (C : Fin 3 → I) (p : S3)
-    (hcycles : ∀ i : Fin 3, p.IsCycleOn (centerSet C i))
-    (hsizes : ∀ i : Fin 3, (centerSet C i).card = 1 ∨ (centerSet C i).card = 2) :
-    Equiv.Perm.sign p = 1 ↔ ∀ i : Fin 3, (centerSet C i).card = 1 := by
-  have hperiod (i : Fin 3) : (p ^ 2) i = i := by
-    have hi : i ∈ centerSet C i := by simp [centerSet]
-    have hpow := (hcycles i).pow_card_apply hi
-    rcases hsizes i with h | h
-    · rw [h, pow_one] at hpow
-      simpa only [pow_two, Equiv.Perm.mul_apply, hpow] using hpow
-    · rwa [h] at hpow
-  have hp : p ^ 2 = 1 := by apply Equiv.ext; exact hperiod
-  rw [sign_even_iff_eq_one_of_square_one p hp]
-  constructor
-  · intro hone i
-    have hc := hcycles i
-    rw [hone] at hc
-    have hsub := hc.subsingleton
-    have hle : (centerSet C i).card ≤ 1 := Finset.card_le_one.mpr hsub
-    have hpos : 0 < (centerSet C i).card :=
-      Finset.card_pos.mpr ⟨i, by simp [centerSet]⟩
-    omega
-  · intro hs
-    apply Equiv.ext
-    intro i
-    have hpow := (hcycles i).pow_card_apply (by simp [centerSet] : i ∈ centerSet C i)
-    simpa only [hs i, pow_one, Equiv.Perm.one_apply] using hpow
-
-theorem odd_iff_exists_double {I : Type*} (C : Fin 3 → I) (p : S3)
-    (hcycles : ∀ i : Fin 3, p.IsCycleOn (centerSet C i))
-    (hsizes : ∀ i : Fin 3, (centerSet C i).card = 1 ∨ (centerSet C i).card = 2) :
-    Equiv.Perm.sign p ≠ 1 ↔ ∃ i : Fin 3, (centerSet C i).card = 2 := by
-  rw [ne_eq, even_iff_all_singleton C p hcycles hsizes]
-  constructor
-  · intro hn
-    by_contra hnone
-    apply hn
-    intro i
-    rcases hsizes i with h | h
-    · exact h
-    · exact False.elim (hnone ⟨i, h⟩)
-  · rintro ⟨i, hi⟩ hs
-    have := hs i
-    omega
 
 end PCFInertiaSign
 
 namespace PCFRamification
 open Polynomial
 
-theorem rootMultiplicity_sub_eval_eq_one {K : Type*} [Field K] [CharZero K]
+noncomputable def rootMultiplicity_sub_eval_eq_one {K : Type*} [Field K] [CharZero K]
     (P : K[X]) (x : K) (hD : P.derivative.eval x ≠ 0) :
     (P - C (P.eval x)).rootMultiplicity x = 1 := by
   let Q := P - C (P.eval x)
@@ -3186,7 +2712,7 @@ theorem rootMultiplicity_sub_eval_eq_one {K : Type*} [Field K] [CharZero K]
   change Q.rootMultiplicity x = 1
   omega
 
-theorem rootMultiplicity_sub_eval_eq_two {K : Type*} [Field K] [CharZero K]
+noncomputable def rootMultiplicity_sub_eval_eq_two {K : Type*} [Field K] [CharZero K]
     (P : K[X]) (x : K) (hD : P.derivative.eval x = 0)
     (hDD : P.derivative.derivative.eval x ≠ 0) :
     (P - C (P.eval x)).rootMultiplicity x = 2 := by
@@ -3220,7 +2746,7 @@ noncomputable def kernelSwapEquiv (n : ℕ) (H : Subgroup (Aut (n + 1))) :
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext (Subtype.ext rfl)
 
-theorem card_tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1))) :
+noncomputable def card_tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1))) :
     Nat.card (tupleKernel n H) = Nat.card ((parent n).comp H.subtype).ker := by
   calc
     Nat.card (tupleKernel n H) = Nat.card (H.comap (parent n).ker.subtype) :=
@@ -3228,7 +2754,7 @@ theorem card_tupleKernel (n : ℕ) (H : Subgroup (Aut (n + 1))) :
         (lastKernelHom_injective n)).toEquiv).symm
     _ = Nat.card ((parent n).comp H.subtype).ker := Nat.card_congr (kernelSwapEquiv n H)
 
-theorem card_kernel_mul_parent (n : ℕ) (H : Subgroup (Aut (n + 1))) :
+noncomputable def card_kernel_mul_parent (n : ℕ) (H : Subgroup (Aut (n + 1))) :
     Nat.card (tupleKernel n H) * Nat.card (H.map (parent n)) = Nat.card H := by
   let f := (parent n).comp H.subtype
   have h := f.ker.card_mul_index
@@ -3239,16 +2765,7 @@ theorem card_kernel_mul_parent (n : ℕ) (H : Subgroup (Aut (n + 1))) :
   rw [← card_tupleKernel n H, hrange] at h
   exact h
 
-theorem card_lower_product (n : ℕ) (H : Subgroup (Aut (n + 1)))
-    (L : Subgroup (Word n → Equiv.Perm (Fin 3))) (hL : L ≤ tupleKernel n H)
-    (M : ℕ) (hM : M ≤ Nat.card (H.map (parent n))) :
-    Nat.card L * M ≤ Nat.card H := by
-  rw [← card_kernel_mul_parent n H]
-  apply Nat.mul_le_mul _ hM
-  exact Nat.card_le_card_of_injective (Subgroup.inclusion hL)
-    (Subgroup.inclusion_injective hL)
-
-theorem card_dvd_product (n : ℕ) (H : Subgroup (Aut (n + 1)))
+noncomputable def card_dvd_product (n : ℕ) (H : Subgroup (Aut (n + 1)))
     (a b : ℕ) (ha : a ∣ Nat.card (tupleKernel n H))
     (hb : b ∣ Nat.card (H.map (parent n))) : a * b ∣ Nat.card H := by
   rw [← card_kernel_mul_parent n H]
@@ -3266,7 +2783,7 @@ def IsTwistedRowRotation (b : B) (u : G) : Prop :=
     (∀ i j : Fin 3, π u ((b, i), j) = ((b, PCFWavelet.rot i), φ i j)) ∧
     (∀ c : B, c ≠ b → ∀ i j : Fin 3, π u ((c, i), j) = ((c, i), j))
 
-lemma twistedRowRotation_inverse (b : B) (u : G)
+noncomputable def twistedRowRotation_inverse (b : B) (u : G)
     (φ : Fin 3 → Equiv.Perm (Fin 3))
     (hφ : ∀ i j : Fin 3, π u ((b, i), j) = ((b, PCFWavelet.rot i), φ i j))
     (i j : Fin 3) :
@@ -3276,7 +2793,7 @@ lemma twistedRowRotation_inverse (b : B) (u : G)
   rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply, hφ]
   simp only [Equiv.apply_symm_apply]
 
-lemma twistedRowRotation_commutes (b : B) (u g : G)
+noncomputable def twistedRowRotation_commutes (b : B) (u g : G)
     (hu : IsTwistedRowRotation π b u)
     (hg : ∀ i j : Fin 3, π g ((b, i), j) = ((b, i), j)) : Commute (π g) (π u) := by
   obtain ⟨φ, hφ, hout⟩ := hu
@@ -3287,7 +2804,7 @@ lemma twistedRowRotation_commutes (b : B) (u g : G)
     exact Or.inl (hg i j)
   · exact Or.inr (hout c hc i j)
 
-lemma rowSum_precomposeTwisted (b : B) (u : G)
+noncomputable def rowSum_precomposeTwisted (b : B) (u : G)
     (hu : IsTwistedRowRotation π b u)
     (v : (B × Fin 3) × Fin 3 → F2) :
     PCFWavelet.rowSum (fun x => v (π u x)) =
@@ -3306,7 +2823,7 @@ lemma rowSum_precomposeTwisted (b : B) (u : G)
     simp only [PCFWavelet.rotateAt, Prod.fst, Prod.snd, if_neg hc, PCFWavelet.rowSum]
     rfl
 
-theorem twisted_nine_augmentation
+noncomputable def twisted_nine_augmentation
     (s : G → (B × Fin 3) × Fin 3 → F2)
     (hone : ∀ i, s 1 i = 0)
     (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i))
@@ -3383,7 +2900,7 @@ noncomputable def rootsTransport {F E L : Type*} [Field F] [Field E] [Field L]
     [Fact ((P.map (algebraMap F L)).Splits)] : P.rootSet E ≃ P.rootSet L :=
   (Polynomial.Gal.rootsEquivRoots P E).symm.trans (Polynomial.Gal.rootsEquivRoots P L)
 
-lemma rootsTransport_smul {F E L : Type*} [Field F] [Field E] [Field L]
+noncomputable def rootsTransport_smul {F E L : Type*} [Field F] [Field E] [Field L]
     [Algebra F E] [Algebra F L] (P : F[X])
     [Fact ((P.map (algebraMap F E)).Splits)]
     [Fact ((P.map (algebraMap F L)).Splits)]
@@ -3392,7 +2909,7 @@ lemma rootsTransport_smul {F E L : Type*} [Field F] [Field E] [Field L]
   simp only [rootsTransport, Equiv.trans_apply, Polynomial.Gal.smul_def,
     Equiv.symm_apply_apply]
 
-theorem full_cycle_transfer {F E L : Type*} [Field F] [Field E] [Field L]
+noncomputable def full_cycle_transfer {F E L : Type*} [Field F] [Field E] [Field L]
     [Algebra F E] [Algebra F L] (P : F[X])
     [Fact ((P.map (algebraMap F E)).Splits)]
     [Fact ((P.map (algebraMap F L)).Splits)] (σ : P.Gal)
@@ -3403,7 +2920,7 @@ theorem full_cycle_transfer {F E L : Type*} [Field F] [Field E] [Field L]
     hσ (rootsTransport P).surjective
   exact rootsTransport_smul P σ
 
-lemma evaluation_through_splitting_field {F E : Type*} [Field F] [Field E]
+noncomputable def evaluation_through_splitting_field {F E : Type*} [Field F] [Field E]
     [Algebra F E] (P Q : F[X]) [Fact ((P.map (algebraMap F E)).Splits)]
     (a : P.SplittingField) :
     (Q.map (algebraMap F E)).eval (algebraMap P.SplittingField E a) =
@@ -3414,13 +2931,13 @@ lemma evaluation_through_splitting_field {F E : Type*} [Field F] [Field E]
     (Polynomial.eval_map_apply (p := Q.map (algebraMap F P.SplittingField))
       (f := algebraMap P.SplittingField E) a)
 
-lemma root_embedding_value {F E : Type*} [Field F] [Field E] [Algebra F E]
+noncomputable def root_embedding_value {F E : Type*} [Field F] [Field E] [Algebra F E]
     (P : F[X]) [Fact ((P.map (algebraMap F E)).Splits)] (x : P.rootSet E) :
     algebraMap P.SplittingField E ((Polynomial.Gal.rootsEquivRoots P E).symm x).val =
       x.val :=
   congrArg Subtype.val ((Polynomial.Gal.rootsEquivRoots P E).apply_symm_apply x)
 
-lemma rootsTransport_eval_zero {F E L : Type*} [Field F] [Field E] [Field L]
+noncomputable def rootsTransport_eval_zero {F E L : Type*} [Field F] [Field E] [Field L]
     [Algebra F E] [Algebra F L] (P Q : F[X])
     [Fact ((P.map (algebraMap F E)).Splits)]
     [Fact ((P.map (algebraMap F L)).Splits)] (x : P.rootSet E) :
@@ -3434,7 +2951,7 @@ lemma rootsTransport_eval_zero {F E L : Type*} [Field F] [Field E] [Field L]
   rw [hE, hL]
   simp only [map_eq_zero]
 
-lemma rootsTransport_eval {F E L : Type*} [Field F] [Field E] [Field L]
+noncomputable def rootsTransport_eval {F E L : Type*} [Field F] [Field E] [Field L]
     [Algebra F E] [Algebra F L] (P Q : F[X])
     [Fact ((P.map (algebraMap F E)).Splits)]
     [Fact ((P.map (algebraMap F L)).Splits)] (x y : P.rootSet E)
@@ -3458,7 +2975,7 @@ end PCFGaloisTransport
 namespace PCFRamification
 open Polynomial
 
-lemma iteratePolynomial_map {K L : Type*} [Field K] [Field L]
+noncomputable def iteratePolynomial_map {K L : Type*} [Field K] [Field L]
     (φ : K →+* L) (P : K[X]) (n : ℕ) :
     (iteratePolynomial P n).map φ = iteratePolynomial (P.map φ) n := by
   induction n with
@@ -3469,7 +2986,7 @@ end PCFRamification
 
 namespace PCFRootTree
 
-lemma wordAction_label {α G : Type*} [Group G] (f : α → α) (t : α)
+noncomputable def wordAction_label {α G : Type*} [Group G] (f : α → α) (t : α)
     (ρ : G →* Equiv.Perm α)
     (hcomm : ∀ g x, f (ρ g x) = ρ g (f x)) (hfix : ∀ g, ρ g t = t)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
@@ -3489,7 +3006,7 @@ variable {K L : Type*} [Field K] [CharZero K] [Field L]
 variable [Algebra K L] [Algebra (RatFunc K) L] [IsScalarTower K (RatFunc K) L]
 variable [IsAlgClosed L]
 
-lemma genericFiber_map_standard (P : K[X]) :
+noncomputable def genericFiber_map_standard (P : K[X]) :
     (genericFiber P).map (algebraMap (RatFunc K) L) =
       P.map (algebraMap K L) - C (parameter (K := K) (L := L)) := by
   simp only [genericFiber, Polynomial.map_sub, Polynomial.map_map, Polynomial.map_C,
@@ -3524,7 +3041,7 @@ noncomputable def levelRootsEquiv (P : K[X]) (hdegree : P.natDegree = 3) (n : �
       left_inv := fun _ => Subtype.ext rfl
       right_inv := fun _ => Subtype.ext rfl }
 
-theorem full_cycle_in_Gamma [Normal (RatFunc K) L]
+noncomputable def full_cycle_in_Gamma [Normal (RatFunc K) L]
     (P : K[X]) (hdegree : P.natDegree = 3) (n : ℕ)
     (σ : (genericFiber (iteratePolynomial P n)).Gal)
     (hσ :
@@ -3598,7 +3115,7 @@ noncomputable def evenLastKernel (n : ℕ) : Subgroup (Aut (n + 1)) :=
 instance evenLastKernel_normal (n : ℕ) : (evenLastKernel n).Normal :=
   PCFKernelSigns.zeroKernel_normal _ _ _ _
 
-lemma evenLastKernel_parent {n : ℕ} (g : evenLastKernel n) : parent n g.val = 1 :=
+noncomputable def evenLastKernel_parent {n : ℕ} (g : evenLastKernel n) : parent n g.val = 1 :=
   (parent_eq_one_iff_level _).mpr g.property.1
 
 noncomputable def evenLastKernelEquiv (n : ℕ) :
@@ -3630,13 +3147,13 @@ noncomputable def evenLastKernelEquiv (n : ℕ) :
     apply Subtype.ext
     exact localPerm_extend_last _ _ v
 
-theorem card_evenLastKernel (n : ℕ) :
+noncomputable def card_evenLastKernel (n : ℕ) :
     Nat.card (evenLastKernel n) = 3 ^ (3 ^ n) := by
   rw [Nat.card_congr (evenLastKernelEquiv n)]
   simp only [Nat.card_eq_fintype_card, Fintype.card_fun, card_evenPerm,
     Fintype.card_fin]
 
-theorem contains_evenLast_of_full_three_part (n : ℕ)
+noncomputable def contains_evenLast_of_full_three_part (n : ℕ)
     (H : Subgroup (Aut (n + 1)))
     (hH : 3 ^ Nat.card (Vertices (n + 1)) ∣ Nat.card H) :
     evenLastKernel n ≤ H := by
@@ -3652,7 +3169,7 @@ namespace PCFLocalBranches
 open Polynomial
 open scoped Classical BigOperators
 
-lemma psRoot_center_mem {K : Type*} [Field K] (P : K[X])
+noncomputable def psRoot_center_mem {K : Type*} [Field K] (P : K[X])
     (hP : P.natDegree ≠ 0) (p : K) (N : ℕ) (hN : N ≠ 0)
     (x : (psFiber P p N).rootSet (PowerSeries K)) :
     PowerSeries.constantCoeff x.val ∈ (P - C p).roots.toFinset := by
@@ -3673,7 +3190,7 @@ lemma psRoot_center_mem {K : Type*} [Field K] (P : K[X])
   simpa only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_C,
     heval, sub_self]
 
-theorem card_psRoots_of_center_cards {K : Type*} [Field K] [IsAlgClosed K]
+noncomputable def card_psRoots_of_center_cards {K : Type*} [Field K] [IsAlgClosed K]
     (P : K[X]) (hP : P.natDegree ≠ 0) (p : K) (N : ℕ) (hN : N ≠ 0)
     (hc : ∀ q ∈ (P - C p).roots.toFinset,
       Nat.card {x : (psFiber P p N).rootSet (PowerSeries K) //
@@ -3708,12 +3225,12 @@ noncomputable def laurentFiber {K : Type*} [Field K] (P : K[X]) (p : K) (N : ℕ
     (LaurentSeries K)[X] :=
   P.map (algebraMap K (LaurentSeries K)) - C (localParameter p N)
 
-lemma laurentFiber_degree {K : Type*} [Field K] (P : K[X]) (p : K) (N : ℕ) :
+noncomputable def laurentFiber_degree {K : Type*} [Field K] (P : K[X]) (p : K) (N : ℕ) :
     (laurentFiber P p N).natDegree = P.natDegree := by
   unfold laurentFiber
   rw [Polynomial.natDegree_sub_C, Polynomial.natDegree_map]
 
-lemma laurentFiber_ne_zero {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def laurentFiber_ne_zero {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) : laurentFiber P p N ≠ 0 := by
   intro h
   apply hP
@@ -3733,7 +3250,7 @@ noncomputable def psRootsToLaurent {K : Type*} [Field K] (P : K[X])
       (mem_psFiber P hP p N x.val).mp x.property]
     rfl⟩
 
-theorem psRootsToLaurent_injective {K : Type*} [Field K] (P : K[X])
+noncomputable def psRootsToLaurent_injective {K : Type*} [Field K] (P : K[X])
     (hP : P.natDegree ≠ 0) (p : K) (N : ℕ) :
     Function.Injective (psRootsToLaurent P hP p N) := by
   intro x y h
@@ -3741,7 +3258,7 @@ theorem psRootsToLaurent_injective {K : Type*} [Field K] (P : K[X])
   apply IsFractionRing.injective (PowerSeries K) (LaurentSeries K)
   exact congrArg Subtype.val h
 
-theorem psRootsToLaurent_bijective {K : Type*} [Field K] (P : K[X])
+noncomputable def psRootsToLaurent_bijective {K : Type*} [Field K] (P : K[X])
     (hP : P.natDegree ≠ 0) (p : K) (N : ℕ)
     (hcard : Nat.card ((psFiber P p N).rootSet (PowerSeries K)) = P.natDegree) :
     Function.Bijective (psRootsToLaurent P hP p N) := by
@@ -3758,20 +3275,20 @@ abbrev F2 := ZMod 2
 
 noncomputable def unitBit (u : ℤˣ) : F2 := if u = 1 then 0 else 1
 
-lemma unitBit_one : unitBit 1 = 0 := by simp [unitBit]
+noncomputable def unitBit_one : unitBit 1 = 0 := by simp [unitBit]
 
-lemma unitBit_mul (u v : ℤˣ) : unitBit (u * v) = unitBit u + unitBit v := by
+noncomputable def unitBit_mul (u v : ℤˣ) : unitBit (u * v) = unitBit u + unitBit v := by
   rcases Int.units_eq_one_or u with rfl | rfl
   all_goals rcases Int.units_eq_one_or v with rfl | rfl <;> decide
 
-lemma unitBit_eq_zero_iff (u : ℤˣ) : unitBit u = 0 ↔ u = 1 := by
+noncomputable def unitBit_eq_zero_iff (u : ℤˣ) : unitBit u = 0 ↔ u = 1 := by
   by_cases h : u = 1
   · simp [unitBit, h]
   · simp [unitBit, h]
 
-lemma bit_sign (p : S3) : unitBit (Equiv.Perm.sign p) = PCFParity.parity p := rfl
+noncomputable def bit_sign (p : S3) : unitBit (Equiv.Perm.sign p) = PCFParity.parity p := rfl
 
-lemma bit_prod {J : Type*} [Fintype J] (u : J → ℤˣ) :
+noncomputable def bit_prod {J : Type*} [Fintype J] (u : J → ℤˣ) :
     unitBit (∏ j, u j) = ∑ j, unitBit (u j) := by
   have h : ∀ s : Finset J, unitBit (∏ j ∈ s, u j) = ∑ j ∈ s, unitBit (u j) := by
     intro s
@@ -3781,7 +3298,7 @@ lemma bit_prod {J : Type*} [Fintype J] (u : J → ℤˣ) :
       rw [Finset.prod_insert hj, Finset.sum_insert hj, unitBit_mul, ih]
   exact h Finset.univ
 
-lemma prod_sign_eq_one_iff {J : Type*} [Fintype J] (p : J → S3) :
+noncomputable def prod_sign_eq_one_iff {J : Type*} [Fintype J] (p : J → S3) :
     (∏ j, Equiv.Perm.sign (p j)) = 1 ↔ ∑ j, PCFParity.parity (p j) = 0 := by
   rw [← unitBit_eq_zero_iff, bit_prod]
   simp only [bit_sign]
@@ -3819,7 +3336,7 @@ noncomputable def blockKernelEquiv {B J : Type*} [Fintype B] [Fintype J]
     funext i
     simp only [Equiv.apply_symm_apply]
 
-theorem card_blockKernel {B J : Type*} [Fintype B] [Fintype J]
+noncomputable def card_blockKernel {B J : Type*} [Fintype B] [Fintype J]
     (m : ℕ) (E : J ≃ Fin (m + 1)) :
     Nat.card (blockKernel B J) = (3 * 6 ^ m) ^ Nat.card B := by
   rw [Nat.card_congr (blockKernelEquiv (B := B) m E)]
@@ -3828,12 +3345,12 @@ theorem card_blockKernel {B J : Type*} [Fintype B] [Fintype J]
     simp only [Nat.card_eq_fintype_card, Fintype.card_fun]
   rw [h, PCFParity.card_parityFiber]
 
-theorem card_tripleKernel {B : Type*} [Fintype B] :
+noncomputable def card_tripleKernel {B : Type*} [Fintype B] :
     Nat.card (blockKernel B (Fin 3)) = 108 ^ Nat.card B := by
   simpa only [show (3 * 6 ^ 2 : ℕ) = 108 by decide] using
     card_blockKernel (B := B) 2 (Equiv.refl (Fin 3))
 
-theorem card_nineKernel {B : Type*} [Fintype B] :
+noncomputable def card_nineKernel {B : Type*} [Fintype B] :
     Nat.card (blockKernel B (Fin 3 × Fin 3)) = 5038848 ^ Nat.card B := by
   let E : (Fin 3 × Fin 3) ≃ Fin 9 := Fintype.equivFinOfCardEq (by decide)
   simpa only [show (3 * 6 ^ 8 : ℕ) = 5038848 by decide] using
@@ -3844,35 +3361,19 @@ end PCFBlockCard
 namespace PCFKernelSigns
 open scoped Classical BigOperators
 
-theorem contains_all_of_even_and_odd (S : AddSubgroup (Fin 3 → F2))
-    (heven : ∀ v : Fin 3 → F2, (∑ i, v i) = 0 → v ∈ S)
-    (hodd : ∃ v ∈ S, (∑ i, v i) = 1) :
-    ∀ v : Fin 3 → F2, v ∈ S := by
-  obtain ⟨w, hw, hwsum⟩ := hodd
-  intro v
-  by_cases hv : (∑ i, v i) = 0
-  · exact heven v hv
-  · have hs : (∑ i, v i) = 1 := by
-      have hf : ∀ x : F2, x ≠ 0 → x = 1 := by decide
-      exact hf _ hv
-    have hdiff : v - w ∈ S := heven (v - w) (by
-      change (∑ i, (v i - w i)) = 0
-      rw [Finset.sum_sub_distrib, hs, hwsum, sub_self])
-    simpa only [sub_add_cancel] using S.add_mem hdiff hw
-
 end PCFKernelSigns
 
 namespace PCFGaloisTransport
 open Polynomial
 open scoped Classical
 
-lemma root_eval_zero {F E : Type*} [Field F] [Field E] [Algebra F E]
+noncomputable def root_eval_zero {F E : Type*} [Field F] [Field E] [Algebra F E]
     (P : F[X]) (x : P.rootSet E) :
     (P.map (algebraMap F E)).eval x.val = 0 := by
   simpa only [Polynomial.eval_map, Polynomial.aeval_def] using
     Polynomial.aeval_eq_zero_of_mem_rootSet x.property
 
-lemma mem_root_of_eval_zero {F E : Type*} [Field F] [Field E] [Algebra F E]
+noncomputable def mem_root_of_eval_zero {F E : Type*} [Field F] [Field E] [Algebra F E]
     (P : F[X]) (hP : P ≠ 0) (x : E)
     (hx : (P.map (algebraMap F E)).eval x = 0) : x ∈ P.rootSet E := by
   apply (Polynomial.mem_rootSet_of_ne hP).mpr
@@ -3914,7 +3415,7 @@ noncomputable def factorTransport {F E L : Type*} [Field F] [Field E] [Field L]
     rw [Equiv.apply_symm_apply]
     rfl
 
-lemma factorTransport_eval {F E L : Type*} [Field F] [Field E] [Field L]
+noncomputable def factorTransport_eval {F E L : Type*} [Field F] [Field E] [Field L]
     [Algebra F E] [Algebra F L] (P Q R A : F[X])
     (hP : P ≠ 0) (hQ : Q ≠ 0) (hR : R ≠ 0) (hQdiv : Q ∣ P) (hRdiv : R ∣ P)
     [Fact ((P.map (algebraMap F E)).Splits)]
@@ -3933,7 +3434,7 @@ noncomputable def ambientRootPerm {F E : Type*} [Field F] [Field E] [Algebra F E
   left_inv x := Subtype.ext (ρ.symm_apply_apply x.val)
   right_inv x := Subtype.ext (ρ.apply_symm_apply x.val)
 
-theorem factorTransport_commutes {F E L : Type*} [Field F] [Field E] [Field L]
+noncomputable def factorTransport_commutes {F E L : Type*} [Field F] [Field E] [Field L]
     [Algebra F E] [Algebra F L] (P Q : F[X]) (hP : P ≠ 0) (hQ : Q ≠ 0)
     (hdiv : Q ∣ P) [Fact ((P.map (algebraMap F E)).Splits)]
     [Fact ((P.map (algebraMap F L)).Splits)]
@@ -3959,11 +3460,11 @@ namespace PCFTreeRows
 open PCFTree
 open scoped Classical Pointwise
 
-lemma atLevel_inv {n d : ℕ} (a : Aut n) (hd : d ≤ n) :
+noncomputable def atLevel_inv {n d : ℕ} (a : Aut n) (hd : d ≤ n) :
     atLevel a⁻¹ d hd = (atLevel a d hd)⁻¹ :=
   (levelHom n d hd).map_inv a
 
-lemma localPerm_inv_moved {n d : ℕ} (a : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
+noncomputable def localPerm_inv_moved {n d : ℕ} (a : Aut n) (hd : d + 1 ≤ n) (v : Word d) :
     localPerm a⁻¹ hd (atLevel a d (by omega) v) = (localPerm a hd v)⁻¹ := by
   have h := localPerm_mul a a⁻¹ hd (atLevel a d (by omega) v)
   rw [mul_inv_cancel, localPerm_one, atLevel_inv,
@@ -3974,7 +3475,7 @@ lemma localPerm_inv_moved {n d : ℕ} (a : Aut n) (hd : d + 1 ≤ n) (v : Word d
           (localPerm a hd v * localPerm a⁻¹ hd (atLevel a d (by omega) v)) := by simp
     _ = (localPerm a hd v)⁻¹ := by rw [← h, mul_one]
 
-lemma localPerm_conjugate_of_fixed {n d : ℕ} (a g : Aut n) (hd : d + 1 ≤ n)
+noncomputable def localPerm_conjugate_of_fixed {n d : ℕ} (a g : Aut n) (hd : d + 1 ≤ n)
     (v : Word d) (hg : atLevel g d (by omega) v = v) :
     localPerm (a * g * a⁻¹) hd (atLevel a d (by omega) v) =
       localPerm a hd v * localPerm g hd v * (localPerm a hd v)⁻¹ := by
@@ -3984,7 +3485,7 @@ lemma localPerm_conjugate_of_fixed {n d : ℕ} (a g : Aut n) (hd : d + 1 ≤ n)
 def SupportedBelow {n d : ℕ} (g : Aut n) (hd : d ≤ n) (v : Word d) : Prop :=
   ∀ w : Word n, truncate hd w ≠ v → atLevel g n le_rfl w = w
 
-lemma supportedBelow_conjugate {n d : ℕ} (a g : Aut n) (hd : d ≤ n) (v : Word d)
+noncomputable def supportedBelow_conjugate {n d : ℕ} (a g : Aut n) (hd : d ≤ n) (v : Word d)
     (hg : SupportedBelow g hd v) :
     SupportedBelow (a * g * a⁻¹) hd (atLevel a d hd v) := by
   intro w hw
@@ -3997,7 +3498,7 @@ lemma supportedBelow_conjugate {n d : ℕ} (a g : Aut n) (hd : d ≤ n) (v : Wor
   simp only [atLevel_mul, atLevel_inv, Equiv.Perm.mul_apply, Equiv.Perm.inv_def]
   rw [hfix, Equiv.apply_symm_apply]
 
-lemma even_extend {n : ℕ} (g : Aut n) (hg : g ∈ evenSubgroup n)
+noncomputable def even_extend {n : ℕ} (g : Aut n) (hg : g ∈ evenSubgroup n)
     (p : Word n → Equiv.Perm (Fin 3)) (hp : ∀ v, Equiv.Perm.sign (p v) = 1) :
     extend g p ∈ evenSubgroup (n + 1) := by
   intro d hd v
@@ -4015,7 +3516,7 @@ noncomputable def lastElement (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) : 
 noncomputable def rowElement (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) : Aut (d + 2) :=
   extend (lastElement d v p) (fun _ => 1)
 
-lemma rowElement_even (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3))
+noncomputable def rowElement_even (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3))
     (hp : Equiv.Perm.sign p = 1) : rowElement d v p ∈ evenSubgroup (d + 2) := by
   apply even_extend
   · apply even_extend
@@ -4025,22 +3526,22 @@ lemma rowElement_even (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3))
   · intro w
     exact map_one _
 
-lemma rowElement_base (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) :
+noncomputable def rowElement_base (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) :
     atLevel (rowElement d v p) d (by omega) = 1 := by
   rw [rowElement, atLevel_extend_old _ _ d (by omega), lastElement,
     atLevel_extend_old _ _ d le_rfl, atLevel_one]
 
-lemma rowElement_local (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) :
+noncomputable def rowElement_local (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) :
     localPerm (rowElement d v p) (d := d) (by omega) v = p := by
   rw [rowElement, localPerm_extend_old _ _ le_rfl, lastElement, localPerm_extend_last]
   simp
 
-lemma truncate_double_snoc (d : ℕ) (v : Word d) (i j : Fin 3) :
+noncomputable def truncate_double_snoc (d : ℕ) (v : Word d) (i j : Fin 3) :
     truncate (show d ≤ d + 2 by omega) (Fin.snoc (Fin.snoc v i) j) = v := by
   rw [truncate_init (show d ≤ d + 1 by omega), Fin.init_snoc,
     truncate_init (show d ≤ d by omega), Fin.init_snoc, truncate_self]
 
-lemma rowElement_supported (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) :
+noncomputable def rowElement_supported (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3)) :
     SupportedBelow (rowElement d v p) (by omega) v := by
   intro w hw
   induction w using Fin.snocCases with
@@ -4059,7 +3560,7 @@ def doubleWordEquiv (d : ℕ) : Word (d + 2) ≃ ((Word d × Fin 3) × Fin 3) wh
   left_inv w := by simp
   right_inv p := by rcases p with ⟨⟨v, i⟩, j⟩; simp
 
-lemma doubleWordEquiv_snoc (d : ℕ) (v : Word d) (i j : Fin 3) :
+noncomputable def doubleWordEquiv_snoc (d : ℕ) (v : Word d) (i j : Fin 3) :
     doubleWordEquiv d (Fin.snoc (Fin.snoc v i) j) = ((v, i), j) := by
   dsimp only [doubleWordEquiv] <;> simp
 
@@ -4072,7 +3573,7 @@ def doubleLeafHom (d : ℕ) : Aut (d + 2) →* Equiv.Perm ((Word d × Fin 3) × 
     simp only [atLevel_mul, Equiv.permCongr_apply, Equiv.Perm.mul_apply,
       Equiv.symm_apply_apply]
 
-lemma twistedRow_of_supported (d : ℕ) (b : Word d) (g : Aut (d + 2))
+noncomputable def twistedRow_of_supported (d : ℕ) (b : Word d) (g : Aut (d + 2))
     (hsupp : SupportedBelow g (by omega) b)
     (hbase : atLevel g d (by omega) b = b)
     (hlocal : localPerm g (d := d) (by omega) b = PCFWavelet.rot) :
@@ -4089,7 +3590,7 @@ lemma twistedRow_of_supported (d : ℕ) (b : Word d) (g : Aut (d + 2))
     rw [hsupp _ (by simpa only [truncate_double_snoc] using hc)]
     exact doubleWordEquiv_snoc d c i j
 
-theorem exists_twistedRow_of_full_three_part (d : ℕ)
+noncomputable def exists_twistedRow_of_full_three_part (d : ℕ)
     (H : Subgroup (Aut (d + 2)))
     (hH : 3 ^ Nat.card (Vertices (d + 2)) ∣ Nat.card H) (b : Word d) :
     ∃ u ∈ H, PCFKernelSigns.IsTwistedRowRotation (doubleLeafHom d) b u := by
@@ -4140,7 +3641,7 @@ def permReindex {I J : Type*} (E : I ≃ J) : Equiv.Perm I ≃* Equiv.Perm J :=
       change E (p (q (E.symm j))) = E (p (E.symm (E (q (E.symm j)))))
       rw [Equiv.symm_apply_apply] }
 
-lemma permReindex_apply {I J : Type*} (E : I ≃ J) (p : Equiv.Perm I) (j : J) :
+noncomputable def permReindex_apply {I J : Type*} (E : I ≃ J) (p : Equiv.Perm I) (j : J) :
     permReindex E p j = E (p (E.symm j)) := rfl
 
 def tupleReindex {I J : Type*} (E : I ≃ J) :
@@ -4159,10 +3660,10 @@ noncomputable def coordSign {J : Type*} (n : ℕ) (E : Word n ≃ J)
     (g : Aut (n + 1)) : J → ZMod 2 :=
   fun j => outputSign g (d := n) le_rfl (E.symm j)
 
-lemma coordSign_one {J : Type*} (n : ℕ) (E : Word n ≃ J) (j : J) :
+noncomputable def coordSign_one {J : Type*} (n : ℕ) (E : Word n ≃ J) (j : J) :
     coordSign n E 1 j = 0 := outputSign_one le_rfl (E.symm j)
 
-lemma coordSign_mul {J : Type*} (n : ℕ) (E : Word n ≃ J)
+noncomputable def coordSign_mul {J : Type*} (n : ℕ) (E : Word n ≃ J)
     (g h : Aut (n + 1)) (j : J) :
     coordSign n E (g * h) j = coordSign n E g j +
       coordSign n E h ((coordParent n E g)⁻¹ j) := by
@@ -4180,12 +3681,12 @@ noncomputable def coordKernel {J : Type*} (n : ℕ)
     Subgroup (J → Equiv.Perm (Fin 3)) :=
   (tupleKernel n H).map (tupleReindex E).toMonoidHom
 
-theorem card_coordKernel {J : Type*} (n : ℕ)
+noncomputable def card_coordKernel {J : Type*} (n : ℕ)
     (H : Subgroup (Aut (n + 1))) (E : Word n ≃ J) :
     Nat.card (coordKernel n H E) = Nat.card (tupleKernel n H) :=
   (Nat.card_congr ((tupleReindex E).subgroupMap (tupleKernel n H)).toEquiv).symm
 
-theorem tuple_of_coordKernelSigns {J : Type*} (n : ℕ)
+noncomputable def tuple_of_coordKernelSigns {J : Type*} (n : ℕ)
     (H : Subgroup (Aut (n + 1))) (E : Word n ≃ J) (v : J → ZMod 2)
     (hv : v ∈ PCFKernelSigns.kernelSigns (coordParent n E) (coordSign n E)
       (coordSign_one n E) (coordSign_mul n E) H) :
@@ -4206,13 +3707,13 @@ theorem tuple_of_coordKernelSigns {J : Type*} (n : ℕ)
   rw [← h]
   exact congrFun hs j
 
-lemma sign_eq_of_sign2_eq (p q : Equiv.Perm (Fin 3)) (h : sign2 p = sign2 q) :
+noncomputable def sign_eq_of_sign2_eq (p q : Equiv.Perm (Fin 3)) (h : sign2 p = sign2 q) :
     Equiv.Perm.sign p = Equiv.Perm.sign q := by
   have hf : ∀ p q : Equiv.Perm (Fin 3), sign2 p = sign2 q →
       Equiv.Perm.sign p = Equiv.Perm.sign q := by decide
   exact hf p q h
 
-theorem coordKernel_contains_even {B : Type*} [DecidableEq B] [Fintype B]
+noncomputable def coordKernel_contains_even {B : Type*} [DecidableEq B] [Fintype B]
     (n : ℕ) (H : Subgroup (Aut (n + 1))) (E : Word n ≃ B × Fin 3)
     (g : Aut (n + 1)) (hg : g ∈ H)
     (hcycle : (atLevel g (n + 1) le_rfl).IsCycleOn Set.univ)
@@ -4236,7 +3737,7 @@ theorem coordKernel_contains_even {B : Type*} [DecidableEq B] [Fintype B]
     rw [← hrsign j]
     exact (sign2_eq_zero_iff _).symm
 
-theorem triple_blockKernel_le {B : Type*} [DecidableEq B] [Fintype B]
+noncomputable def triple_blockKernel_le {B : Type*} [DecidableEq B] [Fintype B]
     (n : ℕ) (H : Subgroup (Aut (n + 1))) (E : Word n ≃ B × Fin 3)
     (heven : ∀ r : (B × Fin 3) → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ coordKernel n H E)
@@ -4252,7 +3753,7 @@ theorem triple_blockKernel_le {B : Type*} [DecidableEq B] [Fintype B]
     (fun j => sign2 (r j)) (haug _ hv)
   exact ⟨q, hq, fun j => sign_eq_of_sign2_eq _ _ (hqs j)⟩
 
-theorem tupleKernel_even_of_coord_even {J : Type*} (n : ℕ)
+noncomputable def tupleKernel_even_of_coord_even {J : Type*} (n : ℕ)
     (H : Subgroup (Aut (n + 1))) (E : Word n ≃ J)
     (heven : ∀ r : J → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ coordKernel n H E) :
@@ -4264,7 +3765,7 @@ theorem tupleKernel_even_of_coord_even {J : Type*} (n : ℕ)
   have hEq : p = r := (tupleReindex E).injective hpr
   exact hEq ▸ hp
 
-theorem evenLastKernel_le_of_tuple_even (n : ℕ) (H : Subgroup (Aut (n + 1)))
+noncomputable def evenLastKernel_le_of_tuple_even (n : ℕ) (H : Subgroup (Aut (n + 1)))
     (heven : ∀ r : Word n → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ tupleKernel n H) :
     evenLastKernel n ≤ H := by
@@ -4278,7 +3779,7 @@ theorem evenLastKernel_le_of_tuple_even (n : ℕ) (H : Subgroup (Aut (n + 1)))
     exact congrArg (extend (1 : Aut n)) hlocal
   exact hEq ▸ hh
 
-theorem kernel_full_three_div (n : ℕ) (H : Subgroup (Aut (n + 1)))
+noncomputable def kernel_full_three_div (n : ℕ) (H : Subgroup (Aut (n + 1)))
     (heven : ∀ r : Word n → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ tupleKernel n H) :
     3 ^ (3 ^ n) ∣ Nat.card (tupleKernel n H) := by
@@ -4293,14 +3794,14 @@ theorem kernel_full_three_div (n : ℕ) (H : Subgroup (Aut (n + 1)))
   apply Subtype.ext
   exact congrArg (fun x : ((parent n).comp H.subtype).ker => x.val.val) heq
 
-lemma card_vertices_succ (n : ℕ) :
+noncomputable def card_vertices_succ (n : ℕ) :
     Nat.card (Vertices (n + 1)) = Nat.card (Vertices n) + 3 ^ n := by
   simp only [Nat.card_eq_fintype_card, Fintype.card_sigma,
     Fintype.card_fun, Fintype.card_fin]
   rw [Fin.sum_univ_castSucc]
   rfl
 
-theorem full_three_part_step (n : ℕ) (H : Subgroup (Aut (n + 1)))
+noncomputable def full_three_part_step (n : ℕ) (H : Subgroup (Aut (n + 1)))
     (heven : ∀ r : Word n → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ tupleKernel n H)
     (hparent : 3 ^ Nat.card (Vertices n) ∣ Nat.card (H.map (parent n))) :
@@ -4314,7 +3815,7 @@ namespace PCFLocalBranches
 open Polynomial
 open scoped Classical BigOperators
 
-theorem exists_common_ramification_exponent {K I : Type*}
+noncomputable def exists_common_ramification_exponent {K I : Type*}
     [Field K] [Fintype I] (P : I → K[X]) (hP : ∀ i, (P i).natDegree ≠ 0) (p : K) :
     ∃ N : ℕ, N ≠ 0 ∧ ∀ i, ∀ q : (P i - C p).roots.toFinset,
       (P i - C p).rootMultiplicity (q : K) ∣ N := by
@@ -4344,7 +3845,7 @@ variable {R K : Type*} [Field R] [Field K] [Algebra R K]
 local instance localOriginalLaurentTower : IsScalarTower R K (LaurentSeries K) :=
   IsScalarTower.of_algebraMap_eq (R := R) (S := K) (A := LaurentSeries K) fun _ => rfl
 
-lemma original_genericFiber_map (P : R[X]) (p : K) (N : ℕ) (hN : N ≠ 0) :
+noncomputable def original_genericFiber_map (P : R[X]) (p : K) (N : ℕ) (hN : N ≠ 0) :
     letI : Algebra (RatFunc R) (LaurentSeries K) :=
       (originalParameterEmbedding (R := R) p N hN).toRingHom.toAlgebra
     (genericFiber P).map (algebraMap (RatFunc R) (LaurentSeries K)) =
@@ -4374,7 +3875,7 @@ noncomputable def originalPSRootsEquiv (P : R[X]) (hP : P.natDegree ≠ 0)
   exact (Equiv.ofBijective (psRootsToLaurent _ hPm p N)
     (psRootsToLaurent_bijective _ hPm p N hcard)).trans (Equiv.setCongr hset)
 
-lemma originalPSRootsEquiv_val (P : R[X]) (hP : P.natDegree ≠ 0)
+noncomputable def originalPSRootsEquiv_val (P : R[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) (hN : N ≠ 0)
     (hcard : Nat.card ((psFiber (P.map (algebraMap R K)) p N).rootSet (PowerSeries K)) =
       (P.map (algebraMap R K)).natDegree)
@@ -4402,7 +3903,7 @@ variable [IsAlgClosed L] [Normal (RatFunc R) L] [Fintype I]
 local instance coefficientTower : IsScalarTower R K (LaurentSeries K) :=
   IsScalarTower.of_algebraMap_eq (R := R) (S := K) (A := LaurentSeries K) fun _ => rfl
 
-theorem exists_compatible_local_root_actions (P : I → R[X])
+noncomputable def exists_compatible_local_root_actions (P : I → R[X])
     (hP : ∀ i, (P i).natDegree ≠ 0) (p : K) :
     ∃ N : ℕ, ∃ hN : N ≠ 0, ∃ u : Kˣ, ∃ hu : IsPrimitiveRoot (u : K) N,
       ∃ τ : L ≃ₐ[RatFunc R] L,
@@ -4505,7 +4006,7 @@ namespace PCFModelCounts
 open PCFTree PCFTreeKernel
 open scoped Classical BigOperators
 
-theorem card_hom_fiber_le {G H : Type*} [Group G] [Group H] [Fintype G]
+noncomputable def card_hom_fiber_le {G H : Type*} [Group G] [Group H] [Fintype G]
     (f : G →* H) (b : H) : Nat.card {g : G // f g = b} ≤ Nat.card f.ker := by
   by_cases h : Nonempty {g : G // f g = b}
   · obtain ⟨x⟩ := h
@@ -4529,7 +4030,7 @@ noncomputable def extensionEquiv (n : ℕ) :
     · funext v
       exact localPerm_extend_last _ _ v
 
-theorem card_allowed_extension_le {B J : Type*} [Fintype B] [Fintype J]
+noncomputable def card_allowed_extension_le {B J : Type*} [Fintype B] [Fintype J]
     (n : ℕ) (E : Word n ≃ B × J)
     (S : Aut (n + 1) → Prop) (T : Aut n → Prop)
     (syndrome : Aut n → B → ℤˣ)
@@ -4575,7 +4076,7 @@ variable (hone : ∀ i, s 1 i = 0)
 variable (hmul : ∀ g h i, s (g * h) i = s g i + s h ((π g)⁻¹ i))
 include hone hmul
 
-theorem conjugate_vanishes (H : Subgroup G) (κ : I → A)
+noncomputable def conjugate_vanishes (H : Subgroup G) (κ : I → A)
     (hκ : ∀ g ∈ H, s g = κ - fun i => κ ((π g)⁻¹ i))
     (a : G) (ha : s a = κ) :
     ∀ g ∈ H, s (a⁻¹ * g * a) = 0 := by
@@ -4593,31 +4094,18 @@ theorem conjugate_vanishes (H : Subgroup G) (κ : I → A)
         κ ((π g)⁻¹ (π a i)) := by rw [ha, hgi]; rfl
     _ = 0 := by abel
 
-theorem exists_gauge (H : Subgroup G) (κ : I → A)
-    (hκ : ∀ g ∈ H, s g = κ - fun i => κ ((π g)⁻¹ i))
-    (hsurj : Function.Surjective s) :
-    ∃ a : G, ∀ g ∈ H, s (a⁻¹ * g * a) = 0 := by
-  obtain ⟨a, ha⟩ := hsurj κ
-  exact ⟨a, conjugate_vanishes π s hone hmul H κ hκ a ha⟩
-
 end PCFCoboundary
 
 namespace PCFCenteredReturns
 open scoped Classical BigOperators
 
-lemma subtypePerm_pow_val {X : Type*} (p : Equiv.Perm X) (S : X → Prop)
-    (hp : ∀ x, S (p x) ↔ S x) (x : {x // S x}) (n : ℕ) :
-    (((p.subtypePerm hp) ^ n) x).val = (p ^ n) x.val := by
-  rw [Equiv.Perm.subtypePerm_pow]
-  rfl
-
-lemma invariant_pow {X I : Type*} (p : Equiv.Perm X) (C : X → I)
+noncomputable def invariant_pow {X I : Type*} (p : Equiv.Perm X) (C : X → I)
     (hC : ∀ x, C (p x) = C x) (n : ℕ) (x : X) : C ((p ^ n) x) = C x := by
   induction n with
   | zero => rfl
   | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, hC, ih]
 
-theorem exists_above_center {X Y I J : Type*} [Fintype Y]
+noncomputable def exists_above_center {X Y I J : Type*} [Fintype Y]
     (p : Equiv.Perm X) (q : Equiv.Perm Y) (r : X → Y)
     (CX : X → I) (CY : Y → J) (f : I → J)
     (hpC : ∀ x, CX (p x) = CX x)
@@ -4633,7 +4121,7 @@ theorem exists_above_center {X Y I J : Type*} [Fintype Y]
   exact ⟨(p ^ n) x, (PCFCyclicFibers.equivariant_pow p q r hcomm n x).trans hn,
     (invariant_pow p CX hpC n x).trans hx⟩
 
-theorem center_return_cycle_and_card {X Y I J : Type*} [Fintype X] [Fintype Y]
+noncomputable def center_return_cycle_and_card {X Y I J : Type*} [Fintype X] [Fintype Y]
     (p : Equiv.Perm X) (q : Equiv.Perm Y) (r : X → Y)
     (CX : X → I) (CY : Y → J) (f : I → J)
     (hpC : ∀ x, CX (p x) = CX x) (hqC : ∀ y, CY (q y) = CY y)
@@ -4724,14 +4212,14 @@ end PCFCenteredReturns
 namespace PCFTreePeriods
 open PCFTree
 
-lemma atLevel_pow_fixed {n d : ℕ} (g : Aut n) (hd : d ≤ n) (v : Word d)
+noncomputable def atLevel_pow_fixed {n d : ℕ} (g : Aut n) (hd : d ≤ n) (v : Word d)
     (hfix : atLevel g d hd v = v) (k : ℕ) : atLevel (g ^ k) d hd v = v := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [pow_succ', atLevel_mul, Equiv.Perm.mul_apply, ih, hfix]
 
-lemma localPerm_pow_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
+noncomputable def localPerm_pow_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
     (hfix : atLevel g d (by omega) v = v) (k : ℕ) :
     localPerm (g ^ k) hd v = localPerm g hd v ^ k := by
   induction k with
@@ -4739,7 +4227,7 @@ lemma localPerm_pow_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Wor
   | succ k ih =>
     rw [pow_succ', localPerm_mul, atLevel_pow_fixed g (by omega) v hfix k, ih, pow_succ']
 
-theorem localPerm_period_iff {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
+noncomputable def localPerm_period_iff {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
     (hfix : atLevel g d (by omega) v = v) (i : Fin 3) (k : ℕ) :
     (localPerm g hd v ^ k) i = i ↔
       atLevel (g ^ k) (d + 1) hd (Fin.snoc v i) = Fin.snoc v i := by
@@ -4751,7 +4239,7 @@ theorem localPerm_period_iff {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Wor
   · intro h
     simpa only [Fin.snoc_last] using congrArg (fun w : Word (d + 1) => w (Fin.last d)) h
 
-lemma localPerm_sign_pow_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
+noncomputable def localPerm_sign_pow_of_fixed {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n) (v : Word d)
     (hfix : atLevel g d (by omega) v = v) (k : ℕ) :
     Equiv.Perm.sign (localPerm (g ^ k) hd v) = Equiv.Perm.sign (localPerm g hd v) ^ k := by
   rw [localPerm_pow_of_fixed g hd v hfix k, map_pow]
@@ -4761,7 +4249,7 @@ end PCFTreePeriods
 namespace PCFInertiaSign
 open scoped Classical
 
-theorem sign_even_iff_periods_one (p : S3) (e : Fin 3 → ℕ)
+noncomputable def sign_even_iff_periods_one (p : S3) (e : Fin 3 → ℕ)
     (he : ∀ i, e i = 1 ∨ e i = 2)
     (hperiod : ∀ i k, (p ^ k) i = i ↔ e i ∣ k) :
     Equiv.Perm.sign p = 1 ↔ ∀ i, e i = 1 := by
@@ -4787,7 +4275,7 @@ end PCFInertiaSign
 namespace PCFTreePeriods
 open PCFTree
 
-theorem local_sign_even_iff_periods_one {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n)
+noncomputable def local_sign_even_iff_periods_one {n d : ℕ} (g : Aut n) (hd : d + 1 ≤ n)
     (v : Word d) (hfix : atLevel g d (by omega) v = v) (e : Fin 3 → ℕ)
     (he : ∀ i, e i = 1 ∨ e i = 2)
     (hperiod : ∀ i k, atLevel (g ^ k) (d + 1) hd (Fin.snoc v i) = Fin.snoc v i ↔ e i ∣ k) :
@@ -4801,7 +4289,7 @@ namespace PCFTreeKernel
 open PCFTree
 open scoped Classical BigOperators
 
-lemma mem_of_even_and_sign {J : Type*} (K : Subgroup (J → Equiv.Perm (Fin 3)))
+noncomputable def mem_of_even_and_sign {J : Type*} (K : Subgroup (J → Equiv.Perm (Fin 3)))
     (heven : ∀ r : J → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ K)
     (r q : J → Equiv.Perm (Fin 3)) (hq : q ∈ K)
@@ -4812,7 +4300,7 @@ lemma mem_of_even_and_sign {J : Type*} (K : Subgroup (J → Equiv.Perm (Fin 3)))
     rw [map_mul, map_inv, hsg j, mul_inv_cancel])
   simpa only [inv_mul_cancel_right] using K.mul_mem hd hq
 
-theorem triple_kernel_card_lower {B : Type*} [DecidableEq B] [Fintype B]
+noncomputable def triple_kernel_card_lower {B : Type*} [DecidableEq B] [Fintype B]
     (n : ℕ) (H : Subgroup (Aut (n + 1))) (E : Word n ≃ B × Fin 3)
     (heven : ∀ r : (B × Fin 3) → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ coordKernel n H E)
@@ -4824,7 +4312,7 @@ theorem triple_kernel_card_lower {B : Type*} [DecidableEq B] [Fintype B]
   have h := Nat.card_le_card_of_injective (Subgroup.inclusion hL) (Subgroup.inclusion_injective hL)
   rwa [card_coordKernel, PCFBlockCard.card_tripleKernel] at h
 
-theorem nine_kernel_card_lower {B : Type*} [DecidableEq B] [Fintype B]
+noncomputable def nine_kernel_card_lower {B : Type*} [DecidableEq B] [Fintype B]
     (n : ℕ) (H : Subgroup (Aut (n + 1))) (E : Word n ≃ (B × Fin 3) × Fin 3)
     (heven : ∀ r : ((B × Fin 3) × Fin 3) → Equiv.Perm (Fin 3),
       (∀ j, Equiv.Perm.sign (r j) = 1) → r ∈ coordKernel n H E)
@@ -4861,7 +4349,7 @@ namespace PCFCenteredTree
 open Polynomial PCFTree PCFRamification PCFLocalBranches
 open scoped Classical
 
-lemma cycleOn_equiv_centers {X Y A : Type*} [Finite X]
+noncomputable def cycleOn_equiv_centers {X Y A : Type*} [Finite X]
     (E : X ≃ Y) (p : Equiv.Perm X) (q : Equiv.Perm Y)
     (hcomm : ∀ x, E (p x) = q (E x)) (C : X → A) (a : A)
     (hp : p.IsCycleOn {x | C x = a}) :
@@ -4898,7 +4386,7 @@ lemma cycleOn_equiv_centers {X Y A : Type*} [Finite X]
     exact (PCFCyclicFibers.equivariant_pow p q E hcomm k x).symm.trans
       ((congrArg E hk).trans (E.apply_symm_apply y))
 
-lemma cycle_period_of_card {X A : Type*} [Fintype X]
+noncomputable def cycle_period_of_card {X A : Type*} [Fintype X]
     (g : Equiv.Perm X) (C : X → A) (a : A) (e : ℕ)
     (hcycle : g.IsCycleOn {x | C x = a})
     (hcard : Nat.card {x : X // C x = a} = e)
@@ -4922,7 +4410,7 @@ structure Profile {K : Type*} [Field K] (f : K[X]) (p : K)
   cycle : ∀ (d : Fin (n + 1)) q, (iteratePolynomial f d.val).eval q = p →
     (atLevel g d.val (Nat.le_of_lt_succ d.isLt)).IsCycleOn {w | center d w = q}
 
-lemma Profile.period {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.period {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (d : Fin (n + 1)) (w : Word d.val) (k : ℕ) :
     atLevel (g ^ k) d.val (Nat.le_of_lt_succ d.isLt) w = w ↔
       (iteratePolynomial f d.val - C p).rootMultiplicity (D.center d w) ∣ k := by
@@ -4931,7 +4419,7 @@ lemma Profile.period {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut
   exact cycle_period_of_card _ _ _ _ (D.cycle d (D.center d w) (D.root d w))
     (D.card d (D.center d w) (D.root d w)) w rfl k
 
-lemma psRoot_center_eval {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
+noncomputable def psRoot_center_eval {K : Type*} [Field K] (P : K[X]) (hP : P.natDegree ≠ 0)
     (p : K) (N : ℕ) (hN : N ≠ 0)
     (x : (psFiber P p N).rootSet (PowerSeries K)) :
     P.eval (PowerSeries.constantCoeff x.val) = p := by
@@ -4953,14 +4441,14 @@ noncomputable def psParent {K : Type*} [Field K] (P : K[X])
       p N x.val).mp x.property
     simpa only [iteratePolynomial, Polynomial.map_comp, Polynomial.eval_comp] using h⟩
 
-lemma nonconstant_sub_C {K : Type*} [Field K] (P : K[X])
+noncomputable def nonconstant_sub_C {K : Type*} [Field K] (P : K[X])
     (hP : P.natDegree ≠ 0) (p : K) : P - C p ≠ 0 := by
   intro h
   apply hP
   have hd := congrArg Polynomial.natDegree h
   simpa only [Polynomial.natDegree_sub_C, Polynomial.natDegree_zero] using hd
 
-lemma Profile.positive {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.positive {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (d : Fin (n + 1)) (w : Word d.val) :
     0 < (iteratePolynomial f d.val - C p).rootMultiplicity (D.center d w) := by
@@ -4969,12 +4457,12 @@ lemma Profile.positive {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : A
   simpa only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_C, sub_eq_zero]
     using D.root d w
 
-lemma Profile.center_invariant {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.center_invariant {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (d : Fin (n + 1)) (w : Word d.val) :
     D.center d (atLevel g d.val (by omega) w) = D.center d w :=
   (D.cycle d (D.center d w) (D.root d w)).1.mapsTo rfl
 
-lemma Profile.multiplicity_succ {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.multiplicity_succ {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (d : Fin n) (w : Word (d.val + 1)) :
     (iteratePolynomial f (d.val + 1) - C p).rootMultiplicity (D.center d.succ w) =
@@ -4986,7 +4474,7 @@ lemma Profile.multiplicity_succ {K : Type*} [Field K] {f : K[X]} {p : K} {n : �
   rw [iteratePolynomial, rootMultiplicity_comp_sub_C _ _ p _
     (nonconstant_sub_C _ hI p) (nonconstant_sub_C f hf _), D.parent d w]
 
-lemma Profile.exists_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.exists_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (d : Fin (n + 1)) (q : K) (hq : (iteratePolynomial f d.val).eval q = p) :
     ∃ w : Word d.val, D.center d w = q := by
@@ -4998,7 +4486,7 @@ lemma Profile.exists_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {
   obtain ⟨⟨w, hw⟩⟩ := (Nat.card_pos_iff.mp hpos).1
   exact ⟨w, hw⟩
 
-lemma Profile.exists_child_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.exists_child_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (d : Fin n) (v : Word d.val) (q : K) (hq : f.eval q = D.center d.castSucc v) :
     ∃ i : Fin 3, D.center d.succ (Fin.snoc v i) = q := by
@@ -5019,7 +4507,7 @@ lemma Profile.exists_child_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : 
     · simp only [Fin.snoc_last, i]
   exact ⟨i, by rw [← heq]; exact hcz⟩
 
-lemma local_index_one_or_two {K : Type*} [Field K] [CharZero K]
+noncomputable def local_index_one_or_two {K : Type*} [Field K] [CharZero K]
     (f : K[X]) (hsimple : ∀ x, f.derivative.eval x = 0 →
       f.derivative.derivative.eval x ≠ 0) (x : K) :
     (f - C (f.eval x)).rootMultiplicity x = 1 ∨
@@ -5028,7 +4516,7 @@ lemma local_index_one_or_two {K : Type*} [Field K] [CharZero K]
   · exact Or.inr (rootMultiplicity_sub_eval_eq_two f x h (hsimple x h))
   · exact Or.inl (rootMultiplicity_sub_eval_eq_one f x h)
 
-lemma local_index_one_iff {K : Type*} [Field K] [CharZero K]
+noncomputable def local_index_one_iff {K : Type*} [Field K] [CharZero K]
     (f : K[X]) (hsimple : ∀ x, f.derivative.eval x = 0 →
       f.derivative.derivative.eval x ≠ 0) (x : K) :
     (f - C (f.eval x)).rootMultiplicity x = 1 ↔ f.derivative.eval x ≠ 0 := by
@@ -5038,7 +4526,7 @@ lemma local_index_one_iff {K : Type*} [Field K] [CharZero K]
     omega
   · exact rootMultiplicity_sub_eval_eq_one f x
 
-theorem Profile.first_return_sign {K : Type*} [Field K] [CharZero K]
+noncomputable def Profile.first_return_sign {K : Type*} [Field K] [CharZero K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
@@ -5083,7 +4571,7 @@ variable [Field L] [Algebra R K] [Algebra R L] [Algebra (RatFunc R) L]
 variable [IsScalarTower R (RatFunc R) L] [IsAlgClosed K] [IsAlgClosed L]
 variable [Normal (RatFunc R) L]
 
-theorem exists_actual_profile (P : R[X]) (hP : P.natDegree = 3) (p : K) (n : ℕ) :
+noncomputable def exists_actual_profile (P : R[X]) (hP : P.natDegree = 3) (p : K) (n : ℕ) :
     ∃ g ∈ PCFGenericTree.Gamma (L := L) P hP n,
       Nonempty (Profile (P.map (algebraMap R K)) p n g) := by
   let Q : Fin (n + 1) → R[X] := fun d => iteratePolynomial P d.val
@@ -5190,17 +4678,17 @@ def snocWordEquiv (d : ℕ) : Word (d + 1) ≃ Word d × Fin 3 where
   left_inv w := by simp only [Fin.snoc_init_self]
   right_inv x := by simp only [Fin.init_snoc, Fin.snoc_last]
 
-lemma snocWordEquiv_snoc (d : ℕ) (v : Word d) (i : Fin 3) :
+noncomputable def snocWordEquiv_snoc (d : ℕ) (v : Word d) (i : Fin 3) :
     snocWordEquiv d (Fin.snoc v i) = (v, i) := by
   simp only [snocWordEquiv, Fin.init_snoc, Fin.snoc_last, Equiv.coe_fn_mk]
 
-lemma lastElement_mem_evenLast (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3))
+noncomputable def lastElement_mem_evenLast (d : ℕ) (v : Word d) (p : Equiv.Perm (Fin 3))
     (hp : Equiv.Perm.sign p = 1) : lastElement d v p ∈ evenLastKernel d := by
   let π : Word d → EvenPerm := fun w =>
     ⟨if w = v then p else 1, by split_ifs <;> simp only [hp, map_one]⟩
   exact ((evenLastKernelEquiv d).symm π).property
 
-theorem rotation_lifts (d : ℕ) (H : Subgroup (Aut (d + 2)))
+noncomputable def rotation_lifts (d : ℕ) (H : Subgroup (Aut (d + 2)))
     (hparent : 3 ^ Nat.card (Vertices (d + 1)) ∣ Nat.card (H.map (parent (d + 1)))) :
     ∀ b : Word d, ∃ u ∈ H,
       PCFKernelSigns.IsTripleRotation (coordParent (d + 1) (snocWordEquiv d)) b u := by
@@ -5227,7 +4715,7 @@ theorem rotation_lifts (d : ℕ) (H : Subgroup (Aut (d + 2)))
     simp [snocWordEquiv_snoc]
   · simp [hc, snocWordEquiv_snoc]
 
-theorem augmentation_of_inertia (d : ℕ) (H : Subgroup (Aut (d + 2)))
+noncomputable def augmentation_of_inertia (d : ℕ) (H : Subgroup (Aut (d + 2)))
     (hparent : 3 ^ Nat.card (Vertices (d + 1)) ∣ Nat.card (H.map (parent (d + 1))))
     (hwit : ∀ b : Word d, ∃ g ∈ H,
       (∀ i : Fin 3, atLevel g (d + 1) (by omega) (Fin.snoc b i) = Fin.snoc b i) ∧
@@ -5249,7 +4737,7 @@ theorem augmentation_of_inertia (d : ℕ) (H : Subgroup (Aut (d + 2)))
     rw [outputSign_of_fixed g le_rfl _ (hfix i), outputSign_of_fixed g le_rfl _ (hfix j)]
     exact hsign
 
-theorem triple_step (d : ℕ) (H : Subgroup (Aut (d + 2)))
+noncomputable def triple_step (d : ℕ) (H : Subgroup (Aut (d + 2)))
     (hparent : 3 ^ Nat.card (Vertices (d + 1)) ∣ Nat.card (H.map (parent (d + 1))))
     (hcycle : ∃ g ∈ H, (atLevel g (d + 2) le_rfl).IsCycleOn Set.univ)
     (hwit : ∀ b : Word d, ∃ g ∈ H,
@@ -5274,7 +4762,7 @@ open scoped Classical BigOperators
 def CriticalValue {K : Type*} [Field K] (f : K[X]) (p : K) : Prop :=
   ∃ q : K, f.derivative.eval q = 0 ∧ f.eval q = p
 
-lemma Profile.first_return_bit {K : Type*} [Field K] [CharZero K]
+noncomputable def Profile.first_return_bit {K : Type*} [Field K] [CharZero K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
@@ -5296,7 +4784,7 @@ lemma Profile.first_return_bit {K : Type*} [Field K] [CharZero K]
       exact hc ⟨q, hdq, hq⟩)
     simp only [if_neg hc, sign2, if_pos he]
 
-lemma Profile.double_return_bit_zero {K : Type*} [Field K]
+noncomputable def Profile.double_return_bit_zero {K : Type*} [Field K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (d : Fin n) (v : Word d.val) :
     let M := (iteratePolynomial f d.val - C p).rootMultiplicity (D.center d.castSucc v)
@@ -5310,7 +4798,7 @@ lemma Profile.double_return_bit_zero {K : Type*} [Field K]
   have hu : ∀ σ : Equiv.Perm (Fin 3), Equiv.Perm.sign σ ^ 2 = 1 := by decide
   exact hu _
 
-lemma Profile.return_fixes_children {K : Type*} [Field K]
+noncomputable def Profile.return_fixes_children {K : Type*} [Field K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (d : Fin n) (v : Word d.val) (k : ℕ)
@@ -5327,7 +4815,7 @@ lemma Profile.return_fixes_children {K : Type*} [Field K]
   rw [D.multiplicity_succ hf d, Fin.init_snoc]
   exact Nat.mul_dvd_mul_left _ (hdiv _ (by simpa only [Fin.init_snoc] using D.parent d (Fin.snoc v i)))
 
-theorem Profile.length_one_witness {K : Type*} [Field K] [CharZero K]
+noncomputable def Profile.length_one_witness {K : Type*} [Field K] [CharZero K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
@@ -5369,62 +4857,13 @@ theorem Profile.length_one_witness {K : Type*} [Field K] [CharZero K]
   rw [hMj] at hbj
   exact ⟨i, j, by rw [hbi, hbj]; decide⟩
 
-theorem Profile.other_bottom_witness {K : Type*} [Field K] [CharZero K]
-    {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
-    (D : Profile f p n g) (hf : f.natDegree ≠ 0)
-    (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
-    (d : ℕ) (hd : d + 2 ≤ n) (v : Word d)
-    (hncv : ¬ CriticalValue f (D.center ⟨d, by omega⟩ v)) (q r : K)
-    (hq : f.eval q = D.center ⟨d, by omega⟩ v) (hqcv : CriticalValue f q)
-    (hr : f.eval r = D.center ⟨d, by omega⟩ v) (hrcv : ¬ CriticalValue f r) :
-    ∃ M : ℕ, (∀ i : Fin 3, atLevel (g ^ M) (d + 1) (by omega) (Fin.snoc v i) = Fin.snoc v i) ∧
-      ∃ i j : Fin 3, localSign (g ^ M) (d := d + 1) hd (Fin.snoc v i) ≠
-        localSign (g ^ M) (d := d + 1) hd (Fin.snoc v j) := by
-  let a : Fin n := ⟨d, by omega⟩
-  let b : Fin n := ⟨d + 1, by omega⟩
-  let M := (iteratePolynomial f d - C p).rootMultiplicity (D.center a.castSucc v)
-  have hreg (x : K) (hx : f.eval x = D.center a.castSucc v) : f.derivative.eval x ≠ 0 := by
-    intro hdq
-    exact hncv ⟨x, hdq, hx⟩
-  refine ⟨M, ?_, ?_⟩
-  · simpa only [mul_one] using D.return_fixes_children hf a v 1 (by
-      intro x hx
-      rw [rootMultiplicity_sub_eval_eq_one f x (hreg x hx)])
-  · obtain ⟨i, hi⟩ := D.exists_child_center hf a v q hq
-    obtain ⟨j, hj⟩ := D.exists_child_center hf a v r hr
-    have hMi : (iteratePolynomial f (d + 1) - C p).rootMultiplicity
-        (D.center b.castSucc (Fin.snoc v i)) = M := by
-      change (iteratePolynomial f (a.val + 1) - C p).rootMultiplicity
-        (D.center a.succ (Fin.snoc v i)) = M
-      rw [D.multiplicity_succ hf a, Fin.init_snoc, hi,
-        rootMultiplicity_sub_eval_eq_one f q (hreg q hq), mul_one]
-    have hMj : (iteratePolynomial f (d + 1) - C p).rootMultiplicity
-        (D.center b.castSucc (Fin.snoc v j)) = M := by
-      change (iteratePolynomial f (a.val + 1) - C p).rootMultiplicity
-        (D.center a.succ (Fin.snoc v j)) = M
-      rw [D.multiplicity_succ hf a, Fin.init_snoc, hj,
-        rootMultiplicity_sub_eval_eq_one f r (hreg r hr), mul_one]
-    have hbi := D.first_return_bit hf hsimple b (Fin.snoc v i)
-    have hbj := D.first_return_bit hf hsimple b (Fin.snoc v j)
-    change localSign (g ^ _) hd (Fin.snoc v i) = _ at hbi
-    change localSign (g ^ _) hd (Fin.snoc v j) = _ at hbj
-    rw [hMi] at hbi
-    change localSign (g ^ M) hd (Fin.snoc v i) =
-      if CriticalValue f (D.center a.succ (Fin.snoc v i)) then 1 else 0 at hbi
-    rw [hi, if_pos hqcv] at hbi
-    rw [hMj] at hbj
-    change localSign (g ^ M) hd (Fin.snoc v j) =
-      if CriticalValue f (D.center a.succ (Fin.snoc v j)) then 1 else 0 at hbj
-    rw [hj, if_neg hrcv] at hbj
-    exact ⟨i, j, by rw [hbi, hbj]; decide⟩
-
 end PCFCenteredTree
 
 namespace PCFInertiaTransport
 open PCFTree PCFTreeRows
 open scoped Classical
 
-lemma cycle_at_level : ∀ n : ℕ, ∀ g : Aut n,
+noncomputable def cycle_at_level : ∀ n : ℕ, ∀ g : Aut n,
     (atLevel g n le_rfl).IsCycleOn Set.univ →
       ∀ d : ℕ, ∀ hd : d ≤ n, (atLevel g d hd).IsCycleOn Set.univ := by
   intro n
@@ -5448,7 +4887,7 @@ lemma cycle_at_level : ∀ n : ℕ, ∀ g : Aut n,
           (atLevel g n (by omega)) Fin.init hg hsurj (init_atLevel g le_rfl)
       exact ih (parent n g) hp d hdn
 
-lemma localSign_conjugate_fixed {n d : ℕ} (a g : Aut n) (hd : d + 1 ≤ n)
+noncomputable def localSign_conjugate_fixed {n d : ℕ} (a g : Aut n) (hd : d + 1 ≤ n)
     (v : Word d) (hv : atLevel g d (by omega) v = v) :
     localSign (a * g * a⁻¹) hd (atLevel a d (by omega) v) = localSign g hd v := by
   unfold localSign
@@ -5456,7 +4895,7 @@ lemma localSign_conjugate_fixed {n d : ℕ} (a g : Aut n) (hd : d + 1 ≤ n)
   have h : ∀ p q : Equiv.Perm (Fin 3), sign2 (q * p * q⁻¹) = sign2 p := by decide
   exact h _ _
 
-theorem fixed_triple_conjugate {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 2 ≤ n)
+noncomputable def fixed_triple_conjugate {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 2 ≤ n)
     (a g : Aut n) (ha : a ∈ H) (hg : g ∈ H) (v b : Word d)
     (hab : atLevel a d (by omega) v = b)
     (hfix : ∀ i : Fin 3, atLevel g (d + 1) (by omega) (Fin.snoc v i) = Fin.snoc v i)
@@ -5488,7 +4927,7 @@ theorem fixed_triple_conjugate {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 2 �
     rw [hi, hj]
     exact hij
 
-theorem fixed_triples_everywhere {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 2 ≤ n)
+noncomputable def fixed_triples_everywhere {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 2 ≤ n)
     (hcycle : ∃ a ∈ H, (atLevel a n le_rfl).IsCycleOn Set.univ)
     (hwit : ∃ v : Word d, ∃ g ∈ H,
       (∀ i : Fin 3, atLevel g (d + 1) (by omega) (Fin.snoc v i) = Fin.snoc v i) ∧
@@ -5522,7 +4961,7 @@ variable [Field L] [Algebra R K] [Algebra R L] [Algebra (RatFunc R) L]
 variable [IsScalarTower R (RatFunc R) L] [IsAlgClosed K] [IsAlgClosed L]
 variable [Normal (RatFunc R) L]
 
-theorem length_one_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
+noncomputable def length_one_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (b q r : K) (hq : (P.map (algebraMap R K)).eval q = b)
@@ -5547,32 +4986,6 @@ theorem length_one_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
   exact fixed_triples_everywhere (PCFGenericTree.Gamma P hP (d + 2)) le_rfl hcycle
     ⟨v, g ^ M, (PCFGenericTree.Gamma P hP (d + 2)).pow_mem hg M, hfix, hsign⟩
 
-theorem other_bottom_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
-    (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
-      (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
-    (b q r : K) (hncv : ¬ CriticalValue (P.map (algebraMap R K)) b)
-    (hq : (P.map (algebraMap R K)).eval q = b)
-    (hqcv : CriticalValue (P.map (algebraMap R K)) q)
-    (hr : (P.map (algebraMap R K)).eval r = b)
-    (hrcv : ¬ CriticalValue (P.map (algebraMap R K)) r)
-    (hcycle : ∃ a ∈ PCFGenericTree.Gamma (L := L) P hP (d + 2),
-      (atLevel a (d + 2) le_rfl).IsCycleOn Set.univ) :
-    ∀ v : Word d, ∃ g ∈ PCFGenericTree.Gamma (L := L) P hP (d + 2),
-      (∀ i : Fin 3, atLevel g (d + 1) (by omega) (Fin.snoc v i) = Fin.snoc v i) ∧
-      ∃ i j : Fin 3, localSign g (d := d + 1) le_rfl (Fin.snoc v i) ≠
-        localSign g (d := d + 1) le_rfl (Fin.snoc v j) := by
-  let f := P.map (algebraMap R K)
-  let p := (iteratePolynomial f d).eval b
-  have hf : f.natDegree ≠ 0 := by simpa only [f, Polynomial.natDegree_map, hP] using
-    (by decide : (3 : ℕ) ≠ 0)
-  obtain ⟨g, hg, ⟨D⟩⟩ := exists_actual_profile (L := L) P hP p (d + 2)
-  obtain ⟨v, hv⟩ := D.exists_center hf ⟨d, by omega⟩ b rfl
-  obtain ⟨M, hfix, hsign⟩ := D.other_bottom_witness hf hsimple d le_rfl v
-    (by simpa only [hv] using hncv) q r (by simpa only [hv] using hq) hqcv
-    (by simpa only [hv] using hr) hrcv
-  exact fixed_triples_everywhere (PCFGenericTree.Gamma P hP (d + 2)) le_rfl hcycle
-    ⟨v, g ^ M, (PCFGenericTree.Gamma P hP (d + 2)).pow_mem hg M, hfix, hsign⟩
-
 end
 end PCFGenericWitnesses
 
@@ -5580,7 +4993,7 @@ namespace PCFCenteredTree
 open Polynomial PCFTree PCFRamification
 open scoped Classical BigOperators
 
-lemma Profile.child_center_card {K : Type*} [Field K]
+noncomputable def Profile.child_center_card {K : Type*} [Field K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (d : Fin n) (v : Word d.val) (q : K) (hq : f.eval q = D.center d.castSucc v) :
@@ -5631,11 +5044,11 @@ lemma Profile.child_center_card {K : Type*} [Field K]
       right_inv := fun i => Subtype.ext (by simp only [Fin.snoc_last]) }
   exact (Nat.card_congr E).symm.trans h.1
 
-lemma sum_indicator {I : Type*} [Fintype I] (p : I → Prop) [DecidablePred p] :
+noncomputable def sum_indicator {I : Type*} [Fintype I] (p : I → Prop) [DecidablePred p] :
     (∑ i : I, if p i then (1 : ZMod 2) else 0) = (Nat.card {i : I // p i} : ZMod 2) := by
   simp only [Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
-theorem Profile.odd_row_return {K : Type*} [Field K] [CharZero K]
+noncomputable def Profile.odd_row_return {K : Type*} [Field K] [CharZero K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
@@ -5676,7 +5089,7 @@ theorem Profile.odd_row_return {K : Type*} [Field K] [CharZero K]
   rw [sum_indicator, hc]
   rfl
 
-theorem Profile.unique_bottom_witness {K : Type*} [Field K] [CharZero K]
+noncomputable def Profile.unique_bottom_witness {K : Type*} [Field K] [CharZero K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
@@ -5731,7 +5144,7 @@ namespace PCFCenteredTree
 open Polynomial PCFTree PCFRamification
 open scoped Classical BigOperators
 
-theorem Profile.middle_witness {K : Type*} [Field K] [CharZero K]
+noncomputable def Profile.middle_witness {K : Type*} [Field K] [CharZero K]
     {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (hf : f.natDegree ≠ 0)
     (hsimple : ∀ x, f.derivative.eval x = 0 → f.derivative.derivative.eval x ≠ 0)
@@ -5824,7 +5237,7 @@ namespace PCFTreeKernel
 open PCFTree
 open scoped Classical
 
-theorem kernelSigns_coord_iff {J : Type*} (n : ℕ)
+noncomputable def kernelSigns_coord_iff {J : Type*} (n : ℕ)
     (H : Subgroup (Aut (n + 1))) (E : Word n ≃ J) (v : J → ZMod 2) :
     v ∈ PCFKernelSigns.kernelSigns (coordParent n E) (coordSign n E)
       (coordSign_one n E) (coordSign_mul n E) H ↔
@@ -5846,7 +5259,7 @@ theorem kernelSigns_coord_iff {J : Type*} (n : ℕ)
     · funext j
       exact (hs (E.symm j)).trans (congrArg v (E.apply_symm_apply j))
 
-theorem coord_even_of_tuple_even {J : Type*} (n : ℕ)
+noncomputable def coord_even_of_tuple_even {J : Type*} (n : ℕ)
     (H : Subgroup (Aut (n + 1))) (E : Word n ≃ J)
     (heven : ∀ r : Word n → Equiv.Perm (Fin 3),
       (∀ w, Equiv.Perm.sign (r w) = 1) → r ∈ tupleKernel n H) :
@@ -5863,7 +5276,7 @@ namespace PCFActualNineStep
 open PCFTree PCFTreeKernel PCFTreeRows PCFActualTripleStep
 open scoped Classical BigOperators
 
-lemma bottom_augmentation_reindex (d : ℕ) (H : Subgroup (Aut (d + 3)))
+noncomputable def bottom_augmentation_reindex (d : ℕ) (H : Subgroup (Aut (d + 3)))
     (hbottom : ∀ v : Word (d + 1) × Fin 3 → ZMod 2, (∀ b, ∑ i, v (b, i) = 0) →
       v ∈ PCFKernelSigns.kernelSigns (coordParent (d + 2) (snocWordEquiv (d + 1)))
         (coordSign (d + 2) (snocWordEquiv (d + 1)))
@@ -5884,7 +5297,7 @@ lemma bottom_augmentation_reindex (d : ℕ) (H : Subgroup (Aut (d + 3)))
   intro z
   exact hs z
 
-theorem row_rotation_lifts (d : ℕ) (H : Subgroup (Aut (d + 3)))
+noncomputable def row_rotation_lifts (d : ℕ) (H : Subgroup (Aut (d + 3)))
     (hparent : 3 ^ Nat.card (Vertices (d + 2)) ∣ Nat.card (H.map (parent (d + 2)))) :
     ∀ b : Word d, ∃ u ∈ H,
       PCFKernelSigns.IsTwistedRowRotation (coordParent (d + 2) (doubleWordEquiv d)) b u := by
@@ -5902,7 +5315,7 @@ theorem row_rotation_lifts (d : ℕ) (H : Subgroup (Aut (d + 3)))
     rw [hur]
     exact hout c hc i j
 
-theorem nine_step (d : ℕ) (H : Subgroup (Aut (d + 3)))
+noncomputable def nine_step (d : ℕ) (H : Subgroup (Aut (d + 3)))
     (hparent : 3 ^ Nat.card (Vertices (d + 2)) ∣ Nat.card (H.map (parent (d + 2))))
     (hcycle : ∃ g ∈ H, (atLevel g (d + 3) le_rfl).IsCycleOn Set.univ)
     (hbottom : ∀ b : Word (d + 1), ∃ g ∈ H,
@@ -5946,7 +5359,7 @@ namespace PCFInertiaTransport
 open PCFTree PCFTreeRows
 open scoped Classical BigOperators
 
-theorem fixed_nine_conjugate {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 3 ≤ n)
+noncomputable def fixed_nine_conjugate {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 3 ≤ n)
     (a g : Aut n) (ha : a ∈ H) (hg : g ∈ H) (v b : Word d)
     (hab : atLevel a d (by omega) v = b)
     (hfix : ∀ i j : Fin 3, atLevel g (d + 2) (by omega)
@@ -5989,7 +5402,7 @@ theorem fixed_nine_conjugate {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 3 ≤ 
   · obtain ⟨i, j, hij⟩ := hrow
     exact ⟨α i, α j, by rw [hrows, hrows]; exact hij⟩
 
-theorem fixed_nines_everywhere {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 3 ≤ n)
+noncomputable def fixed_nines_everywhere {n d : ℕ} (H : Subgroup (Aut n)) (hd : d + 3 ≤ n)
     (hcycle : ∃ a ∈ H, (atLevel a n le_rfl).IsCycleOn Set.univ)
     (hwit : ∃ v : Word d, ∃ g ∈ H,
       (∀ i j : Fin 3, atLevel g (d + 2) (by omega)
@@ -6027,7 +5440,7 @@ variable [Field L] [Algebra R K] [Algebra R L] [Algebra (RatFunc R) L]
 variable [IsScalarTower R (RatFunc R) L] [IsAlgClosed K] [IsAlgClosed L]
 variable [Normal (RatFunc R) L]
 
-theorem unique_bottom_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
+noncomputable def unique_bottom_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (b a : K) (hncv : ¬ CriticalValue (P.map (algebraMap R K)) b)
@@ -6052,7 +5465,7 @@ theorem unique_bottom_triples (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
   exact fixed_triples_everywhere (PCFGenericTree.Gamma P hP (d + 2)) le_rfl hcycle
     ⟨v, g ^ M, (PCFGenericTree.Gamma P hP (d + 2)).pow_mem hg M, hfix, hsign⟩
 
-theorem middle_nines (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
+noncomputable def middle_nines (P : R[X]) (hP : P.natDegree = 3) (d : ℕ)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (c b r a : K) (hb : (P.map (algebraMap R K)).eval b = c)
@@ -6094,7 +5507,7 @@ open scoped BigOperators
 
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 400000 in
-theorem s3_generated_by_even_odd (H : Subgroup (Equiv.Perm (Fin 3)))
+noncomputable def s3_generated_by_even_odd (H : Subgroup (Equiv.Perm (Fin 3)))
     (p q : Equiv.Perm (Fin 3)) (hp : p ∈ H) (hq : q ∈ H)
     (hpe : Equiv.Perm.sign p = 1) (hpn : p ≠ 1) (hqo : Equiv.Perm.sign q ≠ 1) : H = ⊤ := by
   letI : DecidableEq (Equiv.Perm (Fin 3)) := Fintype.decidableEqEquivFintype
@@ -6111,7 +5524,7 @@ theorem s3_generated_by_even_odd (H : Subgroup (Equiv.Perm (Fin 3)))
   · simpa using H.one_mem
   · simpa using hq
 
-theorem card_first_group (H : Subgroup (Aut 1))
+noncomputable def card_first_group (H : Subgroup (Aut 1))
     (hcycle : ∃ g ∈ H, (atLevel g 1 le_rfl).IsCycleOn Set.univ)
     (hodd : ∃ g ∈ H, Equiv.Perm.sign (localPerm g (d := 0) le_rfl Fin.elim0) ≠ 1) :
     Nat.card H = 6 := by
@@ -6153,7 +5566,7 @@ theorem card_first_group (H : Subgroup (Aut 1))
   rw [hcard, hpone, mul_one] at hproduct
   exact hproduct.symm
 
-theorem card_second_kernel (H : Subgroup (Aut 2))
+noncomputable def card_second_kernel (H : Subgroup (Aut 2))
     (hparent : 3 ^ Nat.card (Vertices 1) ∣ Nat.card (H.map (parent 1)))
     (hcycle : ∃ g ∈ H, (atLevel g 2 le_rfl).IsCycleOn Set.univ)
     (hwit : ∀ b : Word 0, ∃ g ∈ H,
@@ -6210,11 +5623,11 @@ end PCFSmallBases
 namespace PCFCenteredTree
 open Polynomial PCFTree PCFRamification
 
-lemma Profile.zero_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
+noncomputable def Profile.zero_center {K : Type*} [Field K] {f : K[X]} {p : K} {n : ℕ} {g : Aut n}
     (D : Profile f p n g) (v : Word 0) : D.center ⟨0, by omega⟩ v = p := by
   simpa only [iteratePolynomial, Polynomial.eval_X] using D.root ⟨0, by omega⟩ v
 
-lemma Profile.zero_center_of_val {K : Type*} [Field K] {f : K[X]} {p : K}
+noncomputable def Profile.zero_center_of_val {K : Type*} [Field K] {f : K[X]} {p : K}
     {n : ℕ} {g : Aut n} (D : Profile f p n g) (d : Fin (n + 1))
     (hd : d.val = 0) (v : Word d.val) : D.center d v = p := by
   have h := D.root d v
@@ -6233,7 +5646,7 @@ variable [Field L] [Algebra R K] [Algebra R L] [Algebra (RatFunc R) L]
 variable [IsScalarTower R (RatFunc R) L] [IsAlgClosed K] [IsAlgClosed L]
 variable [Normal (RatFunc R) L]
 
-theorem odd_first_element (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def odd_first_element (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (q : K) (hq : (P.map (algebraMap R K)).derivative.eval q = 0) :
@@ -6258,7 +5671,7 @@ theorem odd_first_element (P : R[X]) (hP : P.natDegree = 3)
   rw [hbit'] at hz
   exact (by decide : (1 : ZMod 2) ≠ 0) hz
 
-theorem first_group_card (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def first_group_card (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (q : K) (hq : (P.map (algebraMap R K)).derivative.eval q = 0)
@@ -6267,7 +5680,7 @@ theorem first_group_card (P : R[X]) (hP : P.natDegree = 3)
     Nat.card (PCFGenericTree.Gamma (L := L) P hP 1) = 6 :=
   card_first_group _ hcycle (odd_first_element P hP hsimple q hq)
 
-theorem odd_second_kernel (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def odd_second_kernel (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (b a : K) (hncv : ¬ CriticalValue (P.map (algebraMap R K)) b)
@@ -6309,7 +5722,7 @@ theorem odd_second_kernel (P : R[X]) (hP : P.natDegree = 3)
   simpa only [Profile.zero_center, iteratePolynomial, Polynomial.rootMultiplicity_X_sub_C_self,
     pow_one] using hsum
 
-theorem second_group_card (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def second_group_card (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (b a : K) (hncv : ¬ CriticalValue (P.map (algebraMap R K)) b)
@@ -6340,22 +5753,22 @@ namespace PCFActualGrowth
 open PCFTree PCFTreeKernel
 open scoped Classical
 
-lemma card_zero_group (H : Subgroup (Aut 0)) : Nat.card H = 1 := by
+noncomputable def card_zero_group (H : Subgroup (Aut 0)) : Nat.card H = 1 := by
   letI : Inhabited H := ⟨1⟩
   letI : Unique H := Unique.mk' H
   simp only [Nat.card_eq_fintype_card, Fintype.card_unique]
 
-lemma full_three_first {H : Subgroup (Aut 1)} (h : Nat.card H = 6) :
+noncomputable def full_three_first {H : Subgroup (Aut 1)} (h : Nat.card H = 6) :
     3 ^ Nat.card (Vertices 1) ∣ Nat.card H := by
   rw [h]
   norm_num [Nat.card_eq_fintype_card, Vertices, Word, Fintype.card_sigma, Fintype.card_fun]
 
-lemma full_three_second {H : Subgroup (Aut 2)} (h : Nat.card H = 1296) :
+noncomputable def full_three_second {H : Subgroup (Aut 2)} (h : Nat.card H = 1296) :
     3 ^ Nat.card (Vertices 2) ∣ Nat.card H := by
   rw [h]
   norm_num [Nat.card_eq_fintype_card, Vertices, Word, Fintype.card_sigma, Fintype.card_fun]
 
-theorem one_growth (H : ∀ n : ℕ, Subgroup (Aut n))
+noncomputable def one_growth (H : ∀ n : ℕ, Subgroup (Aut n))
     (hparent : ∀ n, (H (n + 1)).map (parent n) = H n)
     (hfirst : Nat.card (H 1) = 6)
     (hstep : ∀ d, 3 ^ Nat.card (Vertices (d + 1)) ∣ Nat.card (H (d + 1)) →
@@ -6389,7 +5802,7 @@ theorem one_growth (H : ∀ n : ℕ, Subgroup (Aut n))
             Nat.mul_le_mul hp.1 hk
           _ = Nat.card (H (d + 2)) := by rw [Nat.mul_comm]; exact hprod
 
-theorem delayed_growth (H : ∀ n : ℕ, Subgroup (Aut n))
+noncomputable def delayed_growth (H : ∀ n : ℕ, Subgroup (Aut n))
     (hparent : ∀ n, (H (n + 1)).map (parent n) = H n)
     (hfirst : Nat.card (H 1) = 6) (hsecond : Nat.card (H 2) = 1296)
     (factor : ℕ → ℕ)
@@ -6440,7 +5853,7 @@ variable [Field L] [Algebra R K] [Algebra R L] [Algebra (RatFunc R) L]
 variable [IsScalarTower R (RatFunc R) L] [IsAlgClosed K] [IsAlgClosed L]
 variable [Normal (RatFunc R) L]
 
-theorem one_lower (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def one_lower (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (b q r : K) (hq : (P.map (algebraMap R K)).eval q = b)
@@ -6462,7 +5875,7 @@ theorem one_lower (P : R[X]) (hP : P.natDegree = 3)
     (by rwa [PCFGenericTree.Gamma_parent]) (hcycle (d + 2))
   exact length_one_triples P hP d hsimple b q r hq hcrit hqcv hr hreg (hcycle (d + 2))
 
-theorem co_lower (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def co_lower (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (b a : K) (hncv : ¬ CriticalValue (P.map (algebraMap R K)) b)
@@ -6484,7 +5897,7 @@ theorem co_lower (P : R[X]) (hP : P.natDegree = 3)
     (by rwa [PCFGenericTree.Gamma_parent]) (hcycle (d + 3))
   exact unique_bottom_triples P hP (d + 1) hsimple b a hncv ha hunique (hcycle (d + 3))
 
-theorem nine_lower (P : R[X]) (hP : P.natDegree = 3)
+noncomputable def nine_lower (P : R[X]) (hP : P.natDegree = 3)
     (hsimple : ∀ x : K, (P.map (algebraMap R K)).derivative.eval x = 0 →
       (P.map (algebraMap R K)).derivative.derivative.eval x ≠ 0)
     (c b r a : K) (hb : (P.map (algebraMap R K)).eval b = c)
@@ -6523,7 +5936,7 @@ open Polynomial
 noncomputable def infinityEquation {K : Type*} [Field K] (P : K[X]) : (PowerSeries K)[X] :=
   (P.map PowerSeries.C).scaleRoots PowerSeries.X - 1
 
-lemma infinityEquation_reduction {K : Type*} [Field K] (P : K[X]) (hP : P ≠ 0) :
+noncomputable def infinityEquation_reduction {K : Type*} [Field K] (P : K[X]) (hP : P ≠ 0) :
     (infinityEquation P).map PowerSeries.constantCoeff =
       P.leadingCoeff • (X ^ P.natDegree) - 1 := by
   have hlc : PowerSeries.constantCoeff (P.map PowerSeries.C).leadingCoeff ≠ 0 := by
@@ -6533,7 +5946,7 @@ lemma infinityEquation_reduction {K : Type*} [Field K] (P : K[X]) (hP : P ≠ 0)
     PowerSeries.constantCoeff_comp_C, Polynomial.map_id,
     PowerSeries.constantCoeff_X, Polynomial.scaleRoots_zero, Polynomial.map_one]
 
-theorem exists_infinity_normalized_branch {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+noncomputable def exists_infinity_normalized_branch {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
     (P : K[X]) (hd : P.natDegree ≠ 0) :
     ∃ β : PowerSeries K, PowerSeries.constantCoeff β ≠ 0 ∧
       ((P.map PowerSeries.C).scaleRoots PowerSeries.X).eval β = 1 := by
@@ -6564,7 +5977,7 @@ theorem exists_infinity_normalized_branch {K : Type*} [Field K] [CharZero K] [Is
   exact sub_eq_zero.mp (by simpa only [Q, infinityEquation, Polynomial.eval_sub,
     Polynomial.eval_one] using hQ)
 
-theorem exists_infinity_laurent_root {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+noncomputable def exists_infinity_laurent_root {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
     (P : K[X]) (hd : P.natDegree ≠ 0) :
     ∃ β : PowerSeries K, PowerSeries.constantCoeff β ≠ 0 ∧
       (P.map (algebraMap K (LaurentSeries K))).eval
@@ -6615,7 +6028,7 @@ theorem exists_infinity_laurent_root {K : Type*} [Field K] [CharZero K] [IsAlgCl
 noncomputable def uniformizer {K : Type*} [Field K] : LaurentSeries K :=
   algebraMap (PowerSeries K) (LaurentSeries K) PowerSeries.X
 
-lemma uniformizer_ne_zero {K : Type*} [Field K] : uniformizer (K := K) ≠ 0 := by
+noncomputable def uniformizer_ne_zero {K : Type*} [Field K] : uniformizer (K := K) ≠ 0 := by
   intro h
   apply PowerSeries.X_ne_zero (R := K)
   apply IsFractionRing.injective (PowerSeries K) (LaurentSeries K)
@@ -6624,14 +6037,14 @@ lemma uniformizer_ne_zero {K : Type*} [Field K] : uniformizer (K := K) ≠ 0 := 
 noncomputable def infinityParameter {K : Type*} [Field K] (d : ℕ) : LaurentSeries K :=
   (uniformizer (K := K) ^ d)⁻¹
 
-theorem infinityParameter_transcendental {K : Type*} [Field K] (d : ℕ) (hd : d ≠ 0) :
+noncomputable def infinityParameter_transcendental {K : Type*} [Field K] (d : ℕ) (hd : d ≠ 0) :
     Transcendental K (infinityParameter (K := K) d) := by
   have hU : Transcendental K (uniformizer (K := K)) := by
     simpa [uniformizer, localParameter] using localParameter_transcendental (0 : K) 1 one_ne_zero
   intro halg
   exact (hU.pow (Nat.pos_of_ne_zero hd)) (IsAlgebraic.inv_iff.mp halg)
 
-theorem rotation_fixes_infinityParameter {K : Type*} [Field K]
+noncomputable def rotation_fixes_infinityParameter {K : Type*} [Field K]
     (d : ℕ) (u : Kˣ) (hu : (u : K) ^ d = 1) :
     laurentRotate u (infinityParameter (K := K) d) = infinityParameter d := by
   change laurentRotate u ((uniformizer (K := K) ^ d)⁻¹) = (uniformizer ^ d)⁻¹
@@ -6647,7 +6060,7 @@ noncomputable def infinityRoot {K : Type*} [Field K] (β : PowerSeries K) (u : K
     LaurentSeries K :=
   laurentRotate u (algebraMap (PowerSeries K) (LaurentSeries K) β / uniformizer)
 
-lemma infinityRoot_normalized {K : Type*} [Field K] (β : PowerSeries K) (u : Kˣ) :
+noncomputable def infinityRoot_normalized {K : Type*} [Field K] (β : PowerSeries K) (u : Kˣ) :
     infinityRoot β u * uniformizer =
       algebraMap (PowerSeries K) (LaurentSeries K) (infinityNumerator β u) := by
   have hU := uniformizer_ne_zero (K := K)
@@ -6667,13 +6080,13 @@ lemma infinityRoot_normalized {K : Type*} [Field K] (β : PowerSeries K) (u : K�
   dsimp only [uniformizer] at hU
   field_simp [hU, hu0] <;> ring
 
-lemma infinityNumerator_constant {K : Type*} [Field K] (β : PowerSeries K) (u : Kˣ) :
+noncomputable def infinityNumerator_constant {K : Type*} [Field K] (β : PowerSeries K) (u : Kˣ) :
     PowerSeries.constantCoeff (infinityNumerator β u) =
       (u : K)⁻¹ * PowerSeries.constantCoeff β := by
   simp only [infinityNumerator, map_mul, PowerSeries.constantCoeff_C,
     constantCoeff_rescale_eq]
 
-theorem injective_infinity_rotations {K : Type*} [Field K]
+noncomputable def injective_infinity_rotations {K : Type*} [Field K]
     (β : PowerSeries K) (hβ : PowerSeries.constantCoeff β ≠ 0)
     (d : ℕ) (u : Kˣ) (hu : IsPrimitiveRoot (u : K) d) :
     Function.Injective (fun i : Fin d => infinityRoot β (u ^ i.val)) := by
@@ -6688,7 +6101,7 @@ theorem injective_infinity_rotations {K : Type*} [Field K]
   exact hu.pow_inj i.isLt j.isLt (by
     simpa only [inv_inv, Units.val_pow_eq_pow_val] using congrArg (fun x : K => x⁻¹) hinv)
 
-lemma infinityRoot_eval {K : Type*} [Field K]
+noncomputable def infinityRoot_eval {K : Type*} [Field K]
     (P : K[X]) (β : PowerSeries K) (d : ℕ) (u : Kˣ)
     (hu : (u : K) ^ d = 1)
     (hβ : (P.map (algebraMap K (LaurentSeries K))).eval
@@ -6703,7 +6116,7 @@ lemma infinityRoot_eval {K : Type*} [Field K]
   rw [hβ', rotation_fixes_infinityParameter d u hu] at h
   simpa only [Polynomial.aeval_def, Polynomial.eval_map, infinityRoot] using h
 
-theorem exists_infinity_splitting {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+noncomputable def exists_infinity_splitting {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
     (P : K[X]) (hd : P.natDegree ≠ 0) :
     (P.map (algebraMap K (LaurentSeries K)) - C (infinityParameter P.natDegree)).Splits := by
   classical
@@ -6764,7 +6177,7 @@ include instBase
 local instance infinityOriginalLaurentTower : IsScalarTower R K (LaurentSeries K) :=
   IsScalarTower.of_algebraMap_eq (R := R) (S := K) (A := LaurentSeries K) fun _ => rfl
 
-theorem exists_infinity_full_cycle (P : R[X]) (hd : P.natDegree ≠ 0) :
+noncomputable def exists_infinity_full_cycle (P : R[X]) (hd : P.natDegree ≠ 0) :
     let t := infinityParameter (K := K) P.natDegree
     let ht : Transcendental R t :=
       (infinityParameter_transcendental P.natDegree hd).of_tower_top R
@@ -6871,7 +6284,7 @@ local instance coefficientTower : IsScalarTower R K (LaurentSeries K) :=
   IsScalarTower.of_algebraMap_eq (R := R) (S := K) (A := LaurentSeries K) fun _ => rfl
 
 include K in
-theorem exists_actual_infinity_cycle (P : R[X]) (hP : P.natDegree = 3) (n : ℕ) :
+noncomputable def exists_actual_infinity_cycle (P : R[X]) (hP : P.natDegree = 3) (n : ℕ) :
     ∃ g ∈ Gamma (L := L) P hP n,
       (PCFTree.atLevel g n le_rfl).IsCycleOn Set.univ := by
   let Q := iteratePolynomial P n
@@ -6900,7 +6313,7 @@ noncomputable def valueAt {α : Type*} (f : α → α) (t : α)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (d : ℕ) (v : Word d) : α := ((labels f t E d).symm v).val
 
-lemma inverse_labels_parent {α : Type*} (f : α → α) (t : α)
+noncomputable def inverse_labels_parent {α : Type*} (f : α → α) (t : α)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (d : ℕ) (w : Word (d + 1)) :
     parent f t d ((labels f t E (d + 1)).symm w) =
@@ -6908,21 +6321,21 @@ lemma inverse_labels_parent {α : Type*} (f : α → α) (t : α)
   apply (labels f t E d).injective
   rw [← labels_parent, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
-lemma valueAt_snoc {α : Type*} (f : α → α) (t : α)
+noncomputable def valueAt_snoc {α : Type*} (f : α → α) (t : α)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (d : ℕ) (v : Word d) (i : Fin 3) :
     valueAt f t E (d + 1) (Fin.snoc v i) =
       ((E d ((labels f t E d).symm v)).symm i).val := by
   simp [valueAt, labels, appendEquiv, rootChildrenEquiv] <;> rfl
 
-lemma valueAt_parent_eval {α : Type*} (f : α → α) (t : α)
+noncomputable def valueAt_parent_eval {α : Type*} (f : α → α) (t : α)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (d : ℕ) (v : Word d) (i : Fin 3) :
     f (valueAt f t E (d + 1) (Fin.snoc v i)) = valueAt f t E d v := by
   rw [valueAt_snoc]
   exact ((E d ((labels f t E d).symm v)).symm i).property
 
-lemma childValue_injective {α : Type*} (f : α → α) (t : α)
+noncomputable def childValue_injective {α : Type*} (f : α → α) (t : α)
     (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (d : ℕ) (v : Word d) : Function.Injective (fun i : Fin 3 => valueAt f t E (d + 1) (Fin.snoc v i)) := by
   intro i j hij
@@ -6940,7 +6353,7 @@ noncomputable def betweenLabels {α : Type*} (f : α → α) (t : α)
       labels f t F d.val ((labels f t E d.val).symm (Fin.init w))
     rw [labels_parent, inverse_labels_parent]⟩
 
-lemma valueAt_betweenLabels {α : Type*} (f : α → α) (t : α)
+noncomputable def valueAt_betweenLabels {α : Type*} (f : α → α) (t : α)
     (E F : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
     (n d : ℕ) (hd : d ≤ n) (v : Word d) :
     valueAt f t E d v = valueAt f t F d (atLevel (betweenLabels f t E F n) d hd v) := by
@@ -6952,11 +6365,11 @@ variable (ρ : G →* Equiv.Perm α)
 variable (hcomm : ∀ g x, f (ρ g x) = ρ g (f x)) (hfix : ∀ g, ρ g t = t)
 variable (E : ∀ d : ℕ, ∀ y : Roots f t d, {x : α // f x = y.val} ≃ Fin 3)
 
-lemma valueAt_wordAction (g : G) (d : ℕ) (v : Word d) :
+noncomputable def valueAt_wordAction (g : G) (d : ℕ) (v : Word d) :
     valueAt f t E d (wordAction f t ρ hcomm hfix E g d v) = ρ g (valueAt f t E d v) := by
   simp only [valueAt, wordAction, Equiv.trans_apply, Equiv.symm_apply_apply] <;> rfl
 
-lemma valueAt_actionHom (n : ℕ) (g : G) (d : ℕ) (hd : d ≤ n) (v : Word d) :
+noncomputable def valueAt_actionHom (n : ℕ) (g : G) (d : ℕ) (hd : d ≤ n) (v : Word d) :
     valueAt f t E d (atLevel (actionHom f t ρ hcomm hfix E n g) d hd v) =
       ρ g (valueAt f t E d v) := valueAt_wordAction f t ρ hcomm hfix E g d v
 
@@ -6968,36 +6381,32 @@ namespace PCFVandermonde
 def value {K : Type*} [CommRing K] (v : Fin 3 → K) : K :=
   Matrix.det (Matrix.vandermonde v)
 
-lemma value_formula {K : Type*} [CommRing K] (v : Fin 3 → K) :
+noncomputable def value_formula {K : Type*} [CommRing K] (v : Fin 3 → K) :
     value v = (v 1 - v 0) * (v 2 - v 0) * (v 2 - v 1) := by
   simp only [value, Matrix.det_fin_three, Matrix.vandermonde_apply]
   norm_num
   ring
 
-lemma value_reindex {K : Type*} [CommRing K] (v : Fin 3 → K)
+noncomputable def value_reindex {K : Type*} [CommRing K] (v : Fin 3 → K)
     (p : Equiv.Perm (Fin 3)) :
     value (v ∘ p) = Equiv.Perm.sign p * value v := by
   change ((Matrix.vandermonde v).submatrix p id).det = _
   exact Matrix.det_permute p (Matrix.vandermonde v)
 
-lemma value_map {K L : Type*} [CommRing K] [CommRing L]
-    (φ : K →+* L) (v : Fin 3 → K) : φ (value v) = value (φ ∘ v) := by
-  simp only [value_formula, map_mul, map_sub, Function.comp_apply]
-
-lemma value_ne_zero {K : Type*} [CommRing K] [IsDomain K]
+noncomputable def value_ne_zero {K : Type*} [CommRing K] [IsDomain K]
     (v : Fin 3 → K) (hv : Function.Injective v) : value v ≠ 0 :=
   Matrix.det_vandermonde_ne_zero_iff.mpr hv
 
 def normalized {K : Type*} [Field K] (a z : K) (v : Fin 3 → K) : K :=
   a / (3 * z) * value v
 
-lemma normalized_reindex {K : Type*} [Field K] (a z : K)
+noncomputable def normalized_reindex {K : Type*} [Field K] (a z : K)
     (v : Fin 3 → K) (p : Equiv.Perm (Fin 3)) :
     normalized a z (v ∘ p) = Equiv.Perm.sign p * normalized a z v := by
   rw [normalized, value_reindex, normalized]
   ring
 
-lemma normalized_square_algebra {K : Type*} [Field K] [CharZero K]
+noncomputable def normalized_square_algebra {K : Type*} [Field K] [CharZero K]
     (a z V q : K) (ha : a ≠ 0) (hz : z ^ 2 = -3)
     (hd : a ^ 4 * V ^ 2 = -27 * a ^ 2 * q) : (a / (3 * z) * V) ^ 2 = q := by
   have hz0 : z ≠ 0 := by intro h; rw [h] at hz; norm_num at hz
@@ -7010,7 +6419,7 @@ lemma normalized_square_algebra {K : Type*} [Field K] [CharZero K]
   field_simp [hz0]
   linear_combination h - 9 * q * hz
 
-lemma normalized_square {K : Type*} [Field K] [CharZero K]
+noncomputable def normalized_square {K : Type*} [Field K] [CharZero K]
     (P : Cubic K) (z q : K) (v : Fin 3 → K)
     (ha : P.a ≠ 0) (hz : z ^ 2 = -3)
     (hroots : P.roots = {v 0, v 1, v 2})
@@ -7041,50 +6450,19 @@ noncomputable def affineEquiv {K : Type*} [Field K] (a b : K) (ha : a ≠ 0) : K
 noncomputable def conjugate {K : Type*} [Field K] (P : K[X]) (a b : K) : K[X] :=
   C a⁻¹ * (P.comp (C a * X + C b) - C b)
 
-theorem natDegree_conjugate {K : Type*} [Field K] (P : K[X]) (a b : K) (ha : a ≠ 0) :
-    (conjugate P a b).natDegree = P.natDegree := by
-  simp only [conjugate, Polynomial.natDegree_C_mul (inv_ne_zero ha),
-    Polynomial.natDegree_sub_C, Polynomial.natDegree_comp, Polynomial.natDegree_add_C,
-    Polynomial.natDegree_C_mul ha, Polynomial.natDegree_X, mul_one]
-
-theorem conjugate_eval {K : Type*} [Field K] (P : K[X]) (a b : K) (ha : a ≠ 0) (x : K) :
+noncomputable def conjugate_eval {K : Type*} [Field K] (P : K[X]) (a b : K) (ha : a ≠ 0) (x : K) :
     affineEquiv a b ha ((conjugate P a b).eval x) = P.eval (affineEquiv a b ha x) := by
   change a * (conjugate P a b).eval x + b = P.eval (a * x + b)
   simp only [conjugate, Polynomial.eval_mul, Polynomial.eval_C,
     Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X]
   field_simp [ha] <;> ring
 
-theorem translated_conjugate {K : Type*} [Field K] (P : K[X]) (a b t : K) (ha : a ≠ 0) :
-    conjugate P a b - C t =
-      C a⁻¹ * ((P - C (a * t + b)).comp (C a * X + C b)) := by
-  have hmul : (C a⁻¹ : K[X]) * C a = 1 := by
-    rw [← Polynomial.C_mul, inv_mul_cancel₀ ha, Polynomial.C_1]
-  simp only [conjugate, Polynomial.sub_comp, Polynomial.C_comp]
-  rw [Polynomial.C_add, Polynomial.C_mul]
-  simp only [mul_sub, mul_add, ← mul_assoc, hmul, one_mul]
-  ring
-
-theorem rootMultiplicity_C_mul {K : Type*} [Field K] (P : K[X]) (c x : K) (hc : c ≠ 0) :
-    (C c * P).rootMultiplicity x = P.rootMultiplicity x := by
-  by_cases hP : P = 0
-  · simp [hP]
-  · rw [Polynomial.rootMultiplicity_mul (mul_ne_zero (Polynomial.C_ne_zero.mpr hc) hP),
-      Polynomial.rootMultiplicity_C, zero_add]
-
-theorem rootMultiplicity_conjugate {K : Type*} [Field K]
-    (P : K[X]) (a b t x : K) (ha : a ≠ 0) :
-    (conjugate P a b - C t).rootMultiplicity x =
-      (P - C (a * t + b)).rootMultiplicity (a * x + b) := by
-  rw [translated_conjugate P a b t ha,
-    rootMultiplicity_C_mul _ a⁻¹ x (inv_ne_zero ha),
-    Polynomial.rootMultiplicity_comp_C_mul_X_add_C _ a b x ha.isUnit]
-
 end PCFAffine
 
 namespace PCFAbsoluteRootImage
 open Polynomial
 
-theorem card_absolute_root_image {F L : Type*} [Field F] [Field L]
+noncomputable def card_absolute_root_image {F L : Type*} [Field F] [Field L]
     [Algebra F L] [Normal F L] (P : F[X])
     [Fact ((P.map (algebraMap F L)).Splits)] :
     Nat.card (((Polynomial.Gal.galActionHom P L).comp
@@ -7110,16 +6488,16 @@ def evalCubic {K : Type*} [Field K] (P : Cubic K) (t : K) : K :=
 def derivativeCubic {K : Type*} [Field K] (P : Cubic K) (t : K) : K :=
   3 * P.a * t ^ 2 + 2 * P.b * t + P.c
 
-lemma eval_toPoly {K : Type*} [Field K] (P : Cubic K) (t : K) :
+noncomputable def eval_toPoly {K : Type*} [Field K] (P : Cubic K) (t : K) :
     P.toPoly.eval t = evalCubic P t := by
   simp [Cubic.toPoly, evalCubic]
 
-lemma eval_derivative_toPoly {K : Type*} [Field K] (P : Cubic K) (t : K) :
+noncomputable def eval_derivative_toPoly {K : Type*} [Field K] (P : Cubic K) (t : K) :
     P.toPoly.derivative.eval t = derivativeCubic P t := by
   simp [Cubic.toPoly, derivativeCubic]
   ring
 
-lemma linear_ne_zero_of_square {K : Type*} [Field K] (u d a b : K)
+noncomputable def linear_ne_zero_of_square {K : Type*} [Field K] (u d a b : K)
     (hu : u ^ 2 = d) (hab : a ^ 2 * d ≠ b ^ 2) : a * u + b ≠ 0 := by
   intro h
   have hlin : a * u = -b := eq_neg_iff_add_eq_zero.mpr h
@@ -7132,7 +6510,7 @@ def normFromSymmetrics {K : Type*} [Field K] (s₁ s₂ s₃ : K) (q : Quad K) :
     q.2 ^ 2 * (s₁ ^ 2 - 2 * s₂) + q.1 ^ 3 * s₃ +
     q.1 ^ 2 * q.2 * s₂ + q.1 * q.2 ^ 2 * s₁ + q.2 ^ 3
 
-theorem quadratic_product_symmetric {K : Type*} [Field K] (q : Quad K) (x y z : K) :
+noncomputable def quadratic_product_symmetric {K : Type*} [Field K] (q : Quad K) (x y z : K) :
     evalQuad q x * evalQuad q y * evalQuad q z =
       normFromSymmetrics (x + y + z) (x * y + x * z + y * z) (x * y * z) q := by
   simp only [evalQuad, normFromSymmetrics]
@@ -7141,7 +6519,7 @@ theorem quadratic_product_symmetric {K : Type*} [Field K] (q : Quad K) (x y z : 
 def cubicNorm {K : Type*} [Field K] (P : Cubic K) (q : Quad K) (t : K) : K :=
   normFromSymmetrics (-P.b / P.a) (P.c / P.a) ((t - P.d) / P.a) q
 
-theorem quadratic_product_eq_cubicNorm {K : Type*} [Field K]
+noncomputable def quadratic_product_eq_cubicNorm {K : Type*} [Field K]
     (P : Cubic K) (q : Quad K) (t x y z : K)
     (h₁ : x + y + z = -P.b / P.a) (h₂ : x * y + x * z + y * z = P.c / P.a)
     (h₃ : x * y * z = (t - P.d) / P.a) :
@@ -7197,36 +6575,36 @@ def modelQ₂ {K : Type*} [Field K] : Fin 9 → Quad K :=
   | 7 => (-4, 2)
   | _ => (-5 / 2, 3 / 2))
 
-lemma model_leading_nonzero {K : Type*} [Field K] [CharZero K] (i : Fin 9) :
+noncomputable def model_leading_nonzero {K : Type*} [Field K] [CharZero K] (i : Fin 9) :
     (modelCubic (K := K) i).a ≠ 0 := by
   fin_cases i <;> norm_num [modelCubic]
 
-theorem model_discriminant {K : Type*} [Field K] [CharZero K] (i : Fin 9) (t : K) :
+noncomputable def model_discriminant {K : Type*} [Field K] [CharZero K] (i : Fin 9) (t : K) :
     let P := modelCubic (K := K) i
     Cubic.discr ⟨P.a, P.b, P.c, P.d - t⟩ = -27 * P.a ^ 2 * evalQuad (modelQ₀ i) t := by
   fin_cases i <;> norm_num [modelCubic, modelQ₀, Cubic.discr, evalQuad] <;> ring
 
-theorem model_norm₀ {K : Type*} [Field K] [CharZero K] (i : Fin 9) (t : K) :
+noncomputable def model_norm₀ {K : Type*} [Field K] [CharZero K] (i : Fin 9) (t : K) :
     cubicNorm (modelCubic i) (modelQ₀ i) t = evalQuad (modelQ₁ i) t / (modelCubic i).a ^ 2 := by
   fin_cases i <;> norm_num [cubicNorm, normFromSymmetrics, modelCubic, modelQ₀, modelQ₁, evalQuad] <;> ring
 
-theorem model_norm₁ {K : Type*} [Field K] [CharZero K] (i : Fin 9) (t : K) :
+noncomputable def model_norm₁ {K : Type*} [Field K] [CharZero K] (i : Fin 9) (t : K) :
     cubicNorm (modelCubic i) (modelQ₁ i) t = evalQuad (modelQ₂ i) t / (modelCubic i).a ^ 2 := by
   fin_cases i <;> norm_num [cubicNorm, normFromSymmetrics, modelCubic, modelQ₁, modelQ₂, evalQuad] <;> ring
 
-theorem model_cocritical_rational {K : Type*} [Field K] [CharZero K] (y : K) :
+noncomputable def model_cocritical_rational {K : Type*} [Field K] [CharZero K] (y : K) :
     evalQuad (modelQ₀ 6) (evalCubic (modelCubic 6) y) =
       (derivativeCubic (modelCubic 6) y / 3) ^ 2 * evalQuad (modelQ₁ 6) y := by
   norm_num [modelCubic, modelQ₀, modelQ₁, evalCubic, derivativeCubic, evalQuad]
   ring
 
-theorem model_cocritical_quadratic {K : Type*} [Field K] [CharZero K] (y : K) :
+noncomputable def model_cocritical_quadratic {K : Type*} [Field K] [CharZero K] (y : K) :
     evalQuad (modelQ₀ 7) (evalCubic (modelCubic 7) y) =
       (derivativeCubic (modelCubic 7) y / 3) ^ 2 * evalQuad (modelQ₁ 7) y := by
   norm_num [modelCubic, modelQ₀, modelQ₁, evalCubic, derivativeCubic, evalQuad]
   ring
 
-theorem model_lengthThree_square {K : Type*} [Field K] [CharZero K] (t : K) :
+noncomputable def model_lengthThree_square {K : Type*} [Field K] [CharZero K] (t : K) :
     evalQuad (modelQ₀ 8) t * evalQuad (modelQ₁ 8) t * evalQuad (modelQ₂ 8) t =
       ((t - 1 / 2) * (t - 1) * (t - 3 / 2)) ^ 2 := by
   norm_num [modelQ₀, modelQ₁, modelQ₂, evalQuad]
@@ -7242,7 +6620,7 @@ noncomputable def permOfBit (b : ZMod 2) : Equiv.Perm (Fin 3) :=
 
 def fieldBit {L : Type*} [Field L] (b : ZMod 2) : L := if b = 0 then 1 else -1
 
-lemma fieldBit_mul {L : Type*} [Field L] (b c : ZMod 2) :
+noncomputable def fieldBit_mul {L : Type*} [Field L] (b c : ZMod 2) :
     fieldBit (L := L) (b + c) = fieldBit b * fieldBit c := by
   have h : ∀ b : ZMod 2, b = 0 ∨ b = 1 := by decide
   rcases h b with rfl | rfl <;> rcases h c with rfl | rfl
@@ -7250,23 +6628,18 @@ lemma fieldBit_mul {L : Type*} [Field L] (b c : ZMod 2) :
     show (1 : ZMod 2) ≠ 0 by decide,
     show (2 : ZMod 2) = 0 by decide]
 
-lemma fieldBit_square {L : Type*} [Field L] (b : ZMod 2) :
+noncomputable def fieldBit_square {L : Type*} [Field L] (b : ZMod 2) :
     fieldBit (L := L) b * fieldBit b = 1 := by
   by_cases hb : b = 0 <;> simp [fieldBit, hb]
 
-lemma fieldBit_sum {I L : Type*} [Field L] (S : Finset I) (b : I → ZMod 2) :
+noncomputable def fieldBit_sum {I L : Type*} [Field L] (S : Finset I) (b : I → ZMod 2) :
     fieldBit (L := L) (∑ i ∈ S, b i) = ∏ i ∈ S, fieldBit (L := L) (b i) := by
   classical
   induction S using Finset.induction_on with
   | empty => simp [fieldBit]
   | @insert i S hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, fieldBit_mul, ih]
 
-lemma fieldBit_neg {L : Type*} [Field L] (b : ZMod 2) :
-    fieldBit (L := L) (-b) = fieldBit b := by
-  have h : ∀ b : ZMod 2, -b = b := by decide
-  rw [h]
-
-lemma fieldBit_inv {L : Type*} [Field L] (b : ZMod 2) :
+noncomputable def fieldBit_inv {L : Type*} [Field L] (b : ZMod 2) :
     (fieldBit (L := L) b)⁻¹ = fieldBit b := by
   by_cases hb : b = 0 <;> simp [fieldBit, hb]
 
@@ -7275,19 +6648,19 @@ noncomputable def intUnitCast (L : Type*) [Field L] : ℤˣ →* L where
   map_one' := by simp only [Units.val_one, Int.cast_one]
   map_mul' u v := by simp only [Units.val_mul, Int.cast_mul]
 
-lemma intUnitCast_injective {L : Type*} [Field L] [CharZero L] :
+noncomputable def intUnitCast_injective {L : Type*} [Field L] [CharZero L] :
     Function.Injective (intUnitCast L) := by
   intro u v huv
   apply Units.ext
   exact Int.cast_injective huv
 
-lemma unit_eq_one_of_covariance {L : Type*} [Field L] [CharZero L]
+noncomputable def unit_eq_one_of_covariance {L : Type*} [Field L] [CharZero L]
     (u : ℤˣ) (r : L) (hr : r ≠ 0) (h : intUnitCast L u * r = r) : u = 1 := by
   apply intUnitCast_injective (L := L)
   rw [map_one]
   exact mul_right_cancel₀ hr (h.trans (one_mul r).symm)
 
-lemma sign_permOfBit {L : Type*} [Field L] (b : ZMod 2) :
+noncomputable def sign_permOfBit {L : Type*} [Field L] (b : ZMod 2) :
     (Equiv.Perm.sign (permOfBit b) : L) = fieldBit b := by
   have h : ∀ b : ZMod 2, Equiv.Perm.sign (permOfBit b) =
       if b = 0 then (1 : ℤˣ) else -1 := by decide
@@ -7297,7 +6670,7 @@ lemma sign_permOfBit {L : Type*} [Field L] (b : ZMod 2) :
 noncomputable def reorder {X : Type*} (E : X ≃ Fin 3) (b : ZMod 2) : X ≃ Fin 3 :=
   E.trans (permOfBit b)
 
-lemma reorder_normalized {X L : Type*} [Field L] (E : X ≃ Fin 3)
+noncomputable def reorder_normalized {X L : Type*} [Field L] (E : X ≃ Fin 3)
     (val : X → L) (a z : L) (b : ZMod 2) :
     normalized a z (fun i => val ((reorder E b).symm i)) =
       fieldBit b * normalized a z (fun i => val (E.symm i)) := by
@@ -7311,7 +6684,7 @@ lemma reorder_normalized {X L : Type*} [Field L] (E : X ≃ Fin 3)
     exact hself _
   rw [hinv, sign_permOfBit]
 
-lemma choose_square_bit {L : Type*} [Field L] [CharZero L]
+noncomputable def choose_square_bit {L : Type*} [Field L] [CharZero L]
     (x r : L) (hsq : x ^ 2 = r ^ 2) :
     ∃ b : ZMod 2, x = fieldBit b * r := by
   rcases (sq_eq_sq_iff_eq_or_eq_neg).mp hsq with h | h
@@ -7319,31 +6692,17 @@ lemma choose_square_bit {L : Type*} [Field L] [CharZero L]
   · refine ⟨1, ?_⟩
     simpa [fieldBit, show (1 : ZMod 2) ≠ 0 by decide] using h
 
-lemma square_correction {L : Type*} [Field L] (x r : L) (b : ZMod 2)
+noncomputable def square_correction {L : Type*} [Field L] (x r : L) (b : ZMod 2)
     (hx : x = fieldBit b * r) : fieldBit b * x = r := by
   rw [hx, ← mul_assoc, fieldBit_square, one_mul]
 
-lemma normalized_map {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def normalized_map {K L : Type*} [Field K] [Field L] [Algebra K L]
     (a z : K) (σ : L ≃ₐ[K] L) (x : Fin 3 → L) :
     σ (normalized (algebraMap K L a) (algebraMap K L z) x) =
       normalized (algebraMap K L a) (algebraMap K L z) (σ ∘ x) := by
   simp only [normalized, map_mul, map_div₀, map_ofNat, AlgEquiv.commutes]
   rw [value_formula, value_formula]
   simp only [Function.comp_apply, map_mul, map_sub]
-
-theorem normalized_covariance {X Y K L : Type*} [Field K] [Field L] [Algebra K L]
-    (a z : K) (σ : L ≃ₐ[K] L) (E : X ≃ Fin 3) (F : Y ≃ Fin 3)
-    (V : X → L) (W : Y → L) (A : X ≃ Y)
-    (hσ : ∀ x, σ (V x) = W (A x)) :
-    σ (normalized (algebraMap K L a) (algebraMap K L z) (fun i => V (E.symm i))) =
-      (Equiv.Perm.sign ((E.symm.trans A).trans F) : L) *
-        normalized (algebraMap K L a) (algebraMap K L z) (fun i => W (F.symm i)) := by
-  rw [normalized_map]
-  have hp : σ ∘ (fun i => V (E.symm i)) =
-      (fun i => W (F.symm i)) ∘ ((E.symm.trans A).trans F) := by
-    funext i
-    simp only [Function.comp_apply, Equiv.trans_apply, Equiv.symm_apply_apply, hσ]
-  rw [hp, normalized_reindex]
 
 end PCFIntrinsicOrientations
 
@@ -7363,7 +6722,7 @@ def scalarAction : (L ≃ₐ[K] L) →* Equiv.Perm L where
   map_one' := rfl
   map_mul' _ _ := rfl
 
-lemma eval_commutes (P : K[X]) (σ : L ≃ₐ[K] L) (x : L) :
+noncomputable def eval_commutes (P : K[X]) (σ : L ≃ₐ[K] L) (x : L) :
     (P.map (algebraMap K L)).eval (scalarAction σ x) =
       scalarAction σ ((P.map (algebraMap K L)).eval x) := by
   change (P.map (algebraMap K L)).eval (σ x) = σ ((P.map (algebraMap K L)).eval x)
@@ -7371,7 +6730,7 @@ lemma eval_commutes (P : K[X]) (σ : L ≃ₐ[K] L) (x : L) :
     AlgHom.coe_toRingHom, AlgEquiv.toAlgHom_eq_coe, AlgEquiv.coe_toAlgHom] using
       Polynomial.aeval_algHom_apply σ.toAlgHom x P
 
-lemma fixed_parameter (t : K) (σ : L ≃ₐ[K] L) :
+noncomputable def fixed_parameter (t : K) (σ : L ≃ₐ[K] L) :
     scalarAction σ (algebraMap K L t) = algebraMap K L t := σ.commutes t
 
 noncomputable def treeAction (P : K[X]) (t : K) (E : Orders (L := L) P t) (n : ℕ) :
@@ -7384,7 +6743,7 @@ noncomputable def delta (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
   normalized (algebraMap K L a) (algebraMap K L z)
     (fun i => valueAt (P.map (algebraMap K L)).eval (algebraMap K L t) E (d + 1) (Fin.snoc v i))
 
-theorem map_delta (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
+noncomputable def map_delta (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
     (n : ℕ) (σ : L ≃ₐ[K] L) (d : Fin n) (v : Word d.val) :
     σ (delta P t a z E d.val v) =
       intUnitCast L (Equiv.Perm.sign (localPerm (treeAction P t E n σ)
@@ -7406,7 +6765,7 @@ theorem map_delta (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
   unfold delta
   rw [normalized_map, hpoint, normalized_reindex] <;> rfl
 
-theorem delta_ne_zero [CharZero L] (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
+noncomputable def delta_ne_zero [CharZero L] (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
     (ha : a ≠ 0) (hz : z ≠ 0) (d : ℕ) (v : Word d) : delta P t a z E d v ≠ 0 := by
   have haL : algebraMap K L a ≠ 0 := by simpa only [map_zero] using (algebraMap K L).injective.ne ha
   have hzL : algebraMap K L z ≠ 0 := by simpa only [map_zero] using (algebraMap K L).injective.ne hz
@@ -7418,7 +6777,7 @@ noncomputable def orientedOrders (P : K[X]) (t : K) (E : Orders (L := L) P t)
     (ε : ∀ d : ℕ, Word d → ZMod 2) : Orders (L := L) P t := fun d y =>
   reorder (E d y) (ε d (labels (P.map (algebraMap K L)).eval (algebraMap K L t) E d y))
 
-theorem delta_oriented (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
+noncomputable def delta_oriented (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
     (ε : ∀ d : ℕ, Word d → ZMod 2) (d : ℕ) (v : Word d) :
     let F := orientedOrders P t E ε
     let y := (labels (P.map (algebraMap K L)).eval (algebraMap K L t) F d).symm v
@@ -7470,11 +6829,11 @@ namespace PCFModelPostData
 open Polynomial PCFCubicAlgebra
 open scoped Classical
 
-lemma modelCubic_map {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
+noncomputable def modelCubic_map {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
     (φ : K →+* L) (i : Fin 9) : Cubic.map φ (modelCubic (K := K) i) = modelCubic (K := L) i := by
   fin_cases i <;> apply Cubic.ext <;> simp [Cubic.map, modelCubic, map_ofNat]
 
-lemma modelPoly_map {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
+noncomputable def modelPoly_map {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
     (φ : K →+* L) (i : Fin 9) :
     (modelCubic (K := K) i).toPoly.map φ = (modelCubic (K := L) i).toPoly := by
   rw [← Cubic.map_toPoly, modelCubic_map]
@@ -7489,10 +6848,10 @@ noncomputable def depthSign {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
     (j : ℕ) (h : d + j < n) : ℤˣ :=
   ∏ w : Word j, Equiv.Perm.sign (σ (d + j) h (Fin.append v w))
 
-lemma sectionSign_zero {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
+noncomputable def sectionSign_zero {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
     (h : d + 0 ≤ n) : sectionSign σ v 0 h = 1 := by simp [sectionSign]
 
-lemma sectionSign_succ {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
+noncomputable def sectionSign_succ {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
     (j : ℕ) (h : d + (j + 1) ≤ n) :
     sectionSign σ v (j + 1) h =
       sectionSign σ v j (by omega) * depthSign σ v j (by omega) := by
@@ -7500,33 +6859,33 @@ lemma sectionSign_succ {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
   rw [Fin.prod_univ_castSucc]
   rfl
 
-lemma sectionSign_one {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
+noncomputable def sectionSign_one {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
     (h : d + 1 ≤ n) : sectionSign σ v 1 h = depthSign σ v 0 (by omega) := by
   rw [sectionSign_succ, sectionSign_zero, one_mul]
 
-lemma sectionSign_two {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
+noncomputable def sectionSign_two {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
     (h : d + 2 ≤ n) : sectionSign σ v 2 h =
       depthSign σ v 0 (by omega) * depthSign σ v 1 (by omega) := by
   rw [sectionSign_succ, sectionSign_one]
 
-lemma sectionSign_three {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
+noncomputable def sectionSign_three {n d : ℕ} (σ : ChildPermutations n) (v : Word d)
     (h : d + 3 ≤ n) : sectionSign σ v 3 h =
       depthSign σ v 0 (by omega) * depthSign σ v 1 (by omega) *
         depthSign σ v 2 (by omega) := by
   rw [sectionSign_succ, sectionSign_two]
 
-lemma unit_square (u : ℤˣ) : u * u = 1 := by
+noncomputable def unit_square (u : ℤˣ) : u * u = 1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> decide
 
-lemma twice_first (b c : ℤˣ) : b * (b * c) = c := by
+noncomputable def twice_first (b c : ℤˣ) : b * (b * c) = c := by
   rw [← mul_assoc, unit_square, one_mul]
 
-lemma lengthTwo_product (b c g : ℤˣ) : b * (b * c) * (b * c * g) = b * g := by
+noncomputable def lengthTwo_product (b c g : ℤˣ) : b * (b * c) * (b * c * g) = b * g := by
   calc
     b * (b * c) * (b * c * g) = (b * g) * (b * b) * (c * c) := by ac_rfl
     _ = b * g := by rw [unit_square, unit_square, mul_one, mul_one]
 
-lemma lengthTwo_product_short (b c g : ℤˣ) : c * (b * c * g) = b * g := by
+noncomputable def lengthTwo_product_short (b c g : ℤˣ) : c * (b * c * g) = b * g := by
   calc
     c * (b * c * g) = (b * g) * (c * c) := by ac_rfl
     _ = b * g := by rw [unit_square, mul_one]
@@ -7548,7 +6907,7 @@ def NormalizedSigns (c : ModelClass) {n : ℕ} (σ : ChildPermutations n) : Prop
         depthSign σ v 0 (by omega) * depthSign σ v 1 (by omega) *
           depthSign σ v 2 (by omega) = 1
 
-theorem modelSigns_iff_normalized {n : ℕ} (c : ModelClass) (σ : ChildPermutations n) :
+noncomputable def modelSigns_iff_normalized {n : ℕ} (c : ModelClass) (σ : ChildPermutations n) :
     ModelSigns c σ ↔ NormalizedSigns c σ := by
   cases c <;> simp only [ModelSigns, NormalizedSigns, sectionSign_one,
     sectionSign_two, sectionSign_three, lengthTwo_product, twice_first, lengthTwo_product_short]
@@ -7559,11 +6918,11 @@ namespace PCFCubicChart
 open Polynomial
 open scoped Classical
 
-lemma cubic_map_id {L : Type*} [Field L] (P : Cubic L) : Cubic.map (RingHom.id L) P = P := by
+noncomputable def cubic_map_id {L : Type*} [Field L] (P : Cubic L) : Cubic.map (RingHom.id L) P = P := by
   cases P
   rfl
 
-theorem exists_chart {L : Type*} [Field L] [IsAlgClosed L] (P : Cubic L)
+noncomputable def exists_chart {L : Type*} [Field L] [IsAlgClosed L] (P : Cubic L)
     (ha : P.a ≠ 0) (hsep : P.toPoly.Separable) :
     ∃ E : P.toPoly.rootSet L ≃ Fin 3,
       P.roots = {(E.symm 0).val, (E.symm 1).val, (E.symm 2).val} := by
@@ -7604,7 +6963,7 @@ theorem exists_chart {L : Type*} [Field L] [IsAlgClosed L] (P : Cubic L)
   let E := (Equiv.ofBijective V ⟨hVi, hVs⟩).symm
   exact ⟨E, h3⟩
 
-theorem scalar_symmetrics {L : Type*} [Field L] (P : Cubic L) (ha : P.a ≠ 0)
+noncomputable def scalar_symmetrics {L : Type*} [Field L] (P : Cubic L) (ha : P.a ≠ 0)
     (x y z : L) (h3 : P.roots = {x, y, z}) :
     x + y + z = -P.b / P.a ∧
       x * y + x * z + y * z = P.c / P.a ∧ x * y * z = -P.d / P.a := by
@@ -7623,15 +6982,6 @@ theorem scalar_symmetrics {L : Type*} [Field L] (P : Cubic L) (ha : P.a ≠ 0)
     · apply (eq_div_iff ha).mpr
       linear_combination hd
 
-theorem chart_symmetrics {L : Type*} [Field L] (P : Cubic L) (ha : P.a ≠ 0)
-    (E : P.toPoly.rootSet L ≃ Fin 3)
-    (h3 : P.roots = {(E.symm 0).val, (E.symm 1).val, (E.symm 2).val}) :
-    (E.symm 0).val + (E.symm 1).val + (E.symm 2).val = -P.b / P.a ∧
-      (E.symm 0).val * (E.symm 1).val + (E.symm 0).val * (E.symm 2).val +
-        (E.symm 1).val * (E.symm 2).val = P.c / P.a ∧
-      (E.symm 0).val * (E.symm 1).val * (E.symm 2).val = -P.d / P.a :=
-  scalar_symmetrics P ha _ _ _ h3
-
 end PCFCubicChart
 
 namespace PCFCubicChart
@@ -7641,12 +6991,12 @@ open scoped Classical
 def shifted {L : Type*} [Field L] (P : Cubic L) (y : L) : Cubic L :=
   ⟨P.a, P.b, P.c, P.d - y⟩
 
-lemma shifted_toPoly {L : Type*} [Field L] (P : Cubic L) (y : L) :
+noncomputable def shifted_toPoly {L : Type*} [Field L] (P : Cubic L) (y : L) :
     (shifted P y).toPoly = P.toPoly - C y := by
   simp only [shifted, Cubic.toPoly, Polynomial.C_sub]
   ring
 
-theorem exists_fiber_chart {L : Type*} [Field L] [IsAlgClosed L]
+noncomputable def exists_fiber_chart {L : Type*} [Field L] [IsAlgClosed L]
     (P : Cubic L) (ha : P.a ≠ 0) (y : L) (hsep : (P.toPoly - C y).Separable) :
     ∃ E : {x : L // P.toPoly.eval x = y} ≃ Fin 3,
       (shifted P y).roots = {(E.symm 0).val, (E.symm 1).val, (E.symm 2).val} := by
@@ -7666,7 +7016,7 @@ structure Data (P : Cubic K) (t : K) where
     (shifted (Cubic.map (algebraMap K L) P) y.val).roots =
       {((orders d y).symm 0).val, ((orders d y).symm 1).val, ((orders d y).symm 2).val}
 
-theorem exists_data [IsAlgClosed L] (P : Cubic K) (ha : P.a ≠ 0)
+noncomputable def exists_data [IsAlgClosed L] (P : Cubic K) (ha : P.a ≠ 0)
     (S : Set L) (hS : ∀ x ∈ S, (P.toPoly.map (algebraMap K L)).eval x ∈ S)
     (hcrit : ∀ x : L, (P.toPoly.map (algebraMap K L)).derivative.eval x = 0 →
       (P.toPoly.map (algebraMap K L)).eval x ∈ S)
@@ -7699,7 +7049,7 @@ open scoped Classical BigOperators
 section
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-theorem Data.quadratic_product {P : Cubic K} {t : K} (D : Data (L := L) P t)
+noncomputable def Data.quadratic_product {P : Cubic K} {t : K} (D : Data (L := L) P t)
     (ha : P.a ≠ 0) (q : Quad L) (d : ℕ)
     (y : Roots (P.toPoly.map (algebraMap K L)).eval (algebraMap K L t) d) :
     (∏ i : Fin 3, evalQuad q ((D.orders d y).symm i).val) =
@@ -7716,7 +7066,7 @@ theorem Data.quadratic_product {P : Cubic K} {t : K} (D : Data (L := L) P t)
     A 0 * A 1 * A 2 = -(PC.d - y.val) / PC.a := hs.2.2
     _ = (y.val - PC.d) / PC.a := by ring
 
-theorem Data.quadratic_product_words {P : Cubic K} {t : K} (D : Data (L := L) P t)
+noncomputable def Data.quadratic_product_words {P : Cubic K} {t : K} (D : Data (L := L) P t)
     (ha : P.a ≠ 0) (q : Quad L) (d : ℕ) (v : Word d) :
     (∏ i : Fin 3, evalQuad q (valueAt (P.toPoly.map (algebraMap K L)).eval
       (algebraMap K L t) D.orders (d + 1) (Fin.snoc v i))) =
@@ -7730,7 +7080,7 @@ theorem Data.quadratic_product_words {P : Cubic K} {t : K} (D : Data (L := L) P 
   simp_rw [valueAt_snoc]
   exact D.quadratic_product ha q d y
 
-theorem Data.delta_square [CharZero L] {P : Cubic K} {t : K} (D : Data (L := L) P t)
+noncomputable def Data.delta_square [CharZero L] {P : Cubic K} {t : K} (D : Data (L := L) P t)
     (ha : P.a ≠ 0) (z : K) (hz : z ^ 2 = (-3 : K)) (q : L → L)
     (hdiscr : ∀ y : L, (shifted (Cubic.map (algebraMap K L) P) y).discr =
       -27 * (algebraMap K L P.a) ^ 2 * q y) (d : ℕ) (v : Word d) :
@@ -7758,13 +7108,13 @@ open scoped Classical BigOperators
 def splitWord (d j : ℕ) : Word (d + j) ≃ Word d × Word j :=
   (Fin.appendEquiv (α := Fin 3) d j).symm
 
-lemma truncate_append (d j : ℕ) (v : Word d) (w : Word j) :
+noncomputable def truncate_append (d j : ℕ) (v : Word d) (w : Word j) :
     truncate (show d ≤ d + j by omega) (Fin.append v w) = v := by
   funext i
   change Fin.append v w (Fin.castAdd j i) = v i
   exact Fin.append_left v w i
 
-lemma splitWord_fst (d j : ℕ) (w : Word (d + j)) :
+noncomputable def splitWord_fst (d j : ℕ) (w : Word (d + j)) :
     (splitWord d j w).1 = truncate (show d ≤ d + j by omega) w := by
   funext i
   exact congrArg w (Fin.ext rfl)
@@ -7772,12 +7122,12 @@ lemma splitWord_fst (d j : ℕ) (w : Word (d + j)) :
 def sectionValue {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) (w : Word j) : Word j :=
   (splitWord d j (atLevel g (d + j) h (Fin.append v w))).2
 
-lemma section_prefix {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) (w : Word j) :
+noncomputable def section_prefix {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) (w : Word j) :
     (splitWord d j (atLevel g (d + j) h (Fin.append v w))).1 =
       atLevel g d (by omega) v := by
   rw [splitWord_fst, truncate_atLevel, truncate_append]
 
-lemma sectionValue_injective {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) :
+noncomputable def sectionValue_injective {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) :
     Function.Injective (sectionValue g h v) := by
   intro w z hwz
   have hc : splitWord d j (atLevel g (d + j) h (Fin.append v w)) =
@@ -7792,7 +7142,7 @@ noncomputable def sectionPerm {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : W
       ⟨sectionValue_injective g h v,
         Finite.surjective_of_injective (sectionValue_injective g h v)⟩
 
-lemma sectionPerm_action {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) (w : Word j) :
+noncomputable def sectionPerm_action {n d j : ℕ} (g : Aut n) (h : d + j ≤ n) (v : Word d) (w : Word j) :
     atLevel g (d + j) h (Fin.append v w) =
       Fin.append (atLevel g d (by omega) v) (sectionPerm g h v w) := by
   have hc : splitWord d j (atLevel g (d + j) h (Fin.append v w)) =
@@ -7813,7 +7163,7 @@ noncomputable def layerProduct {L : Type*} [Field L] {n d : ℕ}
     (D : ∀ a : Fin n, Word a.val → L) (v : Word d) (j : ℕ) (h : d + j < n) : L :=
   ∏ w : Word j, D ⟨d + j, h⟩ (Fin.append v w)
 
-theorem map_layerProduct {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def map_layerProduct {K L : Type*} [Field K] [Field L] [Algebra K L]
     {n d : ℕ} (g : Aut n) (σ : L ≃ₐ[K] L)
     (D : ∀ a : Fin n, Word a.val → L)
     (hD : ∀ (a : Fin n) (v : Word a.val),
@@ -7838,7 +7188,7 @@ theorem map_layerProduct {K L : Type*} [Field K] [Field L] [Algebra K L]
   exact Equiv.prod_comp (sectionPerm g (Nat.le_of_lt h) v)
     (fun w => D ⟨d + j, h⟩ (Fin.append (atLevel g d (by omega) v) w))
 
-theorem layerProduct_pullback {L : Type*} [Field L] {n d : ℕ}
+noncomputable def layerProduct_pullback {L : Type*} [Field L] {n d : ℕ}
     (a : Aut n) (D : ∀ b : Fin n, Word b.val → L)
     (v : Word d) (j : ℕ) (h : d + j < n) :
     layerProduct (fun b w => D b (atLevel a b.val (by omega) w)) v j h =
@@ -7855,7 +7205,7 @@ open Polynomial PCFTree PCFModelSignProducts PCFIntrinsicOrientations PCFSection
 open OMA.S_arxiv_2502_16202 (ModelClass)
 open scoped Classical BigOperators
 
-lemma intUnitCast_inv {L : Type*} [Field L] (u : ℤˣ) :
+noncomputable def intUnitCast_inv {L : Type*} [Field L] (u : ℤˣ) :
     intUnitCast L u⁻¹ = (intUnitCast L u)⁻¹ := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num [intUnitCast]
 
@@ -7869,7 +7219,7 @@ variable (hD : ∀ (a : Fin n) (v : Word a.val),
 variable (hnz : ∀ a v, D a v ≠ 0)
 
 include hnz in
-lemma layer_ne_zero {d : ℕ} (v : Word d) (j : ℕ) (h : d + j < n) :
+noncomputable def layer_ne_zero {d : ℕ} (v : Word d) (j : ℕ) (h : d + j < n) :
     layerProduct D v j h ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun w _ => hnz _ _)
 
 def InvariantCovariants (c : ModelClass) : Prop :=
@@ -7896,7 +7246,7 @@ def InvariantCovariants (c : ModelClass) : Prop :=
 
 include hD hnz
 
-theorem two_layer_sign {d : ℕ} (v : Word d) (i j : ℕ) (hi : d + i < n) (hj : d + j < n)
+noncomputable def two_layer_sign {d : ℕ} (v : Word d) (i j : ℕ) (hi : d + i < n) (hj : d + j < n)
     (hinv : σ (layerProduct D v i hi * layerProduct D v j hj) =
       layerProduct D (atLevel g d (by omega) v) i hi *
         layerProduct D (atLevel g d (by omega) v) j hj) :
@@ -7909,7 +7259,7 @@ theorem two_layer_sign {d : ℕ} (v : Word d) (i j : ℕ) (hi : d + i < n) (hj :
     (mul_ne_zero (layer_ne_zero D hnz _ _ _) (layer_ne_zero D hnz _ _ _))
   simpa only [map_mul, mul_assoc, mul_left_comm, mul_comm] using h
 
-theorem three_layer_sign {d : ℕ} (v : Word d) (i j k : ℕ)
+noncomputable def three_layer_sign {d : ℕ} (v : Word d) (i j k : ℕ)
     (hi : d + i < n) (hj : d + j < n) (hk : d + k < n)
     (hinv : σ (layerProduct D v i hi * layerProduct D v j hj * layerProduct D v k hk) =
       layerProduct D (atLevel g d (by omega) v) i hi *
@@ -7927,7 +7277,7 @@ theorem three_layer_sign {d : ℕ} (v : Word d) (i j k : ℕ)
       (layer_ne_zero D hnz _ _ _))
   simpa only [map_mul, mul_assoc, mul_left_comm, mul_comm] using h
 
-theorem ratio_sign {d e : ℕ} (v : Word d) (w : Word e) (i j : ℕ)
+noncomputable def ratio_sign {d e : ℕ} (v : Word d) (w : Word e) (i j : ℕ)
     (hi : d + i < n) (hj : e + j < n)
     (hinv : σ (layerProduct D w j hj / layerProduct D v i hi) =
       layerProduct D (atLevel g e (by omega) w) j hj /
@@ -7945,7 +7295,7 @@ theorem ratio_sign {d e : ℕ} (v : Word d) (w : Word e) (i j : ℕ)
       mul_assoc, mul_left_comm, mul_comm] using h
   exact mul_inv_eq_one.mp hunit
 
-theorem modelSigns_of_invariant (c : ModelClass) (h : InvariantCovariants g σ D c) :
+noncomputable def modelSigns_of_invariant (c : ModelClass) (h : InvariantCovariants g σ D c) :
     OMA.S_arxiv_2502_16202.ModelSigns c (readPortrait g) := by
   apply (modelSigns_iff_normalized c (readPortrait g)).mpr
   cases c
@@ -7967,10 +7317,10 @@ open PCFTree
 open scoped Classical BigOperators
 abbrev F2 := ZMod 2
 
-lemma sum_onehot (a : Fin 3) (v : F2) :
+noncomputable def sum_onehot (a : Fin 3) (v : F2) :
     (∑ i : Fin 3, if i = a then v else 0) = v := by simp
 
-lemma sum_double_onehot (v : F2) :
+noncomputable def sum_double_onehot (v : F2) :
     (∑ i : Fin 3, ∑ j : Fin 3, if i = 0 ∧ j = 0 then v else 0) = v := by
   have h (i : Fin 3) : (∑ j : Fin 3, if i = 0 ∧ j = 0 then v else 0) =
       if i = 0 then v else 0 := by
@@ -8009,41 +7359,41 @@ noncomputable def co (κ : ∀ d : ℕ, Word d → Fin 3 → F2) : ∀ d : ℕ, 
         κ d (Fin.init (Fin.init w)) ((Fin.init w) (Fin.last d)) -
           co κ d (Fin.init (Fin.init w)) else 0
 
-lemma one_snoc (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) (i : Fin 3) :
+noncomputable def one_snoc (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) (i : Fin 3) :
     one κ (d + 1) (Fin.snoc v i) = if i = 0 then κ d v - one κ d v else 0 := by
   simp only [one, Fin.init_snoc, Fin.snoc_last]
 
-lemma two_double_snoc (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) (i j : Fin 3) :
+noncomputable def two_double_snoc (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) (i j : Fin 3) :
     two κ (d + 2) (Fin.snoc (Fin.snoc v i) j) =
       if i = 0 ∧ j = 0 then κ d v - two κ d v else 0 := by
   simp only [two, Fin.init_snoc, Fin.snoc_last]
 
-lemma three_double_snoc (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) (i j : Fin 3) :
+noncomputable def three_double_snoc (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) (i j : Fin 3) :
     three κ (d + 2) (Fin.snoc (Fin.snoc v i) j) =
       if i = 0 ∧ j = 0 then κ d v - three κ d v -
         ∑ k : Fin 3, three κ (d + 1) (Fin.snoc v k) else 0 := by
   simp only [three, Fin.init_snoc, Fin.snoc_last]
 
-lemma co_double_snoc (κ : ∀ d : ℕ, Word d → Fin 3 → F2) (d : ℕ)
+noncomputable def co_double_snoc (κ : ∀ d : ℕ, Word d → Fin 3 → F2) (d : ℕ)
     (v : Word d) (i j : Fin 3) :
     co κ (d + 2) (Fin.snoc (Fin.snoc v i) j) =
       if j = 0 then κ d v i - co κ d v else 0 := by
   simp only [co, Fin.init_snoc, Fin.snoc_last]
 
-theorem one_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) :
+noncomputable def one_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) :
     one κ d v + ∑ i : Fin 3, one κ (d + 1) (Fin.snoc v i) = κ d v := by
   simp_rw [one_snoc]
   rw [sum_onehot]
   abel
 
-theorem two_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) :
+noncomputable def two_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) :
     two κ d v + ∑ i : Fin 3, ∑ j : Fin 3, two κ (d + 2) (Fin.snoc (Fin.snoc v i) j) =
       κ d v := by
   simp_rw [two_double_snoc]
   rw [sum_double_onehot]
   abel
 
-theorem three_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) :
+noncomputable def three_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) :
     three κ d v + (∑ i : Fin 3, three κ (d + 1) (Fin.snoc v i)) +
       (∑ i : Fin 3, ∑ j : Fin 3, three κ (d + 2) (Fin.snoc (Fin.snoc v i) j)) =
       κ d v := by
@@ -8051,7 +7401,7 @@ theorem three_equation (κ : ∀ d : ℕ, Word d → F2) (d : ℕ) (v : Word d) 
   rw [sum_double_onehot]
   abel
 
-theorem co_equation (κ : ∀ d : ℕ, Word d → Fin 3 → F2) (d : ℕ) (v : Word d) (i : Fin 3) :
+noncomputable def co_equation (κ : ∀ d : ℕ, Word d → Fin 3 → F2) (d : ℕ) (v : Word d) (i : Fin 3) :
     co κ d v + (∑ j : Fin 3, co κ (d + 2) (Fin.snoc (Fin.snoc v i) j)) = κ d v i := by
   simp_rw [co_double_snoc]
   rw [sum_onehot]
@@ -8083,14 +7433,14 @@ noncomputable def chiThree {L : Type*} [Field L] (D : Family L) (d : ℕ) (v : W
 noncomputable def chiCo {L : Type*} [Field L] (D : Family L) (d : ℕ) (v : Word d) (i : Fin 3) : L :=
   children D (d + 1) (Fin.snoc v i) / D d v
 
-lemma children_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
+noncomputable def children_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
     (d : ℕ) (v : Word d) :
     children (corrected D ε) d v =
       fieldBit (∑ i : Fin 3, ε (d + 1) (Fin.snoc v i)) * children D d v := by
   unfold children corrected
   rw [Finset.prod_mul_distrib, ← fieldBit_sum]
 
-lemma grandchildren_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
+noncomputable def grandchildren_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
     (d : ℕ) (v : Word d) :
     grandchildren (corrected D ε) d v =
       fieldBit (∑ i : Fin 3, ∑ j : Fin 3, ε (d + 2) (Fin.snoc (Fin.snoc v i) j)) *
@@ -8099,7 +7449,7 @@ lemma grandchildren_corrected {L : Type*} [Field L] (D : Family L) (ε : Family 
   simp_rw [Finset.prod_mul_distrib]
   simp_rw [← fieldBit_sum]
 
-lemma chiOne_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
+noncomputable def chiOne_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
     (d : ℕ) (v : Word d) :
     chiOne (corrected D ε) d v =
       fieldBit (ε d v + ∑ i : Fin 3, ε (d + 1) (Fin.snoc v i)) * chiOne D d v := by
@@ -8109,7 +7459,7 @@ lemma chiOne_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2
       (fieldBit (∑ i : Fin 3, ε (d + 1) (Fin.snoc v i)) * children D d v) = _
   ring
 
-lemma chiTwo_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
+noncomputable def chiTwo_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
     (d : ℕ) (v : Word d) :
     chiTwo (corrected D ε) d v =
       fieldBit (ε d v + ∑ i : Fin 3, ∑ j : Fin 3, ε (d + 2) (Fin.snoc (Fin.snoc v i) j)) *
@@ -8121,7 +7471,7 @@ lemma chiTwo_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2
     (fieldBit (∑ i : Fin 3, ∑ j : Fin 3, ε (d + 2) (Fin.snoc (Fin.snoc v i) j)) * grandchildren D d v) = _
   ring
 
-lemma chiThree_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
+noncomputable def chiThree_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
     (d : ℕ) (v : Word d) :
     chiThree (corrected D ε) d v =
       fieldBit (ε d v + (∑ i : Fin 3, ε (d + 1) (Fin.snoc v i)) +
@@ -8134,7 +7484,7 @@ lemma chiThree_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod
   dsimp only [corrected]
   ring
 
-lemma chiCo_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
+noncomputable def chiCo_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2))
     (d : ℕ) (v : Word d) (i : Fin 3) :
     chiCo (corrected D ε) d v i =
       fieldBit (ε d v + ∑ j : Fin 3, ε (d + 2) (Fin.snoc (Fin.snoc v i) j)) * chiCo D d v i := by
@@ -8144,28 +7494,28 @@ lemma chiCo_corrected {L : Type*} [Field L] (D : Family L) (ε : Family (ZMod 2)
   dsimp only [corrected]
   simp only [div_eq_mul_inv, mul_inv_rev, fieldBit_inv] <;> ring
 
-theorem correct_one {L : Type*} [Field L] (D R : Family L) (κ : Family (ZMod 2))
+noncomputable def correct_one {L : Type*} [Field L] (D R : Family L) (κ : Family (ZMod 2))
     (hκ : ∀ d v, chiOne D d v = fieldBit (κ d v) * R d v) :
     ∀ d v, chiOne (corrected D (PCFOrientationGauge.one κ)) d v = R d v := by
   intro d v
   rw [chiOne_corrected, PCFOrientationGauge.one_equation]
   exact square_correction _ _ _ (hκ d v)
 
-theorem correct_two {L : Type*} [Field L] (D R : Family L) (κ : Family (ZMod 2))
+noncomputable def correct_two {L : Type*} [Field L] (D R : Family L) (κ : Family (ZMod 2))
     (hκ : ∀ d v, chiTwo D d v = fieldBit (κ d v) * R d v) :
     ∀ d v, chiTwo (corrected D (PCFOrientationGauge.two κ)) d v = R d v := by
   intro d v
   rw [chiTwo_corrected, PCFOrientationGauge.two_equation]
   exact square_correction _ _ _ (hκ d v)
 
-theorem correct_three {L : Type*} [Field L] (D R : Family L) (κ : Family (ZMod 2))
+noncomputable def correct_three {L : Type*} [Field L] (D R : Family L) (κ : Family (ZMod 2))
     (hκ : ∀ d v, chiThree D d v = fieldBit (κ d v) * R d v) :
     ∀ d v, chiThree (corrected D (PCFOrientationGauge.three κ)) d v = R d v := by
   intro d v
   rw [chiThree_corrected, PCFOrientationGauge.three_equation]
   exact square_correction _ _ _ (hκ d v)
 
-theorem correct_co {L : Type*} [Field L] (D : Family L)
+noncomputable def correct_co {L : Type*} [Field L] (D : Family L)
     (R : ∀ d : ℕ, Word d → Fin 3 → L) (κ : ∀ d : ℕ, Word d → Fin 3 → ZMod 2)
     (hκ : ∀ d v i, chiCo D d v i = fieldBit (κ d v i) * R d v i) :
     ∀ d v i, chiCo (corrected D (PCFOrientationGauge.co κ)) d v i = R d v i := by
@@ -8173,28 +7523,28 @@ theorem correct_co {L : Type*} [Field L] (D : Family L)
   rw [chiCo_corrected, PCFOrientationGauge.co_equation]
   exact square_correction _ _ _ (hκ d v i)
 
-theorem exists_correct_one {L : Type*} [Field L] [CharZero L] (D R : Family L)
+noncomputable def exists_correct_one {L : Type*} [Field L] [CharZero L] (D R : Family L)
     (hsq : ∀ d v, chiOne D d v ^ 2 = R d v ^ 2) :
     ∃ ε : Family (ZMod 2), ∀ d v, chiOne (corrected D ε) d v = R d v := by
   have h (d : ℕ) (v : Word d) := choose_square_bit (chiOne D d v) (R d v) (hsq d v)
   choose κ hκ using h
   exact ⟨PCFOrientationGauge.one κ, correct_one D R κ hκ⟩
 
-theorem exists_correct_two {L : Type*} [Field L] [CharZero L] (D R : Family L)
+noncomputable def exists_correct_two {L : Type*} [Field L] [CharZero L] (D R : Family L)
     (hsq : ∀ d v, chiTwo D d v ^ 2 = R d v ^ 2) :
     ∃ ε : Family (ZMod 2), ∀ d v, chiTwo (corrected D ε) d v = R d v := by
   have h (d : ℕ) (v : Word d) := choose_square_bit (chiTwo D d v) (R d v) (hsq d v)
   choose κ hκ using h
   exact ⟨PCFOrientationGauge.two κ, correct_two D R κ hκ⟩
 
-theorem exists_correct_three {L : Type*} [Field L] [CharZero L] (D R : Family L)
+noncomputable def exists_correct_three {L : Type*} [Field L] [CharZero L] (D R : Family L)
     (hsq : ∀ d v, chiThree D d v ^ 2 = R d v ^ 2) :
     ∃ ε : Family (ZMod 2), ∀ d v, chiThree (corrected D ε) d v = R d v := by
   have h (d : ℕ) (v : Word d) := choose_square_bit (chiThree D d v) (R d v) (hsq d v)
   choose κ hκ using h
   exact ⟨PCFOrientationGauge.three κ, correct_three D R κ hκ⟩
 
-theorem exists_correct_co {L : Type*} [Field L] [CharZero L] (D : Family L)
+noncomputable def exists_correct_co {L : Type*} [Field L] [CharZero L] (D : Family L)
     (R : ∀ d : ℕ, Word d → Fin 3 → L)
     (hsq : ∀ d v i, chiCo D d v i ^ 2 = R d v i ^ 2) :
     ∃ ε : Family (ZMod 2), ∀ d v i, chiCo (corrected D ε) d v i = R d v i := by
@@ -8216,7 +7566,7 @@ variable (h₀₁ : ∀ d v, (∏ i : Fin 3, Q₀ (d + 1) (Fin.snoc v i)) = Q₁
 variable (h₁₂ : ∀ d v, (∏ i : Fin 3, Q₁ (d + 1) (Fin.snoc v i)) = Q₂ d v / a ^ 2)
 
 include hsq h₀₁ in
-theorem children_square (d : ℕ) (v : Word d) :
+noncomputable def children_square (d : ℕ) (v : Word d) :
     children D d v ^ 2 = Q₁ d v / a ^ 2 := by
   unfold children
   rw [← Finset.prod_pow]
@@ -8224,7 +7574,7 @@ theorem children_square (d : ℕ) (v : Word d) :
   exact h₀₁ d v
 
 include hsq h₀₁ h₁₂ in
-theorem grandchildren_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
+noncomputable def grandchildren_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
     grandchildren D d v ^ 2 = Q₂ d v / a ^ 8 := by
   calc
     grandchildren D d v ^ 2 =
@@ -8241,19 +7591,19 @@ theorem grandchildren_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
       <;> ring
 
 include hsq h₀₁ in
-theorem one_square (d : ℕ) (v : Word d) :
+noncomputable def one_square (d : ℕ) (v : Word d) :
     chiOne D d v ^ 2 = Q₀ d v * Q₁ d v / a ^ 2 := by
   rw [chiOne, mul_pow, hsq, children_square D Q₀ Q₁ a hsq h₀₁]
   ring
 
 include hsq h₀₁ h₁₂ in
-theorem two_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
+noncomputable def two_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
     chiTwo D d v ^ 2 = Q₀ d v * Q₂ d v / a ^ 8 := by
   rw [chiTwo, mul_pow, hsq, grandchildren_square D Q₀ Q₁ Q₂ a hsq h₀₁ h₁₂ ha]
   ring
 
 include hsq h₀₁ h₁₂ in
-theorem three_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
+noncomputable def three_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
     chiThree D d v ^ 2 = Q₀ d v * Q₁ d v * Q₂ d v / a ^ 10 := by
   rw [chiThree, mul_pow, mul_pow, hsq, children_square D Q₀ Q₁ a hsq h₀₁,
     grandchildren_square D Q₀ Q₁ Q₂ a hsq h₀₁ h₁₂ ha]
@@ -8261,7 +7611,7 @@ theorem three_square (ha : a ≠ 0) (d : ℕ) (v : Word d) :
   <;> ring
 
 include hsq h₀₁ in
-theorem co_square (d : ℕ) (v : Word d) (i : Fin 3) :
+noncomputable def co_square (d : ℕ) (v : Word d) (i : Fin 3) :
     chiCo D d v i ^ 2 = Q₁ (d + 1) (Fin.snoc v i) / (a ^ 2 * Q₀ d v) := by
   rw [chiCo, div_pow, children_square D Q₀ Q₁ a hsq h₀₁, hsq]
   simp only [div_div]
@@ -8276,7 +7626,7 @@ variable (h₀₁ : ∀ d v, (∏ i : Fin 3, Q₀ (d + 1) (Fin.snoc v i)) = Q₁
 variable (h₁₂ : ∀ d v, (∏ i : Fin 3, Q₁ (d + 1) (Fin.snoc v i)) = Q₂ d v / a ^ 2)
 
 include hsq h₀₁ in
-theorem orient_one (hQ : ∀ d v, Q₁ d v = Q₀ d v) :
+noncomputable def orient_one (hQ : ∀ d v, Q₁ d v = Q₀ d v) :
     ∃ ε : Family (ZMod 2), ∀ d v,
       chiOne (corrected D ε) d v = Q₀ d v / a := by
   apply exists_correct_one
@@ -8285,7 +7635,7 @@ theorem orient_one (hQ : ∀ d v, Q₁ d v = Q₀ d v) :
   ring
 
 include hsq h₀₁ h₁₂ in
-theorem orient_two (ha : a ≠ 0) (hQ : ∀ d v, Q₂ d v = Q₀ d v) :
+noncomputable def orient_two (ha : a ≠ 0) (hQ : ∀ d v, Q₂ d v = Q₀ d v) :
     ∃ ε : Family (ZMod 2), ∀ d v,
       chiTwo (corrected D ε) d v = Q₀ d v / a ^ 4 := by
   apply exists_correct_two
@@ -8294,7 +7644,7 @@ theorem orient_two (ha : a ≠ 0) (hQ : ∀ d v, Q₂ d v = Q₀ d v) :
   ring
 
 include hsq h₀₁ h₁₂ in
-theorem orient_three (ha : a ≠ 0) (R : Family L)
+noncomputable def orient_three (ha : a ≠ 0) (R : Family L)
     (hQ : ∀ d v, Q₀ d v * Q₁ d v * Q₂ d v = R d v ^ 2) :
     ∃ ε : Family (ZMod 2), ∀ d v,
       chiThree (corrected D ε) d v = R d v / a ^ 5 := by
@@ -8304,7 +7654,7 @@ theorem orient_three (ha : a ≠ 0) (R : Family L)
   ring
 
 include hsq h₀₁ in
-theorem orient_co (ha : a ≠ 0) (T : Family L)
+noncomputable def orient_co (ha : a ≠ 0) (T : Family L)
     (hQ : ∀ d v i, Q₀ d v = (T (d + 1) (Fin.snoc v i) / 3) ^ 2 *
       Q₁ (d + 1) (Fin.snoc v i))
     (hQ₀ : ∀ d v, Q₀ d v ≠ 0) :
@@ -8341,7 +7691,7 @@ def wordSnoc (d : ℕ) : Word (d + 1) ≃ Word d × Fin 3 where
   left_inv w := Fin.snoc_init_self w
   right_inv p := by simp only [Fin.init_snoc, Fin.snoc_last]
 
-lemma prod_word_succ {L : Type*} [CommMonoid L] (d : ℕ) (F : Word (d + 1) → L) :
+noncomputable def prod_word_succ {L : Type*} [CommMonoid L] (d : ℕ) (F : Word (d + 1) → L) :
     (∏ w, F w) = ∏ v : Word d, ∏ i : Fin 3, F (Fin.snoc v i) := by
   calc
     (∏ w, F w) = ∏ p : Word d × Fin 3, F ((wordSnoc d).symm p) :=
@@ -8350,7 +7700,7 @@ lemma prod_word_succ {L : Type*} [CommMonoid L] (d : ℕ) (F : Word (d + 1) → 
       rw [Fintype.prod_prod_type]
       rfl
 
-lemma append_empty {d : ℕ} (v : Word d) (w : Word 0) : Fin.append v w = v := by
+noncomputable def append_empty {d : ℕ} (v : Word d) (w : Word 0) : Fin.append v w = v := by
   funext i
   exact Fin.append_left v w i
 
@@ -8360,43 +7710,43 @@ def restrictFamily {L : Type*} (D : Family L) (n : ℕ) : ∀ a : Fin n, Word a.
 section
 variable {L : Type*} [Field L] (D : Family L) {n d : ℕ} (v : Word d)
 
-lemma layer_zero (h : d + 0 < n) :
+noncomputable def layer_zero (h : d + 0 < n) :
     layerProduct (restrictFamily D n) v 0 h = D d v := by
   simp [layerProduct, restrictFamily, append_empty]
 
-lemma layer_one (h : d + 1 < n) :
+noncomputable def layer_one (h : d + 1 < n) :
     layerProduct (restrictFamily D n) v 1 h = children D d v := by
   unfold layerProduct restrictFamily children
   rw [prod_word_succ]
   simp only [Fin.append_snoc, append_empty, Fintype.prod_unique]
 
-lemma layer_two (h : d + 2 < n) :
+noncomputable def layer_two (h : d + 2 < n) :
     layerProduct (restrictFamily D n) v 2 h = grandchildren D d v := by
   unfold layerProduct restrictFamily grandchildren
   rw [prod_word_succ]
   simp_rw [prod_word_succ]
   simp only [Fin.append_snoc, append_empty, Fintype.prod_unique]
 
-lemma one_layers (h : d + 2 ≤ n) :
+noncomputable def one_layers (h : d + 2 ≤ n) :
     layerProduct (restrictFamily D n) v 0 (by omega) *
       layerProduct (restrictFamily D n) v 1 (by omega) = chiOne D d v := by
   rw [layer_zero, layer_one]
   rfl
 
-lemma two_layers (h : d + 3 ≤ n) :
+noncomputable def two_layers (h : d + 3 ≤ n) :
     layerProduct (restrictFamily D n) v 0 (by omega) *
       layerProduct (restrictFamily D n) v 2 (by omega) = chiTwo D d v := by
   rw [layer_zero, layer_two]
   rfl
 
-lemma three_layers (h : d + 3 ≤ n) :
+noncomputable def three_layers (h : d + 3 ≤ n) :
     layerProduct (restrictFamily D n) v 0 (by omega) *
       layerProduct (restrictFamily D n) v 1 (by omega) *
         layerProduct (restrictFamily D n) v 2 (by omega) = chiThree D d v := by
   rw [layer_zero, layer_one, layer_two]
   rfl
 
-lemma co_layers (h : d + 3 ≤ n) (i : Fin 3) :
+noncomputable def co_layers (h : d + 3 ≤ n) (i : Fin 3) :
     layerProduct (restrictFamily D n) (Fin.snoc v i) 1 (by omega) /
       layerProduct (restrictFamily D n) v 0 (by omega) = chiCo D d v i := by
   rw [layer_one, layer_zero]
@@ -8436,7 +7786,7 @@ variable (hS : ∀ x y, σ (S x y) = S (σ x) (σ y))
 
 include hD hnz hX hR hS
 
-theorem modelSigns_of_covariants (c : ModelClass) (hc : Covariants c D X R S) :
+noncomputable def modelSigns_of_covariants (c : ModelClass) (hc : Covariants c D X R S) :
     OMA.S_arxiv_2502_16202.ModelSigns c (readPortrait g) := by
   apply modelSigns_of_invariant g σ (restrictFamily D n) hD
     (fun a v => hnz a.val v) c
@@ -8487,7 +7837,7 @@ open scoped Classical
 section
 variable {L : Type*} [Field L]
 
-theorem layer_pullback {n d : ℕ} (D E : Family L) (a : Aut n)
+noncomputable def layer_pullback {n d : ℕ} (D E : Family L) (a : Aut n)
     (hD : ∀ (b : Fin n) (w : Word b.val),
       D b.val w = E b.val (atLevel a b.val (by omega) w))
     (v : Word d) (j : ℕ) (hj : d + j < n) :
@@ -8502,7 +7852,7 @@ theorem layer_pullback {n d : ℕ} (D E : Family L) (a : Aut n)
       exact hD ⟨d + j, hj⟩ (Fin.append v w)
     _ = _ := layerProduct_pullback a (restrictFamily E n) v j hj
 
-theorem covariants_pullback (c : ModelClass) (D E X Y : Family L)
+noncomputable def covariants_pullback (c : ModelClass) (D E X Y : Family L)
     (R : L → L) (S : L → L → L) (A : ∀ n, Aut n)
     (hD : ∀ n (b : Fin n) (w : Word b.val),
       D b.val w = E b.val (atLevel (A n) b.val (by omega) w))
@@ -8574,7 +7924,7 @@ theorem covariants_pullback (c : ModelClass) (D E X Y : Family L)
 
 end
 
-theorem oriented_covariants {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def oriented_covariants {K L : Type*} [Field K] [Field L] [Algebra K L]
     (P : K[X]) (t a z : K) (E : Orders (L := L) P t)
     (ε : Family (ZMod 2)) (c : ModelClass) (R : L → L) (S : L → L → L)
     (hc : Covariants c (corrected (delta P t a z E) ε)
@@ -8615,15 +7965,15 @@ def modelR {L : Type*} [Field L] (i : Fin 9) (x : L) : L :=
 def modelS {L : Type*} [Field L] (i : Fin 9) (_x y : L) : L :=
   3 / ((modelCubic i).a * derivativeCubic (modelCubic i) y)
 
-lemma one_quad {L : Type*} [Field L] (i : Fin 9) (h : classOf i = .lengthOne) :
+noncomputable def one_quad {L : Type*} [Field L] (i : Fin 9) (h : classOf i = .lengthOne) :
     modelQ₁ (K := L) i = modelQ₀ i := by
   fin_cases i <;> simp_all [classOf, modelQ₀, modelQ₁]
 
-lemma two_quad {L : Type*} [Field L] (i : Fin 9) (h : classOf i = .lengthTwo) :
+noncomputable def two_quad {L : Type*} [Field L] (i : Fin 9) (h : classOf i = .lengthTwo) :
     modelQ₂ (K := L) i = modelQ₀ i := by
   fin_cases i <;> simp_all [classOf, modelQ₀, modelQ₂]
 
-lemma co_relation {L : Type*} [Field L] [CharZero L] (i : Fin 9)
+noncomputable def co_relation {L : Type*} [Field L] [CharZero L] (i : Fin 9)
     (h : classOf i = .coCritical) (x : L) :
     evalQuad (modelQ₀ i) (evalCubic (modelCubic i) x) =
       (derivativeCubic (modelCubic i) x / 3) ^ 2 * evalQuad (modelQ₁ i) x := by
@@ -8631,7 +7981,7 @@ lemma co_relation {L : Type*} [Field L] [CharZero L] (i : Fin 9)
   · exact model_cocritical_rational x
   · exact model_cocritical_quadratic x
 
-lemma three_square {L : Type*} [Field L] [CharZero L] (i : Fin 9)
+noncomputable def three_square {L : Type*} [Field L] [CharZero L] (i : Fin 9)
     (h : classOf i = .lengthThree) (x : L) :
     evalQuad (modelQ₀ i) x * evalQuad (modelQ₁ i) x * evalQuad (modelQ₂ i) x =
       postProduct x ^ 2 := by
@@ -8639,7 +7989,7 @@ lemma three_square {L : Type*} [Field L] [CharZero L] (i : Fin 9)
   convert model_lengthThree_square (K := L) x using 1 <;>
     norm_num [postProduct, modelQ₀, modelQ₁, modelQ₂]
 
-theorem exists_corrected_covariants {L : Type*} [Field L] [CharZero L]
+noncomputable def exists_corrected_covariants {L : Type*} [Field L] [CharZero L]
     (i : Fin 9) (D X : Family L)
     (hsq : ∀ d v, D d v ^ 2 = evalQuad (modelQ₀ i) (X d v))
     (hnz : ∀ d v, D d v ≠ 0)
@@ -8695,11 +8045,11 @@ theorem exists_corrected_covariants {L : Type*} [Field L] [CharZero L]
     change ∀ d v, chiThree (corrected D ε) d v = modelR i (X d v)
     simpa only [modelR, hc, a] using hε
 
-lemma map_modelR {K L : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
+noncomputable def map_modelR {K L : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
     (i : Fin 9) (σ : L ≃ₐ[K] L) (x : L) : σ (modelR i x) = modelR i (σ x) := by
   fin_cases i <;> simp [modelR, classOf, modelCubic, modelQ₀, evalQuad, postProduct, map_ofNat]
 
-lemma map_modelS {K L : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
+noncomputable def map_modelS {K L : Type*} [Field K] [Field L] [CharZero L] [Algebra K L]
     (i : Fin 9) (σ : L ≃ₐ[K] L) (x y : L) :
     σ (modelS i x y) = modelS i (σ x) (σ y) := by
   fin_cases i <;> simp [modelS, modelCubic, derivativeCubic, map_ofNat]
@@ -8733,7 +8083,7 @@ noncomputable def post {K : Type*} [Field K] : Fin 7 → Finset K :=
   | 5 => {-1, -1 / 2, 3 / 2}
   | _ => {1 / 2, 1, 3 / 2})
 
-theorem critical_iff_of_coeffs {K : Type*} [Field K] [CharZero K] (P : Cubic K)
+noncomputable def critical_iff_of_coeffs {K : Type*} [Field K] [CharZero K] (P : Cubic K)
     (ha : P.a ≠ 0) (hc : P.c = 0) (hb : 2 * P.b = -3 * P.a) (x : K) :
     derivativeCubic P x = 0 ↔ x = 0 ∨ x = 1 := by
   have hpoly : derivativeCubic P x = 3 * P.a * x * (x - 1) := by
@@ -8744,25 +8094,21 @@ theorem critical_iff_of_coeffs {K : Type*} [Field K] [CharZero K] (P : Cubic K)
   have h3 : (3 : K) ≠ 0 := by norm_num
   simp only [mul_eq_zero, h3, ha, false_or, sub_eq_zero]
 
-theorem rational_coeffs {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
+noncomputable def rational_coeffs {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
     (rationalCubic (K := K) i).c = 0 ∧
       2 * (rationalCubic (K := K) i).b = -3 * (rationalCubic (K := K) i).a := by
   fin_cases i <;> norm_num [rationalCubic, rationalIndices, modelCubic]
 
-theorem critical_iff {K : Type*} [Field K] [CharZero K] (i : Fin 7) (x : K) :
+noncomputable def critical_iff {K : Type*} [Field K] [CharZero K] (i : Fin 7) (x : K) :
     derivativeCubic (rationalCubic (K := K) i) x = 0 ↔ x = 0 ∨ x = 1 :=
   critical_iff_of_coeffs (rationalCubic (K := K) i) (model_leading_nonzero (rationalIndices i))
     (rational_coeffs i).1 (rational_coeffs i).2 x
 
-theorem critical_values_distinct {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
-    value (K := K) i 0 ≠ value (K := K) i 1 := by
-  fin_cases i <;> norm_num [value, rationalCubic, rationalIndices, modelCubic, evalCubic]
-
-theorem critical_values_mem {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
+noncomputable def critical_values_mem {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
     value (K := K) i 0 ∈ post (K := K) i ∧ value (K := K) i 1 ∈ post (K := K) i := by
   fin_cases i <;> norm_num [value, rationalCubic, rationalIndices, modelCubic, evalCubic, post]
 
-theorem post_stable {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
+noncomputable def post_stable {K : Type*} [Field K] [CharZero K] (i : Fin 7) :
     ∀ x ∈ post (K := K) i, value (K := K) i x ∈ post (K := K) i := by
   fin_cases i
   · intro x hx
@@ -8805,21 +8151,12 @@ def firstThird {K : Type*} [Field K] : Fin 4 → K := (fun i => match i.val with
   | 2 => 3 / 2
   | _ => 3 / 2)
 
-theorem first_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
+noncomputable def first_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
     (firstPoint (K := K) i = 0 ∨ firstPoint (K := K) i = 1) ∧
     (firstPoint (K := K) i = value (K := K) (Fin.castAdd 3 i) 0 ∨ firstPoint (K := K) i = value (K := K) (Fin.castAdd 3 i) 1) ∧
     firstThird (K := K) i ∉ post (K := K) (Fin.castAdd 3 i) := by
   fin_cases i <;> norm_num [firstPoint, firstThird, value, rationalCubic,
     rationalIndices, modelCubic, evalCubic, post]
-
-theorem first_factor {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
-    let P := rationalCubic (K := K) (Fin.castAdd 3 i)
-    P.toPoly - C (evalCubic P (firstPoint (K := K) i)) =
-      C P.a * (X - C (firstPoint (K := K) i)) ^ 2 * (X - C (firstThird (K := K) i)) := by
-  apply Polynomial.funext
-  intro x
-  fin_cases i <;> norm_num [rationalCubic, rationalIndices, modelCubic, Cubic.toPoly,
-    evalCubic, firstPoint, firstThird] <;> ring
 
 def otherIndex (i : Fin 3) : Fin 7 := Fin.natAdd 4 i
 def otherPoint {K : Type*} [Field K] : Fin 3 → K := (fun i => match i.val with
@@ -8831,7 +8168,7 @@ def otherPreimage {K : Type*} [Field K] : Fin 3 → K := (fun i => match i.val w
   | 1 => -1
   | _ => 1 / 2)
 
-theorem other_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
+noncomputable def other_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
     let j := otherIndex i
     let a : K := otherPreimage (K := K) i
     let b : K := otherPoint (K := K) i
@@ -8841,7 +8178,7 @@ theorem other_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
   fin_cases i <;> norm_num [otherIndex, otherPoint, otherPreimage, value,
     rationalCubic, rationalIndices, modelCubic, evalCubic, post]
 
-theorem other_unique_preimage {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
+noncomputable def other_unique_preimage {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
     ∀ x ∈ post (K := K) (otherIndex i), value (K := K) (otherIndex i) x = otherPoint (K := K) i →
       x = otherPreimage (K := K) i := by
   fin_cases i
@@ -8865,13 +8202,13 @@ def middleThird {K : Type*} [Field K] : Fin 2 → K := (fun i => match i.val wit
   | 0 => 3 / 2
   | _ => -1 / 2)
 
-theorem middle_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
+noncomputable def middle_configuration {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
     let j := otherIndex (middleIndex i)
     (otherPoint (K := K) (middleIndex i) = 0 ∨ otherPoint (K := K) (middleIndex i) = 1) ∧
       middleThird (K := K) i ∉ post (K := K) j := by
   fin_cases i <;> norm_num [otherIndex, middleIndex, otherPoint, middleThird, post]
 
-theorem middle_factor {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
+noncomputable def middle_factor {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
     let j := otherIndex (middleIndex i)
     let P := rationalCubic (K := K) j
     let b : K := otherPoint (K := K) (middleIndex i)
@@ -8890,7 +8227,7 @@ open scoped Classical
 def CriticalValue {K : Type*} [Field K] (P : K[X]) (p : K) : Prop :=
   ∃ q, P.derivative.eval q = 0 ∧ P.eval q = p
 
-lemma critical_values_of_two {K : Type*} [Field K] (P : K[X]) (a b p : K)
+noncomputable def critical_values_of_two {K : Type*} [Field K] (P : K[X]) (a b p : K)
     (hc : ∀ q, P.derivative.eval q = 0 ↔ q = a ∨ q = b) :
     CriticalValue P p ↔ p = P.eval a ∨ p = P.eval b := by
   constructor
@@ -8902,24 +8239,24 @@ lemma critical_values_of_two {K : Type*} [Field K] (P : K[X]) (a b p : K)
     · exact ⟨a, (hc a).mpr (Or.inl rfl), hp.symm⟩
     · exact ⟨b, (hc b).mpr (Or.inr rfl), hp.symm⟩
 
-lemma eval_rational {K : Type*} [Field K] (i : Fin 7) (x : K) :
+noncomputable def eval_rational {K : Type*} [Field K] (i : Fin 7) (x : K) :
     (rationalCubic (K := K) i).toPoly.eval x = value i x := eval_toPoly _ _
 
-lemma rational_critical_values {K : Type*} [Field K] [CharZero K] (i : Fin 7) (p : K) :
+noncomputable def rational_critical_values {K : Type*} [Field K] [CharZero K] (i : Fin 7) (p : K) :
     CriticalValue (rationalCubic (K := K) i).toPoly p ↔ p = value i 0 ∨ p = value i 1 := by
   rw [critical_values_of_two _ 0 1 p (by
     intro q
     rw [eval_derivative_toPoly]
     exact critical_iff i q), eval_rational, eval_rational]
 
-lemma rational_simple {K : Type*} [Field K] [CharZero K] (i : Fin 7) (x : K)
+noncomputable def rational_simple {K : Type*} [Field K] [CharZero K] (i : Fin 7) (x : K)
     (hx : (rationalCubic (K := K) i).toPoly.derivative.eval x = 0) :
     (rationalCubic (K := K) i).toPoly.derivative.derivative.eval x ≠ 0 := by
   rw [eval_derivative_toPoly] at hx
   rcases (critical_iff i x).mp hx with rfl | rfl <;> fin_cases i <;>
     norm_num [rationalCubic, rationalIndices, modelCubic, Cubic.toPoly]
 
-theorem rational_first_data {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
+noncomputable def rational_first_data {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
     let j := Fin.castAdd 3 i
     let f := (rationalCubic (K := K) j).toPoly
     let q := firstPoint (K := K) i
@@ -8936,7 +8273,7 @@ theorem rational_first_data {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
   · fin_cases i <;> norm_num [rationalCubic, rationalIndices, modelCubic,
       Cubic.toPoly, firstPoint, firstThird]
 
-theorem rational_other_data {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
+noncomputable def rational_other_data {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
     let j := otherIndex i
     let f := (rationalCubic (K := K) j).toPoly
     let b := otherPoint (K := K) i
@@ -8963,7 +8300,7 @@ theorem rational_other_data {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
       rw [heq]
       exact (rational_critical_values _ _).mpr hacv
 
-lemma factor_two_preimages {K : Type*} [Field K] (f : K[X]) (c b r a : K) (ha : a ≠ 0)
+noncomputable def factor_two_preimages {K : Type*} [Field K] (f : K[X]) (c b r a : K) (ha : a ≠ 0)
     (hf : f - C c = C a * (X - C b) ^ 2 * (X - C r)) :
     ∀ q, f.eval q = c → q = b ∨ q = r := by
   intro q hq
@@ -8974,7 +8311,7 @@ lemma factor_two_preimages {K : Type*} [Field K] (f : K[X]) (c b r a : K) (ha : 
   simpa only [mul_eq_zero, ha, false_or, pow_eq_zero_iff (by decide : (2 : ℕ) ≠ 0),
     sub_eq_zero] using hp
 
-theorem rational_middle_data {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
+noncomputable def rational_middle_data {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
     let j := otherIndex (middleIndex i)
     let f := (rationalCubic (K := K) j).toPoly
     let b := otherPoint (K := K) (middleIndex i)
@@ -9010,7 +8347,7 @@ open scoped Classical
 def f5 {K : Type*} [Field K] (x : K) : K := evalCubic (modelCubic 5) x
 def f7 {K : Type*} [Field K] (x : K) : K := evalCubic (modelCubic 7) x
 
-lemma orbit5 {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def orbit5 {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     f5 u = (7 - u) / 2 ∧ f5 (-u) = (7 + u) / 2 ∧
       f5 ((7 + u) / 2) = -u ∧ f5 ((7 - u) / 2) = u := by
   constructor
@@ -9025,7 +8362,7 @@ lemma orbit5 {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
   · norm_num [f5, evalCubic, modelCubic]
     linear_combination ((u - 21) / 224) * hu
 
-lemma orbit7 {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
+noncomputable def orbit7 {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
     f7 u = 2 + u ∧ f7 (-u) = 2 - u ∧
       f7 (2 + u) = -2 * u ∧ f7 (2 - u) = 2 * u ∧
       f7 (2 * u) = 2 - u ∧ f7 (-2 * u) = 2 + u := by
@@ -9047,7 +8384,7 @@ lemma orbit7 {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
   · norm_num [f7, evalCubic, modelCubic]
     linear_combination (2 * u) * hu
 
-lemma critical5 {K : Type*} [Field K] [CharZero K]
+noncomputable def critical5 {K : Type*} [Field K] [CharZero K]
     (u x : K) (hu : u ^ 2 = -7) :
     derivativeCubic (modelCubic 5) x = 0 ↔ x = u ∨ x = -u := by
   have h : derivativeCubic (modelCubic 5) x = (-3 / 28 : K) * (x - u) * (x + u) := by
@@ -9057,7 +8394,7 @@ lemma critical5 {K : Type*} [Field K] [CharZero K]
   simp only [mul_eq_zero, show (-3 / 28 : K) ≠ 0 by norm_num,
     false_or, sub_eq_zero, add_eq_zero_iff_eq_neg]
 
-lemma critical7 {K : Type*} [Field K] [CharZero K]
+noncomputable def critical7 {K : Type*} [Field K] [CharZero K]
     (u x : K) (hu : u ^ 2 = 2) :
     derivativeCubic (modelCubic 7) x = 0 ↔ x = u ∨ x = -u := by
   have h : derivativeCubic (modelCubic 7) x = (-3 / 4 : K) * (x - u) * (x + u) := by
@@ -9107,14 +8444,14 @@ def coeffB7 {K : Type*} [Field K] : Fin 4 → K := (fun i => match i.val with
   | 2 => 0
   | _ => 0)
 
-lemma vals5_affine {K : Type*} [Field K] (u : K) (i : Fin 4) :
+noncomputable def vals5_affine {K : Type*} [Field K] (u : K) (i : Fin 4) :
     vals5 u i = coeffA5 i * u + coeffB5 i := by
   fin_cases i <;> simp [vals5, coeffA5, coeffB5] <;> ring
-lemma vals7_affine {K : Type*} [Field K] (u : K) (i : Fin 4) :
+noncomputable def vals7_affine {K : Type*} [Field K] (u : K) (i : Fin 4) :
     vals7 u i = coeffA7 i * u + coeffB7 i := by
   fin_cases i <;> simp [vals7, coeffA7, coeffB7] <;> ring
 
-lemma vals5_injective {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def vals5_injective {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     Function.Injective (vals5 u) := by
   intro i j hij
   by_contra hne
@@ -9128,7 +8465,7 @@ lemma vals5_injective {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -
   rw [vals5_affine, vals5_affine] at hij
   linear_combination hij
 
-lemma vals7_injective {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
+noncomputable def vals7_injective {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
     Function.Injective (vals7 u) := by
   intro i j hij
   by_contra hne
@@ -9156,7 +8493,7 @@ def orbitIndex7 : Fin 4 → Fin 4 := (fun i => match i.val with
   | 2 => 1
   | _ => 0)
 
-lemma vals5_orbit {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7)
+noncomputable def vals5_orbit {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7)
     (i : Fin 4) : f5 (vals5 u i) = vals5 u (orbitIndex5 i) := by
   have h := orbit5 u hu
   fin_cases i
@@ -9165,7 +8502,7 @@ lemma vals5_orbit {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7)
   · simpa [vals5, orbitIndex5] using h.2.2.2
   · simpa [vals5, orbitIndex5] using h.2.2.1
 
-lemma vals7_orbit {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2)
+noncomputable def vals7_orbit {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2)
     (i : Fin 4) : f7 (vals7 u i) = vals7 u (orbitIndex7 i) := by
   have h := orbit7 u hu
   fin_cases i
@@ -9174,21 +8511,21 @@ lemma vals7_orbit {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2)
   · simpa [vals7, orbitIndex7] using h.2.2.2.2.1
   · simpa [vals7, orbitIndex7] using h.2.2.2.2.2
 
-lemma post5_stable {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def post5_stable {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     ∀ x ∈ post5 u, f5 x ∈ post5 u := by
   intro x hx
   obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
   rw [vals5_orbit u hu]
   exact Finset.mem_image.mpr ⟨orbitIndex5 i, Finset.mem_univ _, rfl⟩
 
-lemma post7_stable {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
+noncomputable def post7_stable {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
     ∀ x ∈ post7 u, f7 x ∈ post7 u := by
   intro x hx
   obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
   rw [vals7_orbit u hu]
   exact Finset.mem_image.mpr ⟨orbitIndex7 i, Finset.mem_univ _, rfl⟩
 
-lemma post5_unique_preimage {K : Type*} [Field K] [CharZero K] (u : K)
+noncomputable def post5_unique_preimage {K : Type*} [Field K] [CharZero K] (u : K)
     (hu : u ^ 2 = -7) : ∀ x ∈ post5 u, f5 x = vals5 u 1 → x = vals5 u 3 := by
   intro x hx hf
   obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
@@ -9197,7 +8534,7 @@ lemma post5_unique_preimage {K : Type*} [Field K] [CharZero K] (u : K)
   have hindex : i = 3 := (by decide : ∀ i : Fin 4, orbitIndex5 i = 1 → i = 3) i hi
   rw [hindex]
 
-lemma post7_unique_preimage {K : Type*} [Field K] [CharZero K] (u : K)
+noncomputable def post7_unique_preimage {K : Type*} [Field K] [CharZero K] (u : K)
     (hu : u ^ 2 = 2) : ∀ x ∈ post7 u, f7 x = vals7 u 2 → x = vals7 u 1 := by
   intro x hx hf
   obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
@@ -9206,7 +8543,7 @@ lemma post7_unique_preimage {K : Type*} [Field K] [CharZero K] (u : K)
   have hindex : i = 1 := (by decide : ∀ i : Fin 4, orbitIndex7 i = 2 → i = 1) i hi
   rw [hindex]
 
-lemma third5_not_post {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def third5_not_post {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     2 * u ∉ post5 u := by
   intro hx
   obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hx
@@ -9216,7 +8553,7 @@ lemma third5_not_post {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -
   rw [vals5_affine] at hi
   linear_combination -hi
 
-lemma middle5_factor {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def middle5_factor {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     (modelCubic (K := K) 5).toPoly - C (vals5 u 3) =
       C (modelCubic (K := K) 5).a * (X + C u) ^ 2 * (X - C (2 * u)) := by
   apply Polynomial.funext
@@ -9224,29 +8561,13 @@ lemma middle5_factor {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7
   norm_num [modelCubic, Cubic.toPoly, vals5]
   linear_combination -(3 * x / 28 + u / 14) * hu
 
-lemma vals7_not_critical {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2)
-    (i : Fin 4) : vals7 u i ≠ u ∧ vals7 u i ≠ -u := by
-  constructor
-  · intro h
-    have hsep : (coeffA7 (K := K) i - 1) ^ 2 * 2 ≠ coeffB7 i ^ 2 := by
-      fin_cases i <;> norm_num [coeffA7, coeffB7]
-    apply linear_ne_zero_of_square u 2 (coeffA7 i - 1) (coeffB7 i) hu hsep
-    rw [vals7_affine] at h
-    linear_combination h
-  · intro h
-    have hsep : (coeffA7 (K := K) i + 1) ^ 2 * 2 ≠ coeffB7 i ^ 2 := by
-      fin_cases i <;> norm_num [coeffA7, coeffB7]
-    apply linear_ne_zero_of_square u 2 (coeffA7 i + 1) (coeffB7 i) hu hsep
-    rw [vals7_affine] at h
-    linear_combination h
-
 end PCFQuadraticGeometry
 
 namespace PCFConfig
 open Polynomial PCFCubicAlgebra PCFQuadraticGeometry
 open scoped Classical
 
-lemma critical_values5 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = -7) :
+noncomputable def critical_values5 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = -7) :
     CriticalValue (modelCubic (K := K) 5).toPoly p ↔ p = vals5 u 2 ∨ p = vals5 u 3 := by
   rw [critical_values_of_two _ u (-u) p (by
     intro q
@@ -9257,7 +8578,7 @@ lemma critical_values5 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 
   rw [(orbit5 u hu).1, (orbit5 u hu).2.1]
   rfl
 
-lemma critical_values7 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = 2) :
+noncomputable def critical_values7 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = 2) :
     CriticalValue (modelCubic (K := K) 7).toPoly p ↔ p = vals7 u 0 ∨ p = vals7 u 1 := by
   rw [critical_values_of_two _ u (-u) p (by
     intro q
@@ -9268,7 +8589,7 @@ lemma critical_values7 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 
   rw [(orbit7 u hu).1, (orbit7 u hu).2.1]
   rfl
 
-lemma simple5 {K : Type*} [Field K] [CharZero K] (u x : K) (hu : u ^ 2 = -7)
+noncomputable def simple5 {K : Type*} [Field K] [CharZero K] (u x : K) (hu : u ^ 2 = -7)
     (hx : (modelCubic (K := K) 5).toPoly.derivative.eval x = 0) :
     (modelCubic (K := K) 5).toPoly.derivative.derivative.eval x ≠ 0 := by
   have hu0 : u ≠ 0 := by intro h; rw [h] at hu; norm_num at hu
@@ -9276,7 +8597,7 @@ lemma simple5 {K : Type*} [Field K] [CharZero K] (u x : K) (hu : u ^ 2 = -7)
   rcases (critical5 u x hu).mp hx with rfl | rfl <;>
     norm_num [modelCubic, Cubic.toPoly, hu0]
 
-lemma simple7 {K : Type*} [Field K] [CharZero K] (u x : K) (hu : u ^ 2 = 2)
+noncomputable def simple7 {K : Type*} [Field K] [CharZero K] (u x : K) (hu : u ^ 2 = 2)
     (hx : (modelCubic (K := K) 7).toPoly.derivative.eval x = 0) :
     (modelCubic (K := K) 7).toPoly.derivative.derivative.eval x ≠ 0 := by
   have hu0 : u ≠ 0 := by intro h; rw [h] at hu; norm_num at hu
@@ -9284,7 +8605,7 @@ lemma simple7 {K : Type*} [Field K] [CharZero K] (u x : K) (hu : u ^ 2 = 2)
   rcases (critical7 u x hu).mp hx with rfl | rfl <;>
     norm_num [modelCubic, Cubic.toPoly, hu0]
 
-lemma critical_value_post5 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = -7)
+noncomputable def critical_value_post5 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = -7)
     (hp : CriticalValue (modelCubic (K := K) 5).toPoly p) : p ∈ post5 u := by
   rcases (critical_values5 u p hu).mp hp with h | h
   · rw [h]
@@ -9292,7 +8613,7 @@ lemma critical_value_post5 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u 
   · rw [h]
     exact Finset.mem_image.mpr ⟨3, Finset.mem_univ _, rfl⟩
 
-lemma critical_value_post7 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = 2)
+noncomputable def critical_value_post7 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u ^ 2 = 2)
     (hp : CriticalValue (modelCubic (K := K) 7).toPoly p) : p ∈ post7 u := by
   rcases (critical_values7 u p hu).mp hp with h | h
   · rw [h]
@@ -9300,7 +8621,7 @@ lemma critical_value_post7 {K : Type*} [Field K] [CharZero K] (u p : K) (hu : u 
   · rw [h]
     exact Finset.mem_image.mpr ⟨1, Finset.mem_univ _, rfl⟩
 
-theorem quadratic5_other_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def quadratic5_other_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     let f := (modelCubic (K := K) 5).toPoly
     let b := vals5 u 1
     let a := vals5 u 3
@@ -9320,7 +8641,7 @@ theorem quadratic5_other_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u
       rw [heq]
       exact (critical_values5 u _ hu).mpr (Or.inr rfl)
 
-theorem quadratic7_other_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
+noncomputable def quadratic7_other_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = 2) :
     let f := (modelCubic (K := K) 7).toPoly
     let b := vals7 u 2
     let a := vals7 u 1
@@ -9340,7 +8661,7 @@ theorem quadratic7_other_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u
       rw [heq]
       exact (critical_values7 u _ hu).mpr (Or.inr rfl)
 
-theorem quadratic5_middle_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
+noncomputable def quadratic5_middle_data {K : Type*} [Field K] [CharZero K] (u : K) (hu : u ^ 2 = -7) :
     let f := (modelCubic (K := K) 5).toPoly
     let b := vals5 u 1
     let r := 2 * u
@@ -9373,7 +8694,7 @@ namespace PCFModelPostData
 open Polynomial PCFCubicAlgebra PCFRationalGeometry PCFQuadraticGeometry PCFConfig
 open scoped Classical
 
-theorem rational_post_data {L : Type*} [Field L] [CharZero L] (j : Fin 7) :
+noncomputable def rational_post_data {L : Type*} [Field L] [CharZero L] (j : Fin 7) :
     ∃ S : Finset L,
       (∀ x ∈ S, (rationalCubic (K := L) j).toPoly.eval x ∈ S) ∧
       (∀ x : L, (rationalCubic (K := L) j).toPoly.derivative.eval x = 0 →
@@ -9388,7 +8709,7 @@ theorem rational_post_data {L : Type*} [Field L] [CharZero L] (j : Fin 7) :
     · rw [eval_rational]
       exact (critical_values_mem j).2
 
-theorem quadratic5_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] :
+noncomputable def quadratic5_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] :
     ∃ S : Finset L,
       (∀ x ∈ S, (modelCubic (K := L) 5).toPoly.eval x ∈ S) ∧
       (∀ x : L, (modelCubic (K := L) 5).toPoly.derivative.eval x = 0 →
@@ -9401,7 +8722,7 @@ theorem quadratic5_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] 
   · intro x hx
     exact critical_value_post5 u _ hu ⟨x, hx, rfl⟩
 
-theorem quadratic7_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] :
+noncomputable def quadratic7_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] :
     ∃ S : Finset L,
       (∀ x ∈ S, (modelCubic (K := L) 7).toPoly.eval x ∈ S) ∧
       (∀ x : L, (modelCubic (K := L) 7).toPoly.derivative.eval x = 0 →
@@ -9414,7 +8735,7 @@ theorem quadratic7_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] 
   · intro x hx
     exact critical_value_post7 u _ hu ⟨x, hx, rfl⟩
 
-theorem model_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] (i : Fin 9) :
+noncomputable def model_post_data {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] (i : Fin 9) :
     ∃ S : Finset L,
       (∀ x ∈ S, (modelCubic (K := L) i).toPoly.eval x ∈ S) ∧
       (∀ x : L, (modelCubic (K := L) i).toPoly.derivative.eval x = 0 →
@@ -9436,7 +8757,7 @@ namespace PCFModelPostData
 open Polynomial PCFCubicAlgebra PCFCubicChart
 open scoped Classical
 
-theorem exists_model_charts {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
+noncomputable def exists_model_charts {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
     [Algebra K L] [IsAlgClosed L] (i : Fin 9) :
     ∃ B : Finset K, ∀ t : K, t ∉ B → Nonempty (Data (L := L) (modelCubic (K := K) i) t) := by
   obtain ⟨S, hS, hcrit⟩ := model_post_data (L := L) i
@@ -9464,7 +8785,7 @@ open scoped Classical BigOperators
 section
 variable {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L] [Algebra K L]
 
-theorem data_corrected (i : Fin 9) (t z : K) (hz : z ^ 2 = (-3 : K))
+noncomputable def data_corrected (i : Fin 9) (t z : K) (hz : z ^ 2 = (-3 : K))
     (D : Data (L := L) (modelCubic (K := K) i) t) :
     ∃ ε : Family (ZMod 2), Covariants (classOf i)
       (corrected (delta (modelCubic (K := K) i).toPoly t (modelCubic (K := K) i).a z D.orders) ε)
@@ -9511,7 +8832,7 @@ theorem data_corrected (i : Fin 9) (t z : K) (hz : z ^ 2 = (-3 : K))
     exact (heval _).symm.trans (valueAt_parent_eval f p D.orders d v j)
   exact exists_corrected_covariants i Δ X hsq hnz h₀₁ h₁₂ hparent
 
-theorem data_upper_orders (i : Fin 9) (t z : K) (hz : z ^ 2 = (-3 : K))
+noncomputable def data_upper_orders (i : Fin 9) (t z : K) (hz : z ^ 2 = (-3 : K))
     (D : Data (L := L) (modelCubic (K := K) i) t) :
     ∃ F : Orders (L := L) (modelCubic (K := K) i).toPoly t,
       ∀ n : ℕ, ∀ σ : L ≃ₐ[K] L,
@@ -9543,7 +8864,7 @@ theorem data_upper_orders (i : Fin 9) (t z : K) (hz : z ^ 2 = (-3 : K))
   exact (valueAt_actionHom (P.toPoly.map (algebraMap K L)).eval (algebraMap K L t)
     scalarAction (eval_commutes P.toPoly) (fixed_parameter t) F n σ d hd v).symm
 
-theorem model_upper_orders [IsAlgClosed L] (i : Fin 9) (z : K) (hz : z ^ 2 = (-3 : K)) :
+noncomputable def model_upper_orders [IsAlgClosed L] (i : Fin 9) (z : K) (hz : z ^ 2 = (-3 : K)) :
     ∃ B : Finset K, ∀ t : K, t ∉ B →
       ∃ F : Orders (L := L) (modelCubic (K := K) i).toPoly t,
         ∀ n : ℕ, ∀ σ : L ≃ₐ[K] L,
@@ -9565,7 +8886,7 @@ open scoped Classical BigOperators
 noncomputable def allowedCard (c : ModelClass) (n : ℕ) : ℕ :=
   Nat.card {g : Aut n // NormalizedSigns c (readPortrait g)}
 
-lemma depthSign_parent {n d : ℕ} (g : Aut (n + 1)) (v : Word d)
+noncomputable def depthSign_parent {n d : ℕ} (g : Aut (n + 1)) (v : Word d)
     (j : ℕ) (h : d + j < n) :
     depthSign (readPortrait (parent n g)) v j h =
       depthSign (readPortrait g) v j (by omega) := by
@@ -9573,7 +8894,7 @@ lemma depthSign_parent {n d : ℕ} (g : Aut (n + 1)) (v : Word d)
   intro w _
   exact congrArg Equiv.Perm.sign (parent_localPerm g (by omega) (Fin.append v w))
 
-lemma normalizedSigns_parent {n : ℕ} (c : ModelClass) (g : Aut (n + 1))
+noncomputable def normalizedSigns_parent {n : ℕ} (c : ModelClass) (g : Aut (n + 1))
     (hg : NormalizedSigns c (readPortrait g)) :
     NormalizedSigns c (readPortrait (parent n g)) := by
   cases c
@@ -9586,7 +8907,7 @@ lemma normalizedSigns_parent {n : ℕ} (c : ModelClass) (g : Aut (n + 1))
   · intro d hd v
     simpa only [depthSign_parent] using hg d (by omega) v
 
-lemma inverse_of_mul_eq_one (b x : ℤˣ) (h : b * x = 1) : x = b⁻¹ := by
+noncomputable def inverse_of_mul_eq_one (b x : ℤˣ) (h : b * x = 1) : x = b⁻¹ := by
   calc
     x = b⁻¹ * (b * x) := by rw [← mul_assoc, inv_mul_cancel, one_mul]
     _ = b⁻¹ := by rw [h, mul_one]
@@ -9598,25 +8919,25 @@ def nestedAppendCoordinates (n : ℕ) : Word (n + 2) ≃ (Word n × Word 1) × W
   (appendCoordinates (n + 1) 1).trans
     ((appendCoordinates n 1).prodCongr (Equiv.refl (Word 1)))
 
-lemma card_word_one_equiv : Nonempty (Word 1 ≃ Fin 3) :=
+noncomputable def card_word_one_equiv : Nonempty (Word 1 ≃ Fin 3) :=
   ⟨Fintype.equivFinOfCardEq (by norm_num [Word, Fintype.card_fun])⟩
 
-lemma card_word_two_equiv : Nonempty (Word 2 ≃ Fin 9) :=
+noncomputable def card_word_two_equiv : Nonempty (Word 2 ≃ Fin 9) :=
   ⟨Fintype.equivFinOfCardEq (by norm_num [Word, Fintype.card_fun])⟩
 
-lemma triple_word_kernel_card (B : Type*) [Fintype B] :
+noncomputable def triple_word_kernel_card (B : Type*) [Fintype B] :
     Nat.card (PCFBlockCard.blockKernel B (Word 1)) = 108 ^ Nat.card B := by
   obtain ⟨E⟩ := card_word_one_equiv
   simpa only [show (3 * 6 ^ 2 : ℕ) = 108 by decide] using
     PCFBlockCard.card_blockKernel (B := B) 2 E
 
-lemma nine_word_kernel_card (B : Type*) [Fintype B] :
+noncomputable def nine_word_kernel_card (B : Type*) [Fintype B] :
     Nat.card (PCFBlockCard.blockKernel B (Word 2)) = 5038848 ^ Nat.card B := by
   obtain ⟨E⟩ := card_word_two_equiv
   simpa only [show (3 * 6 ^ 8 : ℕ) = 5038848 by decide] using
     PCFBlockCard.card_blockKernel (B := B) 8 E
 
-theorem allowed_lengthOne_step (n : ℕ) :
+noncomputable def allowed_lengthOne_step (n : ℕ) :
     allowedCard .lengthOne (n + 2) ≤
       allowedCard .lengthOne (n + 1) * 108 ^ (3 ^ n) := by
   let syndrome : Aut (n + 1) → Word n → ℤˣ :=
@@ -9633,7 +8954,7 @@ theorem allowed_lengthOne_step (n : ℕ) :
       exact inverse_of_mul_eq_one _ _ (hg n le_rfl v))
   simpa only [allowedCard, triple_word_kernel_card, card_word] using h
 
-theorem allowed_lengthTwo_step (n : ℕ) :
+noncomputable def allowed_lengthTwo_step (n : ℕ) :
     allowedCard .lengthTwo (n + 3) ≤
       allowedCard .lengthTwo (n + 2) * 5038848 ^ (3 ^ n) := by
   let syndrome : Aut (n + 2) → Word n → ℤˣ :=
@@ -9650,7 +8971,7 @@ theorem allowed_lengthTwo_step (n : ℕ) :
       exact inverse_of_mul_eq_one _ _ (hg n le_rfl v))
   simpa only [allowedCard, nine_word_kernel_card, card_word] using h
 
-theorem allowed_lengthThree_step (n : ℕ) :
+noncomputable def allowed_lengthThree_step (n : ℕ) :
     allowedCard .lengthThree (n + 3) ≤
       allowedCard .lengthThree (n + 2) * 5038848 ^ (3 ^ n) := by
   let syndrome : Aut (n + 2) → Word n → ℤˣ := fun g v =>
@@ -9668,7 +8989,7 @@ theorem allowed_lengthThree_step (n : ℕ) :
       exact inverse_of_mul_eq_one _ _ (hg n le_rfl v))
   simpa only [allowedCard, nine_word_kernel_card, card_word] using h
 
-theorem allowed_coCritical_step (n : ℕ) :
+noncomputable def allowed_coCritical_step (n : ℕ) :
     allowedCard .coCritical (n + 3) ≤
       allowedCard .coCritical (n + 2) * 108 ^ (3 ^ (n + 1)) := by
   let syndrome : Aut (n + 2) → (Word n × Word 1) → ℤˣ :=
@@ -9718,30 +9039,30 @@ def modelOrder : ModelClass → ℕ → ℕ
   | .lengthThree, 2 => 6 ^ 4
   | .lengthThree, n + 3 => modelOrder .lengthThree (n + 2) * 5038848 ^ (3 ^ n)
 
-lemma card_vertices_zero : Nat.card (Vertices 0) = 0 := by
+noncomputable def card_vertices_zero : Nat.card (Vertices 0) = 0 := by
   simp only [Nat.card_eq_fintype_card, Fintype.card_sigma, Fin.sum_univ_zero]
 
-lemma card_vertices_one : Nat.card (Vertices 1) = 1 := by
+noncomputable def card_vertices_one : Nat.card (Vertices 1) = 1 := by
   norm_num [card_vertices_succ, card_vertices_zero]
 
-lemma card_vertices_two : Nat.card (Vertices 2) = 4 := by
+noncomputable def card_vertices_two : Nat.card (Vertices 2) = 4 := by
   norm_num [card_vertices_succ, card_vertices_zero]
 
-lemma allowed_le_total (c : ModelClass) (n : ℕ) :
+noncomputable def allowed_le_total (c : ModelClass) (n : ℕ) :
     allowedCard c n ≤ 6 ^ Nat.card (Vertices n) := by
   rw [← card_treeAut]
   exact Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
 
-lemma allowed_zero (c : ModelClass) : allowedCard c 0 ≤ 1 := by
+noncomputable def allowed_zero (c : ModelClass) : allowedCard c 0 ≤ 1 := by
   simpa only [card_vertices_zero, pow_zero] using allowed_le_total c 0
 
-lemma allowed_one (c : ModelClass) : allowedCard c 1 ≤ 6 := by
+noncomputable def allowed_one (c : ModelClass) : allowedCard c 1 ≤ 6 := by
   simpa only [card_vertices_one, pow_one] using allowed_le_total c 1
 
-lemma allowed_two (c : ModelClass) : allowedCard c 2 ≤ 6 ^ 4 := by
+noncomputable def allowed_two (c : ModelClass) : allowedCard c 2 ≤ 6 ^ 4 := by
   simpa only [card_vertices_two] using allowed_le_total c 2
 
-theorem allowedCard_le_modelOrder (c : ModelClass) (n : ℕ) :
+noncomputable def allowedCard_le_modelOrder (c : ModelClass) (n : ℕ) :
     allowedCard c n ≤ modelOrder c n := by
   cases c
   · induction n with
@@ -9826,7 +9147,7 @@ def Witnesses {K : Type*} [Field K] (c : ModelClass) (f : K[X]) : Prop :=
 def LocalData {K : Type*} [Field K] (c : ModelClass) (f : K[X]) : Prop :=
   SimpleCritical f ∧ Witnesses c f
 
-lemma middle_witness_of {K : Type*} [Field K] (f : K[X]) (b a r : K)
+noncomputable def middle_witness_of {K : Type*} [Field K] (f : K[X]) (b a r : K)
     (ho : ¬ PCFConfig.CriticalValue f b ∧ f.eval a = b ∧
       ∀ q, f.eval q = b → (PCFConfig.CriticalValue f q ↔ q = a))
     (hm : f.derivative.eval b = 0 ∧ f.eval r = f.eval b ∧
@@ -9836,7 +9157,7 @@ lemma middle_witness_of {K : Type*} [Field K] (f : K[X]) (b a r : K)
   rcases hm with ⟨hcrit, hr, hreg, hrncv, hcover⟩
   exact ⟨f.eval b, b, r, a, rfl, hcrit, hncv, hr, hreg, hrncv, hcover, ha, huni⟩
 
-lemma rational_first_witness {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
+noncomputable def rational_first_witness {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
     FirstWitness (rationalCubic (K := K) (Fin.castAdd 3 i)).toPoly := by
   let f := (rationalCubic (K := K) (Fin.castAdd 3 i)).toPoly
   let q := firstPoint (K := K) i
@@ -9844,21 +9165,21 @@ lemma rational_first_witness {K : Type*} [Field K] [CharZero K] (i : Fin 4) :
   obtain ⟨hq, hcv, hr, hreg⟩ := PCFConfig.rational_first_data (K := K) i
   exact ⟨f.eval q, q, r, rfl, hq, hcv, hr, hreg⟩
 
-lemma rational_other_witness {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
+noncomputable def rational_other_witness {K : Type*} [Field K] [CharZero K] (i : Fin 3) :
     OtherWitness (rationalCubic (K := K) (otherIndex i)).toPoly :=
   ⟨otherPoint i, otherPreimage i, PCFConfig.rational_other_data i⟩
 
-lemma rational_middle_witness {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
+noncomputable def rational_middle_witness {K : Type*} [Field K] [CharZero K] (i : Fin 2) :
     MiddleWitness (rationalCubic (K := K) (otherIndex (middleIndex i))).toPoly :=
   middle_witness_of _ (otherPoint (middleIndex i)) (otherPreimage (middleIndex i))
     (middleThird i) (PCFConfig.rational_other_data (middleIndex i))
     (PCFConfig.rational_middle_data i)
 
-lemma model_natDegree {K : Type*} [Field K] [CharZero K] (i : Fin 9) :
+noncomputable def model_natDegree {K : Type*} [Field K] [CharZero K] (i : Fin 9) :
     (modelCubic (K := K) i).toPoly.natDegree = 3 :=
   Cubic.natDegree_of_a_ne_zero (model_leading_nonzero i)
 
-theorem all_model_data {K : Type*} [Field K] [CharZero K] [IsAlgClosed K] (i : Fin 9) :
+noncomputable def all_model_data {K : Type*} [Field K] [CharZero K] [IsAlgClosed K] (i : Fin 9) :
     LocalData (classOf i) (modelCubic (K := K) i).toPoly := by
   fin_cases i
   · change SimpleCritical (rationalCubic (K := K) 0).toPoly ∧
@@ -9894,7 +9215,7 @@ theorem all_model_data {K : Type*} [Field K] [CharZero K] [IsAlgClosed K] (i : F
       MiddleWitness (rationalCubic (K := K) 6).toPoly
     exact ⟨PCFConfig.rational_simple 6, rational_middle_witness 1⟩
 
-theorem representative_index (c : ModelClass) (g : ℚ[X])
+noncomputable def representative_index (c : ModelClass) (g : ℚ[X])
     (hg : g ∈ OMA.S_arxiv_2502_16202.representatives c) :
     ∃ i : Fin 9, classOf i = c ∧ g = (modelCubic (K := ℚ) i).toPoly := by
   cases c
@@ -9930,7 +9251,7 @@ variable [Field L] [Algebra R K] [Algebra R L] [Algebra (RatFunc R) L]
 variable [IsScalarTower R (RatFunc R) L] [IsAlgClosed K] [IsAlgClosed L]
 variable [Normal (RatFunc R) L]
 
-theorem generic_lower_of_data (P : R[X]) (hP : P.natDegree = 3) (c : ModelClass)
+noncomputable def generic_lower_of_data (P : R[X]) (hP : P.natDegree = 3) (c : ModelClass)
     (hd : LocalData c (P.map (algebraMap R K)))
     (hcycle : ∀ n, ∃ g ∈ PCFGenericTree.Gamma (L := L) P hP n,
       (atLevel g n le_rfl).IsCycleOn Set.univ) :
@@ -9955,7 +9276,7 @@ theorem generic_lower_of_data (P : R[X]) (hP : P.natDegree = 3) (c : ModelClass)
       (modelOrder .lengthThree) rfl rfl (by norm_num [modelOrder]) (fun _ => rfl)
 
 include K in
-theorem all_models_generic_lower (i : Fin 9) :
+noncomputable def all_models_generic_lower (i : Fin 9) :
     ∀ n, modelOrder (classOf i) n ≤
         Nat.card (PCFGenericTree.Gamma (L := L) (modelCubic (K := R) i).toPoly
           (model_natDegree i) n) ∧
@@ -9989,16 +9310,16 @@ def RootParameters {K : Type*} [Field K] (Q : (K[X])[X]) : Set K :=
 def NoGenericRoot {K : Type*} [Field K] (Q : (K[X])[X]) : Prop :=
   ∀ x : RatFunc K, (Q.map (algebraMap K[X] (RatFunc K))).eval x ≠ 0
 
-theorem Thin.mono {K : Type*} [Field K] {S T : Set K} (hT : Thin T) (hST : S ⊆ T) : Thin S := by
+noncomputable def Thin.mono {K : Type*} [Field K] {S T : Set K} (hT : Thin T) (hST : S ⊆ T) : Thin S := by
   obtain ⟨B, m, P, hP, hcover⟩ := hT
   exact ⟨B, m, P, hP, fun t ht => hcover t (hST ht)⟩
 
-theorem Thin.finite {K : Type*} [Field K] {S : Set K} (hS : S.Finite) : Thin S := by
+noncomputable def Thin.finite {K : Type*} [Field K] {S : Set K} (hS : S.Finite) : Thin S := by
   classical
   exact ⟨hS.toFinset, 0, (fun i => Fin.elim0 i), (fun i => Fin.elim0 i),
     fun t ht => Or.inl (hS.mem_toFinset.mpr ht)⟩
 
-theorem Thin.union {K : Type*} [Field K] {S T : Set K} (hS : Thin S) (hT : Thin T) : Thin (S ∪ T) := by
+noncomputable def Thin.union {K : Type*} [Field K] {S T : Set K} (hS : Thin S) (hT : Thin T) : Thin (S ∪ T) := by
   classical
   obtain ⟨B, m, P, hP, hcoverP⟩ := hS
   obtain ⟨C, n, Q, hQ, hcoverQ⟩ := hT
@@ -10016,7 +9337,7 @@ theorem Thin.union {K : Type*} [Field K] {S T : Set K} (hS : Thin S) (hT : Thin 
       · exact Or.inl (Finset.mem_union_right _ hC)
       · exact Or.inr ⟨Fin.natAdd m i, x, by simpa using hx⟩
 
-theorem rootParameters_mul_subset {K : Type*} [Field K] (P Q : (K[X])[X]) :
+noncomputable def rootParameters_mul_subset {K : Type*} [Field K] (P Q : (K[X])[X]) :
     RootParameters (P * Q) ⊆ RootParameters P ∪ RootParameters Q := by
   rintro t ⟨x, hx⟩
   have h : P.eval₂ (Polynomial.evalRingHom t) x * Q.eval₂ (Polynomial.evalRingHom t) x = 0 :=
@@ -10025,7 +9346,7 @@ theorem rootParameters_mul_subset {K : Type*} [Field K] (P Q : (K[X])[X]) :
   · exact Or.inl ⟨x, hP⟩
   · exact Or.inr ⟨x, hQ⟩
 
-theorem Thin.finite_exists {K I : Type*} [Field K] [Fintype I]
+noncomputable def Thin.finite_exists {K I : Type*} [Field K] [Fintype I]
     (T : I → Set K) (hT : ∀ i, Thin (T i)) : Thin {t | ∃ i, t ∈ T i} := by
   classical
   have h : ∀ s : Finset I, Thin {t | ∃ i ∈ s, t ∈ T i} := by
@@ -10050,7 +9371,7 @@ theorem Thin.finite_exists {K I : Type*} [Field K] [Fintype I]
       exact (hT i).union ih
   simpa only [Finset.mem_univ, exists_prop, true_and] using h Finset.univ
 
-theorem thin_of_irreducible {K : Type*} [Field K] (Q : (K[X])[X])
+noncomputable def thin_of_irreducible {K : Type*} [Field K] (Q : (K[X])[X])
     (hQ : Irreducible Q) (hnoroot : NoGenericRoot Q) : Thin (RootParameters Q) := by
   classical
   by_cases hdeg : Q.natDegree = 0
@@ -10077,7 +9398,7 @@ theorem thin_of_irreducible {K : Type*} [Field K] (Q : (K[X])[X])
     rintro t ⟨x, hx⟩
     exact Or.inr ⟨0, x, hx⟩
 
-theorem thin_rootParameters_of_noGenericRoot {K : Type*} [Field K] (Q : (K[X])[X]) :
+noncomputable def thin_rootParameters_of_noGenericRoot {K : Type*} [Field K] (Q : (K[X])[X]) :
     NoGenericRoot Q → Thin (RootParameters Q) := by
   classical
   induction Q using WfDvdMonoid.induction_on_irreducible with
@@ -10109,7 +9430,7 @@ open Polynomial
 open scoped BigOperators
 open scoped Classical
 
-theorem exists_scalar_avoiding {K L I : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def exists_scalar_avoiding {K L I : Type*} [Field K] [Field L] [Algebra K L]
     [Infinite K] [Fintype I] (P : I → L[X]) (hP : ∀ i, P i ≠ 0) :
     ∃ c : K, ∀ i, (P i).eval (algebraMap K L c) ≠ 0 := by
   classical
@@ -10123,7 +9444,7 @@ theorem exists_scalar_avoiding {K L I : Type*} [Field K] [Field L] [Algebra K L]
   refine ⟨i, Finset.mem_univ _, Multiset.mem_toFinset.mpr ?_⟩
   exact ((P i).mem_roots (hP i)).mpr hi
 
-theorem exists_scalar_reflecting_equality {K L I : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def exists_scalar_reflecting_equality {K L I : Type*} [Field K] [Field L] [Algebra K L]
     [Infinite K] [Fintype I] (P : I → L[X]) :
     ∃ c : K, ∀ i j, (P i).eval (algebraMap K L c) = (P j).eval (algebraMap K L c) ↔
       P i = P j := by
@@ -10137,14 +9458,14 @@ theorem exists_scalar_reflecting_equality {K L I : Type*} [Field K] [Field L] [A
   by_contra hne
   exact hc ⟨(i, j), hne⟩ (by simpa only [Polynomial.eval_sub, h, sub_self])
 
-theorem exists_scalar_separating_polynomials {K L I : Type*}
+noncomputable def exists_scalar_separating_polynomials {K L I : Type*}
     [Field K] [Field L] [Algebra K L] [Infinite K] [Fintype I]
     (P : I → L[X]) (hinj : Function.Injective P) :
     ∃ c : K, Function.Injective (fun i => (P i).eval (algebraMap K L c)) := by
   obtain ⟨c, hc⟩ := exists_scalar_reflecting_equality (K := K) P
   exact ⟨c, fun i j h => hinj ((hc i j).mp h)⟩
 
-theorem exists_scalar_separating_tuples {K L I : Type*}
+noncomputable def exists_scalar_separating_tuples {K L I : Type*}
     [Field K] [Field L] [Algebra K L] [Infinite K] [Fintype I]
     (d : ℕ) (a : I → Fin d → L) (hinj : Function.Injective a) :
     ∃ c : K, Function.Injective (fun i => (Polynomial.ofFn d (a i)).eval (algebraMap K L c)) :=
@@ -10157,14 +9478,14 @@ variable {G L : Type*} [Group G] [Fintype G] [Field L]
 noncomputable def orbitPolynomial (H : Subgroup G) (v : G → L) (σ : G) : L[X] :=
   ∏ h : H, (X - C (v (σ * h.val)))
 
-lemma orbitPolynomial_right (H : Subgroup G) (v : G → L) (σ : G) (k : H) :
+noncomputable def orbitPolynomial_right (H : Subgroup G) (v : G → L) (σ : G) (k : H) :
     orbitPolynomial H v (σ * k.val) = orbitPolynomial H v σ := by
   classical
   apply Fintype.prod_equiv (Equiv.mulLeft k)
   intro h
   simp only [Equiv.coe_mulLeft, Subgroup.coe_mul, mul_assoc]
 
-theorem orbitPolynomial_eq_iff (H : Subgroup G) (v : G → L) (hinj : Function.Injective v)
+noncomputable def orbitPolynomial_eq_iff (H : Subgroup G) (v : G → L) (hinj : Function.Injective v)
     (σ τ : G) : orbitPolynomial H v σ = orbitPolynomial H v τ ↔ σ⁻¹ * τ ∈ H := by
   classical
   constructor
@@ -10192,7 +9513,7 @@ noncomputable def linearForm {K : Type*} [Field K] (d : ℕ) (c : K) :
     MvPolynomial (Fin d) K :=
   ∑ j : Fin d, MvPolynomial.C (c ^ j.val) * MvPolynomial.X j
 
-theorem aeval_linearForm {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def aeval_linearForm {K L : Type*} [Field K] [Field L] [Algebra K L]
     (d : ℕ) (c : K) (a : Fin d → L) :
     MvPolynomial.aeval a (linearForm d c) = (Polynomial.ofFn d a).eval (algebraMap K L c) := by
   classical
@@ -10207,7 +9528,7 @@ noncomputable def invariantPolynomial {K : Type*} [Field K] (d : ℕ)
     (H : Subgroup (Equiv.Perm (Fin d))) (c b : K) : MvPolynomial (Fin d) K :=
   ∏ h : H, (MvPolynomial.C b - MvPolynomial.rename h.val (linearForm d c))
 
-lemma invariantPolynomial_fixed {K : Type*} [Field K] (d : ℕ)
+noncomputable def invariantPolynomial_fixed {K : Type*} [Field K] (d : ℕ)
     (H : Subgroup (Equiv.Perm (Fin d))) (c b : K) (k : H) :
     MvPolynomial.rename k.val (invariantPolynomial d H c b) = invariantPolynomial d H c b := by
   classical
@@ -10217,7 +9538,7 @@ lemma invariantPolynomial_fixed {K : Type*} [Field K] (d : ℕ)
   intro h
   rfl
 
-theorem aeval_renamed_invariant {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def aeval_renamed_invariant {K L : Type*} [Field K] [Field L] [Algebra K L]
     (d : ℕ) (H : Subgroup (Equiv.Perm (Fin d))) (c b : K) (a : Fin d → L)
     (σ : Equiv.Perm (Fin d)) :
     MvPolynomial.aeval a (MvPolynomial.rename σ (invariantPolynomial d H c b)) =
@@ -10230,7 +9551,7 @@ theorem aeval_renamed_invariant {K L : Type*} [Field K] [Field L] [Algebra K L]
     Polynomial.eval_X, Polynomial.eval_C]
   rfl
 
-theorem exists_invariant_separating_cosets {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def exists_invariant_separating_cosets {K L : Type*} [Field K] [Field L] [Algebra K L]
     [Infinite K] (d : ℕ) (a : Fin d → L) (ha : Function.Injective a)
     (H : Subgroup (Equiv.Perm (Fin d))) :
     ∃ c b : K, ∀ σ τ : Equiv.Perm (Fin d),
@@ -10256,7 +9577,7 @@ noncomputable def fullResolvent {K : Type*} [Field K] {d : ℕ}
     (θ : MvPolynomial (Fin d) K) : (MvPolynomial (Fin d) K)[X] :=
   ∏ σ : Equiv.Perm (Fin d), (X - C (MvPolynomial.rename σ θ))
 
-lemma fullResolvent_rename {K : Type*} [Field K] {d : ℕ}
+noncomputable def fullResolvent_rename {K : Type*} [Field K] {d : ℕ}
     (θ : MvPolynomial (Fin d) K) (τ : Equiv.Perm (Fin d)) :
     (fullResolvent θ).map (MvPolynomial.rename τ).toRingHom = fullResolvent θ := by
   simp only [fullResolvent, Polynomial.map_prod, Polynomial.map_sub, Polynomial.map_X,
@@ -10266,14 +9587,14 @@ lemma fullResolvent_rename {K : Type*} [Field K] {d : ℕ}
   intro σ
   rfl
 
-theorem fullResolvent_coeff_symmetric {K : Type*} [Field K] {d : ℕ}
+noncomputable def fullResolvent_coeff_symmetric {K : Type*} [Field K] {d : ℕ}
     (θ : MvPolynomial (Fin d) K) (j : ℕ) :
     ((fullResolvent θ).coeff j).IsSymmetric := by
   intro τ
   simpa only [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
     congrArg (fun Q : (MvPolynomial (Fin d) K)[X] => Q.coeff j) (fullResolvent_rename θ τ)
 
-lemma automorphism_aeval {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def automorphism_aeval {K L : Type*} [Field K] [Field L] [Algebra K L]
     {d : ℕ} (α : Fin d → L) (σ : L ≃ₐ[K] L) (P : MvPolynomial (Fin d) K) :
     σ (MvPolynomial.aeval α P) = MvPolynomial.aeval (fun i => σ (α i)) P := by
   have h : σ.toAlgHom.comp (MvPolynomial.aeval α) =
@@ -10282,7 +9603,7 @@ lemma automorphism_aeval {K L : Type*} [Field K] [Field L] [Algebra K L]
     simp
   exact congrArg (fun f : MvPolynomial (Fin d) K →ₐ[K] L => f P) h
 
-theorem card_le_of_fixed_invariant {K L G : Type*}
+noncomputable def card_le_of_fixed_invariant {K L G : Type*}
     [Field K] [Field L] [Algebra K L] [Group G] [Fintype G]
     (d : ℕ) (α : Fin d → L) (H : Subgroup (Equiv.Perm (Fin d)))
     (θ : MvPolynomial (Fin d) K)
@@ -10311,7 +9632,7 @@ theorem card_le_of_fixed_invariant {K L G : Type*}
   have hv := congrArg (fun k : H => k.val) heq
   exact mul_right_cancel (mul_left_cancel hv)
 
-theorem fullResolvent_no_fixed_root {K L G : Type*}
+noncomputable def fullResolvent_no_fixed_root {K L G : Type*}
     [Field K] [Field L] [Algebra K L] [Group G] [Fintype G]
     (d : ℕ) (α : Fin d → L) (H : Subgroup (Equiv.Perm (Fin d)))
     (θ : MvPolynomial (Fin d) K)
@@ -10339,7 +9660,7 @@ noncomputable def symmetricEvaluation {K A : Type*} [Field K] [CommRing A] [Alge
   (MvPolynomial.aeval s).comp
     (MvPolynomial.esymmAlgEquiv (Fin d) K (Fintype.card_fin d)).symm.toAlgHom
 
-theorem symmetricEvaluation_commutes {K A L : Type*} [Field K] [CommRing A] [CommRing L]
+noncomputable def symmetricEvaluation_commutes {K A L : Type*} [Field K] [CommRing A] [CommRing L]
     [Algebra K A] [Algebra K L] (d : ℕ) (s : Fin d → A) (α : Fin d → L)
     (φ : A →ₐ[K] L)
     (hs : ∀ j : Fin d, φ (s j) =
@@ -10365,7 +9686,7 @@ noncomputable def liftedResolvent {K : Type*} [Field K] {d : ℕ}
   Polynomial.ofFn ((fullResolvent θ).natDegree + 1)
     (fun j => ⟨(fullResolvent θ).coeff j.val, fullResolvent_coeff_symmetric θ j.val⟩)
 
-lemma liftedResolvent_coeff {K : Type*} [Field K] {d : ℕ}
+noncomputable def liftedResolvent_coeff {K : Type*} [Field K] {d : ℕ}
     (θ : MvPolynomial (Fin d) K) (j : ℕ) :
     ((liftedResolvent θ).coeff j).val = (fullResolvent θ).coeff j := by
   by_cases hj : j < (fullResolvent θ).natDegree + 1
@@ -10379,7 +9700,7 @@ noncomputable def descendedResolvent {K A : Type*} [Field K] [CommRing A] [Algeb
     {d : ℕ} (s : Fin d → A) (θ : MvPolynomial (Fin d) K) : A[X] :=
   (liftedResolvent θ).map (symmetricEvaluation d s).toRingHom
 
-theorem descendedResolvent_specializes {K A L : Type*} [Field K] [CommRing A] [CommRing L]
+noncomputable def descendedResolvent_specializes {K A L : Type*} [Field K] [CommRing A] [CommRing L]
     [Algebra K A] [Algebra K L] {d : ℕ} (s : Fin d → A)
     (θ : MvPolynomial (Fin d) K) (α : Fin d → L) (φ : A →ₐ[K] L)
     (hs : ∀ j : Fin d, φ (s j) =
@@ -10394,7 +9715,7 @@ theorem descendedResolvent_specializes {K A L : Type*} [Field K] [CommRing A] [C
 noncomputable def elementaryImages {A : Type*} [CommRing A] (d : ℕ) (F : A[X]) : Fin d → A :=
   fun j => (-1) ^ (j.val + 1) * F.coeff (d - (j.val + 1))
 
-theorem elementaryImages_eval_of_factorization {K A L : Type*}
+noncomputable def elementaryImages_eval_of_factorization {K A L : Type*}
     [Field K] [CommRing A] [Field L] [Algebra K A] [Algebra K L]
     (d : ℕ) (F : A[X]) (φ : A →ₐ[K] L) (α : Fin d → L)
     (hfactor : F.map φ.toRingHom = ∏ i : Fin d, (X - C (α i))) (j : Fin d) :
@@ -10418,7 +9739,7 @@ theorem elementaryImages_eval_of_factorization {K A L : Type*}
   rw [map_mul, map_pow, map_neg, map_one, hcoeff, ← mul_assoc, ← mul_pow]
   simp only [neg_mul_neg, one_mul, one_pow]
 
-theorem coefficientResolvent_specializes {K A L : Type*}
+noncomputable def coefficientResolvent_specializes {K A L : Type*}
     [Field K] [CommRing A] [Field L] [Algebra K A] [Algebra K L]
     (d : ℕ) (F : A[X]) (θ : MvPolynomial (Fin d) K)
     (φ : A →ₐ[K] L) (α : Fin d → L)
@@ -10427,7 +9748,7 @@ theorem coefficientResolvent_specializes {K A L : Type*}
       (fullResolvent θ).map (MvPolynomial.aeval α).toRingHom :=
   descendedResolvent_specializes _ θ α φ (elementaryImages_eval_of_factorization d F φ α hfactor)
 
-lemma invariantValue_fixed {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def invariantValue_fixed {K L : Type*} [Field K] [Field L] [Algebra K L]
     (d : ℕ) (H : Subgroup (Equiv.Perm (Fin d))) (c b : K) (α : Fin d → L)
     (g : L ≃ₐ[K] L) (ρ : Equiv.Perm (Fin d)) (hρ : ρ ∈ H)
     (hα : ∀ i, g (α i) = α (ρ i)) :
@@ -10439,7 +9760,7 @@ lemma invariantValue_fixed {K L : Type*} [Field K] [Field L] [Algebra K L]
     exact hα i
   rw [h, ← MvPolynomial.aeval_rename, invariantPolynomial_fixed d H c b ⟨ρ, hρ⟩]
 
-theorem invariantValue_in_base {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def invariantValue_in_base {K L : Type*} [Field K] [Field L] [Algebra K L]
     [FiniteDimensional K L] [IsGalois K L]
     (d : ℕ) (H : Subgroup (Equiv.Perm (Fin d))) (c b : K) (α : Fin d → L)
     (hperm : ∀ g : L ≃ₐ[K] L, ∃ ρ : H, ∀ i, g (α i) = α (ρ.val i)) :
@@ -10459,7 +9780,7 @@ noncomputable def genericCoefficientHom {K L : Type*} [Field K] [Field L] [Algeb
     (ψ : RatFunc K →ₐ[K] L) : K[X] →ₐ[K] L :=
   ψ.comp (IsScalarTower.toAlgHom K K[X] (RatFunc K))
 
-theorem resolvent_no_generic_root {K L G : Type*}
+noncomputable def resolvent_no_generic_root {K L G : Type*}
     [Field K] [Field L] [Algebra K L] [Group G] [Fintype G]
     (d : ℕ) (F : (K[X])[X]) (ψ : RatFunc K →ₐ[K] L) (α : Fin d → L)
     (hfactor : F.map (genericCoefficientHom ψ).toRingHom = ∏ i : Fin d, (X - C (α i)))
@@ -10491,12 +9812,12 @@ noncomputable def specializationHom {K M : Type*} [Field K] [Field M] [Algebra K
     (t : K) : K[X] →ₐ[K] M :=
   (IsScalarTower.toAlgHom K K M).comp (Polynomial.aeval t)
 
-lemma specializationHom_toRingHom {K M : Type*} [Field K] [Field M] [Algebra K M]
+noncomputable def specializationHom_toRingHom {K M : Type*} [Field K] [Field M] [Algebra K M]
     (t : K) : (specializationHom (M := M) t).toRingHom =
       (algebraMap K M).comp (Polynomial.evalRingHom t) := by
   ext c <;> simp [specializationHom, Polynomial.aeval_def]
 
-theorem specialized_resolvent_root {K M : Type*}
+noncomputable def specialized_resolvent_root {K M : Type*}
     [Field K] [Field M] [Algebra K M] [FiniteDimensional K M] [IsGalois K M]
     (d : ℕ) (F : (K[X])[X]) (t : K) (β : Fin d → M)
     (hfactor : F.map (specializationHom t).toRingHom = ∏ i : Fin d, (X - C (β i)))
@@ -10525,7 +9846,7 @@ theorem specialized_resolvent_root {K M : Type*}
   rw [map_zero, ← heval]
   exact hzero
 
-theorem exists_thin_cover_of_smaller_root_groups {K L G : Type*}
+noncomputable def exists_thin_cover_of_smaller_root_groups {K L G : Type*}
     [Field K] [Infinite K] [Field L] [Algebra K L] [Group G] [Fintype G]
     (d : ℕ) (F : (K[X])[X]) (ψ : RatFunc K →ₐ[K] L) (α : Fin d → L)
     (ha : Function.Injective α)
@@ -10562,7 +9883,7 @@ open scoped Classical BigOperators
 noncomputable def family {K : Type*} [Field K] (P : K[X]) : (K[X])[X] :=
   C (C P.leadingCoeff⁻¹) * (P.map C - C X)
 
-lemma family_map {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def family_map {K L : Type*} [Field K] [Field L] [Algebra K L]
     (P : K[X]) (η : K[X] →ₐ[K] L) :
     (family P).map η.toRingHom =
       C (algebraMap K L P.leadingCoeff⁻¹) *
@@ -10576,7 +9897,7 @@ lemma family_map {K L : Type*} [Field K] [Field L] [Algebra K L]
   rw [show η.toRingHom (C P.leadingCoeff⁻¹) = algebraMap K L P.leadingCoeff⁻¹
     from η.commutes _] <;> rfl
 
-lemma normalized_monic {K L : Type*} [Field K] [Field L]
+noncomputable def normalized_monic {K L : Type*} [Field K] [Field L]
     (φ : K →+* L) (P : K[X]) (hP : 0 < P.natDegree) (t : L) :
     (C (φ P.leadingCoeff⁻¹) * (P.map φ - C t)).Monic := by
   have hP0 : P ≠ 0 := by intro h; simp [h] at hP
@@ -10589,7 +9910,7 @@ lemma normalized_monic {K L : Type*} [Field K] [Field L]
   rw [hlc, map_inv₀, inv_mul_cancel₀]
   simpa only [map_zero] using φ.injective.ne (Polynomial.leadingCoeff_ne_zero.mpr hP0)
 
-lemma normalized_degree {K L : Type*} [Field K] [Field L]
+noncomputable def normalized_degree {K L : Type*} [Field K] [Field L]
     (φ : K →+* L) (P : K[X]) (hP : 0 < P.natDegree) (t : L) :
     (C (φ P.leadingCoeff⁻¹) * (P.map φ - C t)).natDegree = P.natDegree := by
   have hP0 : P ≠ 0 := by intro h; simp [h] at hP
@@ -10597,7 +9918,7 @@ lemma normalized_degree {K L : Type*} [Field K] [Field L]
     Polynomial.natDegree_map]
   simpa only [map_zero] using φ.injective.ne (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hP0))
 
-theorem monic_eq_prod_of_roots {L : Type*} [Field L] (Q : L[X]) (d : ℕ)
+noncomputable def monic_eq_prod_of_roots {L : Type*} [Field L] (Q : L[X]) (d : ℕ)
     (hm : Q.Monic) (hd : Q.natDegree = d) (α : Fin d → L)
     (ha : Function.Injective α) (hr : ∀ i, Q.eval (α i) = 0) :
     Q = ∏ i : Fin d, (X - C (α i)) := by
@@ -10622,7 +9943,7 @@ theorem monic_eq_prod_of_roots {L : Type*} [Field L] (Q : L[X]) (d : ℕ)
       rw [Finset.prod_image]
       exact ha.injOn
 
-theorem family_factor {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def family_factor {K L : Type*} [Field K] [Field L] [Algebra K L]
     (P : K[X]) (hP : 0 < P.natDegree) (η : K[X] →ₐ[K] L)
     (d : ℕ) (hd : P.natDegree = d) (α : Fin d → L)
     (ha : Function.Injective α)
@@ -10641,7 +9962,7 @@ namespace PCFActionCardinality
 open Polynomial
 open scoped Classical
 
-lemma card_range_conjugate {G X Y : Type*} [Group G]
+noncomputable def card_range_conjugate {G X Y : Type*} [Group G]
     (a : G →* Equiv.Perm X) (b : G →* Equiv.Perm Y) (E : X ≃ Y)
     (hc : ∀ g x, E (a g x) = b g (E x)) :
     Nat.card a.range = Nat.card b.range := by
@@ -10656,7 +9977,7 @@ lemma card_range_conjugate {G X Y : Type*} [Group G]
   exact Nat.card_congr (a.range.equivMapOfInjective
     E.permCongrHom.toMonoidHom E.permCongrHom.injective).toEquiv
 
-lemma card_range_top {G : Type*} [Group G] {n : ℕ} (a : G →* PCFTree.Aut n) :
+noncomputable def card_range_top {G : Type*} [Group G] {n : ℕ} (a : G →* PCFTree.Aut n) :
     Nat.card a.range = Nat.card ((PCFTree.levelHom n n le_rfl).comp a).range := by
   rw [MonoidHom.range_comp]
   exact Nat.card_congr (a.range.equivMapOfInjective (PCFTree.levelHom n n le_rfl)
@@ -10677,7 +9998,7 @@ variable {K L : Type*} [Field K] [CharZero K] [Field L]
 variable [Algebra K L] [Algebra (RatFunc K) L] [IsScalarTower K (RatFunc K) L]
 variable [IsAlgClosed L]
 
-theorem exists_thin_generic_tree_order (P : K[X]) (hP : P.natDegree = 3) (n : ℕ) :
+noncomputable def exists_thin_generic_tree_order (P : K[X]) (hP : P.natDegree = 3) (n : ℕ) :
     ∃ T : Set K, Thin T ∧
       ∀ (t : K), t ∉ T → ∀ (M : Type*) [Field M] [Algebra K M]
         [FiniteDimensional K M] [IsGalois K M] (β : Fin (3 ^ n) → M),
@@ -10767,7 +10088,7 @@ noncomputable def rootSetLevel {K L : Type*} [Field K] [Field L] [Algebra K L]
       left_inv := fun _ => Subtype.ext rfl
       right_inv := fun _ => Subtype.ext rfl }
 
-theorem card_tree_image {K L : Type*} [Field K] [Field L] [Algebra K L]
+noncomputable def card_tree_image {K L : Type*} [Field K] [Field L] [Algebra K L]
     [Normal K L] [IsAlgClosed L] (P : K[X]) (hP : P.natDegree = 3)
     (t : K) (E : Orders (L := L) P t) (n : ℕ) :
     Nat.card (treeAction P t E n).range = Nat.card (iteratePolynomial P n - C t).Gal := by
@@ -10795,7 +10116,7 @@ variable {K L : Type*} [Field K] [CharZero K] [Field L]
 variable [Algebra K L] [Algebra (RatFunc K) L] [IsScalarTower K (RatFunc K) L]
 variable [IsAlgClosed L]
 
-theorem exists_thin_tree_image_lower (P : K[X]) (hP : P.natDegree = 3) (n : ℕ) :
+noncomputable def exists_thin_tree_image_lower (P : K[X]) (hP : P.natDegree = 3) (n : ℕ) :
     ∃ T : Set K, PCFThin.Thin T ∧ ∀ t : K, t ∉ T →
       ∀ E : Orders (L := AlgebraicClosure K) P t,
         Nat.card (PCFGenericTree.Gamma (L := L) P hP n) ≤
@@ -10859,7 +10180,7 @@ open PCFModelSignProducts
 open OMA.S_arxiv_2502_16202 (ModelClass ModelSigns FollowsModel LevelRoots evaluate ChildPermutations)
 open scoped Classical
 
-theorem complete_model_range {n : ℕ} (c : ModelClass) (H : Subgroup (Aut n))
+noncomputable def complete_model_range {n : ℕ} (c : ModelClass) (H : Subgroup (Aut n))
     (hu : ∀ g ∈ H, ModelSigns c (readPortrait g))
     (hc : allowedCard c n ≤ Nat.card H) :
     ∀ g : Aut n, ModelSigns c (readPortrait g) ↔ g ∈ H := by
@@ -10878,7 +10199,7 @@ theorem complete_model_range {n : ℕ} (c : ModelClass) (H : Subgroup (Aut n))
     exact heq ▸ h.property
   · exact hu g
 
-lemma evaluate_eq {K : Type*} [Field K] (P : K[X]) :
+noncomputable def evaluate_eq {K : Type*} [Field K] (P : K[X]) :
     evaluate P = (P.map (algebraMap K (AlgebraicClosure K))).eval := by
   funext x
   simp only [evaluate, Polynomial.eval_map]
@@ -10897,7 +10218,7 @@ noncomputable def registeredLabel {K : Type*} [Field K] (P : K[X]) (t : K)
     (labels (P.map (algebraMap K (AlgebraicClosure K))).eval
       (algebraMap K (AlgebraicClosure K) t) E d)
 
-theorem registered_label_parent {K : Type*} [Field K] (P : K[X]) (t : K)
+noncomputable def registered_label_parent {K : Type*} [Field K] (P : K[X]) (t : K)
     (E : Orders (L := AlgebraicClosure K) P t) (d : ℕ)
     (x : LevelRoots P t (d + 1)) (y : LevelRoots P t d)
     (hxy : evaluate P x.val = y.val) :
@@ -10914,7 +10235,7 @@ theorem registered_label_parent {K : Type*} [Field K] (P : K[X]) (t : K)
     labels f p E d (registeredRoots P t d y)
   rw [labels_parent, hp]
 
-theorem registered_leaf_action_iff {K : Type*} [Field K] (P : K[X]) (t : K)
+noncomputable def registered_leaf_action_iff {K : Type*} [Field K] (P : K[X]) (t : K)
     (E : Orders (L := AlgebraicClosure K) P t) (n : ℕ) (σ : ChildPermutations n)
     (g : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) :
     (∀ x y : LevelRoots P t n, y.val = g x.val →
@@ -10958,7 +10279,7 @@ theorem registered_leaf_action_iff {K : Type*} [Field K] (P : K[X]) (t : K)
     apply congrArg (labels f p E n)
     exact Subtype.ext hxy.symm
 
-theorem followsModel_of_card {K : Type*} [Field K] (P : K[X]) (t : K)
+noncomputable def followsModel_of_card {K : Type*} [Field K] (P : K[X]) (t : K)
     (c : ModelClass) (n : ℕ) (E : Orders (L := AlgebraicClosure K) P t)
     (hu : ∀ g : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K,
       ModelSigns c (readPortrait (treeAction P t E n g)))
@@ -10989,7 +10310,7 @@ namespace PCFThin
 open Polynomial
 open scoped Classical
 
-theorem Thin.affine_preimage {K : Type*} [Field K] {T : Set K}
+noncomputable def Thin.affine_preimage {K : Type*} [Field K] {T : Set K}
     (hT : Thin T) (a b : K) (ha : a ≠ 0) : Thin {t : K | a * t + b ∈ T} := by
   obtain ⟨B, m, P, hP, hcover⟩ := hT
   letI : Invertible a := invertibleOfNonzero ha
@@ -11043,21 +10364,21 @@ noncomputable def fieldAffine {K : Type*} [Field K] (a b : K) (ha : a ≠ 0) :
   PCFAffine.affineEquiv (algebraMap K (AlgebraicClosure K) a)
     (algebraMap K (AlgebraicClosure K) b) (by simpa only [map_zero] using (algebraMap K (AlgebraicClosure K)).injective.ne ha)
 
-lemma fieldAffine_parameter {K : Type*} [Field K] (a b : K) (ha : a ≠ 0) (t : K) :
+noncomputable def fieldAffine_parameter {K : Type*} [Field K] (a b : K) (ha : a ≠ 0) (t : K) :
     fieldAffine a b ha (algebraMap K (AlgebraicClosure K) t) =
       algebraMap K (AlgebraicClosure K) (a * t + b) := by
   change algebraMap K (AlgebraicClosure K) a * algebraMap K (AlgebraicClosure K) t +
     algebraMap K (AlgebraicClosure K) b = _
   rw [map_add, map_mul]
 
-lemma fieldAffine_commutes {K : Type*} [Field K] (a b : K) (ha : a ≠ 0)
+noncomputable def fieldAffine_commutes {K : Type*} [Field K] (a b : K) (ha : a ≠ 0)
     (g : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) (x : AlgebraicClosure K) :
     fieldAffine a b ha (g x) = g (fieldAffine a b ha x) := by
   change algebraMap K (AlgebraicClosure K) a * g x + algebraMap K (AlgebraicClosure K) b =
     g (algebraMap K (AlgebraicClosure K) a * x + algebraMap K (AlgebraicClosure K) b)
   simp only [map_add, map_mul, AlgEquiv.commutes]
 
-lemma fieldAffine_evaluate {K : Type*} [Field K] (P : K[X]) (a b : K) (ha : a ≠ 0)
+noncomputable def fieldAffine_evaluate {K : Type*} [Field K] (P : K[X]) (a b : K) (ha : a ≠ 0)
     (x : AlgebraicClosure K) :
     fieldAffine a b ha (evaluate (PCFAffine.conjugate P a b) x) =
       evaluate P (fieldAffine a b ha x) := by
@@ -11083,7 +10404,7 @@ noncomputable def rootAffineEquiv {K : Type*} [Field K] (P : K[X])
   left_inv x := Subtype.ext ((fieldAffine a b ha).symm_apply_apply x.val)
   right_inv y := Subtype.ext ((fieldAffine a b ha).apply_symm_apply y.val)
 
-theorem FollowsModel.affine_conjugate {K : Type*} [Field K]
+noncomputable def FollowsModel.affine_conjugate {K : Type*} [Field K]
     (P : K[X]) (c : ModelClass) (n : ℕ) (a b : K) (ha : a ≠ 0) (t : K)
     (h : FollowsModel P c n (a * t + b)) :
     FollowsModel (PCFAffine.conjugate P a b) c n t := by
@@ -11128,7 +10449,7 @@ open PCFRootVandermonde PCFModelUpper PCFSpecializedTreeOrder PCFModelRealizatio
 open OMA.S_arxiv_2502_16202
 open scoped Classical
 
-theorem representative_main {K : Type} [Field K] [CharZero K]
+noncomputable def representative_main {K : Type} [Field K] [CharZero K]
     (i : Fin 9) (z : K) (hz : z ^ 2 = (-3 : K)) (n : ℕ) :
     ∃ T : Set K, IsThin T ∧ ∀ t : K, t ∉ T →
       FollowsModel (modelCubic (K := K) i).toPoly (classOf i) n t := by
@@ -11150,7 +10471,7 @@ theorem representative_main {K : Type} [Field K] [CharZero K]
     _ ≤ Nat.card (PCFGenericTree.Gamma (L := L) P hP n) := hlower.1
     _ ≤ Nat.card (treeAction P t E n).range := hT t htT E
 
-theorem all_classes_main :
+noncomputable def all_classes_main :
     ∀ (K : Type) [Field K] [NumberField K], (∃ z : K, z ^ 2 = (-3 : K)) →
       ∀ (f : Polynomial K) (c : ModelClass), OfClass f c → ∀ n : ℕ, 2 ≤ n →
         ∃ T : Set K, IsThin T ∧ ∀ t : K, t ∉ T → FollowsModel f c n t := by
