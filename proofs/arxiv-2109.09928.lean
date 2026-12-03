@@ -84,7 +84,7 @@ def tutteNI (x u f D : R) : R :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_NI_factor (x u f D q : R) :
+def tutte_NI_factor (x u f D q : R) :
  tutteNI x u f D = (u-1)^2*tutteSu x u f q+x*u*(1-(1-x)*u)^2*
   (x*u^2*D-x*(1-u)-x*u*f+(1-x)*(1-u)*(f+(u-1)*q)) := by
  unfold tutteNI tutteSu
@@ -92,7 +92,7 @@ lemma tutte_NI_factor (x u f D q : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_Bu_factor (x u d0 d : R) :
+def tutte_Bu_factor (x u d0 d : R) :
  x*(1-x)*(u-1)^2*(d0+u*d)-tutteVnum x u = 
  u*tutteTu x u d+x*(u-1)^2*((1-x)*d0-x) := by
  unfold tutteTu tutteVnum
@@ -100,7 +100,7 @@ lemma tutte_Bu_factor (x u d0 d : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_NJ_factor (x v f g : R) :
+def tutte_NJ_factor (x v f g : R) :
  x^3*v^4*(f+(v-1)*g)+(1-x)-(1-3*x+x^2)*v-x^2*(1-x)*v^3-x*v^2-
  (x^3*(1+f)-2*x^2+x)*v^2 = (v-1)*tutteSv x v f g := by
  unfold tutteSv
@@ -184,7 +184,7 @@ def certificateQ (x y : R) : R := (15+(x*((-540)+(x*(5745+(x*(27990+(384*y)+(x*(
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma differential_algebra (a b c d e L2 L1 L0 Rhs y y1 y2 : R) :
+def differential_algebra (a b c d e L2 L1 L0 Rhs y y1 y2 : R) :
  a^3*(L2*y2+L1*y1+L0*y-Rhs) = 
  (L2*(-c*b^2+2*d*b*a-e*a^2)-L1*b*a^2+(L0*y-Rhs)*a^3)+
  L2*a^2*(a*y2+c*y1^2+2*d*y1+e)+
@@ -201,7 +201,7 @@ def differential_remainder (x y : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma differential_certificate (x y y1 y2 : R) :
+def differential_certificate (x y y1 y2 : R) :
     (cubicY x y)^3*(ode2 x*y2+ode1 x*y1+ode0 x*y-odeRhs x)  = 
     certificateQ x y*cubic x y+
     ode2 x*(cubicY x y)^2*(cubicY x y*y2+cubicYY x y*y1^2+2*cubicXY x y*y1+cubicXX x y)+
@@ -212,7 +212,7 @@ lemma differential_certificate (x y y1 y2 : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma ode_of_cubic (x y y1 y2 : R)
+def ode_of_cubic (x y y1 y2 : R)
     (h0 : cubic x y = 0) (h1 : cubicY x y*y1+cubicX x y = 0)
     (h2 : cubicY x y*y2+cubicYY x y*y1^2+2*cubicXY x y*y1+cubicXX x y = 0)
     (ha : cubicY x y ≠ 0) : ode2 x*y2+ode1 x*y1+ode0 x*y = odeRhs x := by
@@ -277,19 +277,19 @@ def critical_Q_derivative_certificate (x u : R) :
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_UNum_rescale (t w : R) :
+def critical_UNum_rescale (t w : R) :
  tutteUNum (t^2) (1+t*w) = t^4*criticalUNumReduced t w := by
  unfold tutteUNum criticalUNumReduced
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_UDen_rescale (t w : R) :
+def critical_UDen_rescale (t w : R) :
  tutteUDen (t^2) (1+t*w) = t^3*criticalUDenReduced t w := by
  unfold tutteUDen criticalUDenReduced
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_ICross_rescale (t w D e : R) :
+def critical_ICross_rescale (t w D e : R) :
  tutteINumD (t^2) (1+t*w) D e*tutteIDen (t^2) (1+t*w)-
  tutteINum (t^2) (1+t*w) D*tutteIDenD (t^2) (1+t*w) = 
  t^2*criticalICrossReduced t w D e := by
@@ -297,17 +297,17 @@ lemma critical_ICross_rescale (t w D e : R) :
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_UNumReduced_zero (w : R) : criticalUNumReduced 0 w  =  -4*w^2*(w^2+1) := by
+def critical_UNumReduced_zero (w : R) : criticalUNumReduced 0 w  =  -4*w^2*(w^2+1) := by
  unfold criticalUNumReduced
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_UDenReduced_zero (w : R) : criticalUDenReduced 0 w  =  -w^3 := by
+def critical_UDenReduced_zero (w : R) : criticalUDenReduced 0 w  =  -w^3 := by
  unfold criticalUDenReduced
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_ICrossReduced_zero (w D e : R) : criticalICrossReduced 0 w D e  =  -4*w^2 := by
+def critical_ICrossReduced_zero (w D e : R) : criticalICrossReduced 0 w D e  =  -4*w^2 := by
  unfold criticalICrossReduced
  ring
 end
@@ -326,7 +326,7 @@ def cPrefix {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) : ℕ :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma prefix_eq_cPrefix {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
+def prefix_eq_cPrefix {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
     prefixAscents w i  =  cPrefix w i := by
   have hs : {j : ℕ | ∃ h : j + 1  <  i.val,
       w ⟨j,by omega⟩  <  w ⟨j+1,by omega⟩}  = 
@@ -355,7 +355,7 @@ instance {n : ℕ} (w : Fin n → Fin (n+1)) : Decidable (Avoids201 w) :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma isAsc_iff_CIsAsc {n : ℕ} (w : Fin n → Fin (n+1)) :
+def isAsc_iff_CIsAsc {n : ℕ} (w : Fin n → Fin (n+1)) :
     IsAscentSequence w ↔ CIsAsc w := by
   simp only [IsAscentSequence,CIsAsc,prefix_eq_cPrefix]
 
@@ -366,7 +366,7 @@ def cCount (n : ℕ) : ℕ :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma count_eq_cCount (n : ℕ) : countAvoiders n  =  (cCount n : ℤ) := by
+def count_eq_cCount (n : ℕ) : countAvoiders n  =  (cCount n : ℤ) := by
   have hs : {w : Fin n → Fin (n+1) | IsAscentSequence w ∧ Avoids201 w}  = 
       ↑(Finset.univ.filter (fun w : Fin n → Fin (n+1) => CIsAsc w ∧ Avoids201 w)) := by
     ext w
@@ -376,23 +376,23 @@ lemma count_eq_cCount (n : ℕ) : countAvoiders n  =  (cCount n : ℤ) := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cCount_zero : cCount 0 = 1 := by decide
+def cCount_zero : cCount 0 = 1 := by decide
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cCount_one : cCount 1 = 1 := by decide
+def cCount_one : cCount 1 = 1 := by decide
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cCount_two : cCount 2 = 2 := by decide
+def cCount_two : cCount 2 = 2 := by decide
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cCount_three : cCount 3 = 5 := by decide
+def cCount_three : cCount 3 = 5 := by decide
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
 def cCount_four : cCount 4 = 15 := by decide
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma initial_counts : countAvoiders 0 = 1 ∧ countAvoiders 1 = 1 ∧ countAvoiders 2 = 2 ∧
+def initial_counts : countAvoiders 0 = 1 ∧ countAvoiders 1 = 1 ∧ countAvoiders 2 = 2 ∧
     countAvoiders 3 = 5 ∧ countAvoiders 4 = 15 := by
   simp only [count_eq_cCount,cCount_zero,cCount_one,cCount_two,cCount_three,cCount_four]
   norm_num
@@ -418,7 +418,7 @@ def Active (w : Fin n → ℕ) (z : ℕ) : Prop :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma avoid_snoc_iff (w : Fin n → ℕ) (z : ℕ) :
+def avoid_snoc_iff (w : Fin n → ℕ) (z : ℕ) :
     Avoid (Fin.snoc w z) ↔ Avoid w ∧ Active w z := by
   constructor
   · intro h
@@ -447,7 +447,7 @@ lemma avoid_snoc_iff (w : Fin n → ℕ) (z : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma active_snoc_iff (w : Fin n → ℕ) (z t : ℕ) :
+def active_snoc_iff (w : Fin n → ℕ) (z t : ℕ) :
     Active (Fin.snoc w z) t ↔ Active w t ∧ ∀ i : Fin n, ¬(z  <  t ∧ t  <  w i) := by
   constructor
   · intro h
@@ -474,18 +474,18 @@ def maxVal (w : Fin n → ℕ) : ℕ := univ.sup w
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma le_maxVal (w : Fin n → ℕ) (i : Fin n) : w i  ≤  maxVal w := le_sup (mem_univ i)
+def le_maxVal (w : Fin n → ℕ) (i : Fin n) : w i  ≤  maxVal w := le_sup (mem_univ i)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma active_ge_max (w : Fin n → ℕ) (t : ℕ) (ht : maxVal w  ≤  t) : Active w t := by
+def active_ge_max (w : Fin n → ℕ) (t : ℕ) (ht : maxVal w  ≤  t) : Active w t := by
   intro i j hij h
   have := le_maxVal w i
   omega
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma active_snoc_max (w : Fin n → ℕ) (z t : ℕ) :
+def active_snoc_max (w : Fin n → ℕ) (z t : ℕ) :
     Active (Fin.snoc w z) t ↔ Active w t ∧ ¬(z  <  t ∧ t  <  maxVal w) := by
   rw [active_snoc_iff]
   constructor
@@ -501,7 +501,7 @@ lemma active_snoc_max (w : Fin n → ℕ) (z t : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma maxVal_snoc (w : Fin n → ℕ) (z : ℕ) :
+def maxVal_snoc (w : Fin n → ℕ) (z : ℕ) :
     maxVal (Fin.snoc w z)  =  max (maxVal w) z := by
   apply le_antisymm
   · apply Finset.sup_le
@@ -517,7 +517,7 @@ lemma maxVal_snoc (w : Fin n → ℕ) (z : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma no_active_between_last_max (w : Fin (n+1) → ℕ) (t : ℕ)
+def no_active_between_last_max (w : Fin (n+1) → ℕ) (t : ℕ)
     (ht : Active w t) (hlt : t  <  maxVal w) : t  ≤  w (Fin.last n) := by
   by_contra h
   have hl : w (Fin.last n)  <  t := by omega
@@ -539,14 +539,14 @@ noncomputable def allowed (w : Fin n → ℕ) : Finset ℕ := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma mem_allowed (w : Fin n → ℕ) (t : ℕ) :
+def mem_allowed (w : Fin n → ℕ) (t : ℕ) :
     t  ∈  allowed w ↔ t  ≤  maxVal w ∧ Active w t := by
   classical
   simp only [allowed,mem_filter,mem_range,Nat.lt_succ_iff]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma allowed_snoc_below (w : Fin n → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
+def allowed_snoc_below (w : Fin n → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
     allowed (Fin.snoc w z)   =   insert (maxVal w) ((allowed w).filter (fun t => t  ≤  z)) := by
   classical
   ext t
@@ -566,7 +566,7 @@ lemma allowed_snoc_below (w : Fin n → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma card_allowed_snoc_below (w : Fin n → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
+def card_allowed_snoc_below (w : Fin n → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
     (allowed (Fin.snoc w z)).card   =   ((allowed w).filter (fun t => t  ≤  z)).card+1 := by
   classical
   rw [allowed_snoc_below w z hz,Finset.card_insert_of_notMem]
@@ -575,7 +575,7 @@ lemma card_allowed_snoc_below (w : Fin n → ℕ) (z : ℕ) (hz : z  <  maxVal w
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma allowed_snoc_above (w : Fin n → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
+def allowed_snoc_above (w : Fin n → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
     allowed (Fin.snoc w z)   =   allowed w ∪ Icc (maxVal w+1) z := by
   classical
   ext t
@@ -592,7 +592,7 @@ lemma allowed_snoc_above (w : Fin n → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma card_allowed_snoc_above (w : Fin n → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
+def card_allowed_snoc_above (w : Fin n → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
     (allowed (Fin.snoc w z)).card   =   (allowed w).card+(z-maxVal w) := by
   classical
   rw [allowed_snoc_above w z hz,card_union_of_disjoint]
@@ -607,7 +607,7 @@ lemma card_allowed_snoc_above (w : Fin n → ℕ) (z : ℕ) (hz : maxVal w  ≤ 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma active_last_of_avoid (w : Fin (n+1) → ℕ) (h : Avoid w) :
+def active_last_of_avoid (w : Fin (n+1) → ℕ) (h : Avoid w) :
     Active w (w (Fin.last n)) := by
   intro i j hij
   by_cases hj : j  =  Fin.last n
@@ -618,17 +618,17 @@ lemma active_last_of_avoid (w : Fin (n+1) → ℕ) (h : Avoid w) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma max_mem_allowed (w : Fin n → ℕ) : maxVal w  ∈  allowed w :=
+def max_mem_allowed (w : Fin n → ℕ) : maxVal w  ∈  allowed w :=
   (mem_allowed _ _).mpr ⟨le_rfl,active_ge_max w _ le_rfl⟩
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma last_mem_allowed (w : Fin (n+1) → ℕ) (h : Avoid w) : w (Fin.last n)  ∈  allowed w :=
+def last_mem_allowed (w : Fin (n+1) → ℕ) (h : Avoid w) : w (Fin.last n)  ∈  allowed w :=
   (mem_allowed _ _).mpr ⟨le_maxVal _ _,active_last_of_avoid w h⟩
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma old_ascent_iff_max (w : Fin (n+1) → ℕ) (z : ℕ)
+def old_ascent_iff_max (w : Fin (n+1) → ℕ) (z : ℕ)
     (ha : Active w z) (hz : z  ≤  maxVal w) :
     w (Fin.last n)  <  z ↔ z  =  maxVal w ∧ w (Fin.last n)  <  maxVal w := by
   constructor
@@ -650,7 +650,7 @@ def asc (w : Fin (n+1) → ℕ) : ℕ :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma asc_snoc (w : Fin (n+1) → ℕ) (z : ℕ) :
+def asc_snoc (w : Fin (n+1) → ℕ) (z : ℕ) :
     asc (Fin.snoc w z)   =   asc w + if w (Fin.last n)  <  z then 1 else 0 := by
   unfold asc
   rw [Fin.sum_univ_castSucc]
@@ -658,7 +658,7 @@ lemma asc_snoc (w : Fin (n+1) → ℕ) (z : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma maxVal_le_asc_snoc (w : Fin (n+1) → ℕ) (z : ℕ)
+def maxVal_le_asc_snoc (w : Fin (n+1) → ℕ) (z : ℕ)
     (h : maxVal w  ≤  asc w) (hz : z  ≤  asc w+1) :
     maxVal (Fin.snoc w z)  ≤  asc (Fin.snoc w z) := by
   rw [maxVal_snoc,asc_snoc]
@@ -671,7 +671,7 @@ lemma maxVal_le_asc_snoc (w : Fin (n+1) → ℕ) (z : ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma old_max_state (w : Fin (n+1) → ℕ) :
+def old_max_state (w : Fin (n+1) → ℕ) :
     (allowed (Fin.snoc w (maxVal w))).card  =  (allowed w).card ∧
     maxVal (Fin.snoc w (maxVal w))  =  maxVal w ∧
     asc (Fin.snoc w (maxVal w))  =  asc w+(if w (Fin.last n)  =  maxVal w then 0 else 1) := by
@@ -683,7 +683,7 @@ lemma old_max_state (w : Fin (n+1) → ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma old_below_state (w : Fin (n+1) → ℕ) (z : ℕ)
+def old_below_state (w : Fin (n+1) → ℕ) (z : ℕ)
     (ha : Active w z) (hz : z  <  maxVal w) :
     (allowed (Fin.snoc w z)).card  =  ((allowed w).filter (fun t => t  ≤  z)).card+1 ∧
     maxVal (Fin.snoc w z)  =  maxVal w ∧ asc (Fin.snoc w z)  =  asc w := by
@@ -696,7 +696,7 @@ lemma old_below_state (w : Fin (n+1) → ℕ) (z : ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma new_max_state (w : Fin (n+1) → ℕ) (s : ℕ) (hs : 0  <  s) :
+def new_max_state (w : Fin (n+1) → ℕ) (s : ℕ) (hs : 0  <  s) :
     (allowed (Fin.snoc w (maxVal w+s))).card  =  (allowed w).card+s ∧
     maxVal (Fin.snoc w (maxVal w+s))  =  maxVal w+s ∧
     asc (Fin.snoc w (maxVal w+s))  =  asc w+1 := by
@@ -717,7 +717,7 @@ noncomputable def extensions (w : Fin (n+1) → ℕ) : Finset ℕ := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma extensions_eq (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def extensions_eq (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     extensions w  =  allowed (Fin.snoc w (asc w+1)) := by
   classical
   ext z
@@ -731,14 +731,14 @@ lemma extensions_eq (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma card_extensions (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def card_extensions (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     (extensions w).card  =  (allowed w).card+(asc w-maxVal w)+1 := by
   rw [extensions_eq w hw,card_allowed_snoc_above w (asc w+1) (by omega)]
   omega
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma card_prefix_rank (s : Finset ℕ) (i : Fin s.card) :
+def card_prefix_rank (s : Finset ℕ) (i : Fin s.card) :
     (s.filter (fun z => z   ≤   s.orderEmbOfFin rfl i)).card  =  i.val+1 := by
   classical
   let e := s.orderEmbOfFin rfl
@@ -777,14 +777,14 @@ noncomputable def lowWeight (u v : R) (w : Fin (n+1) → ℕ) : R :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma top_add_low (u v : R) (w : Fin (n+1) → ℕ) :
+def top_add_low (u v : R) (w : Fin (n+1) → ℕ) :
     topWeight u v w+lowWeight u v w  =  wordWeight u v w := by
   unfold topWeight lowWeight
   split_ifs <;> simp
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma weight_old_max (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def weight_old_max (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     wordWeight u v (Fin.snoc w (maxVal w))  =  
       wordWeight u v w*(if w (Fin.last n)  =  maxVal w then 1 else v) := by
   obtain ⟨hc,hm,ha⟩ := old_max_state w
@@ -798,7 +798,7 @@ lemma weight_old_max (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma weight_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ)
+def weight_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ)
     (ha : Active w z) (hz : z  <  maxVal w) :
     wordWeight u v (Fin.snoc w z)  =  
       u^((allowed w).filter (fun t => t  ≤  z)).card*v^(asc w-maxVal w) := by
@@ -809,7 +809,7 @@ lemma weight_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma weight_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ)
+def weight_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ)
     (hw : maxVal w  ≤  asc w) (hs : 0  <  s) :
     wordWeight u v (Fin.snoc w (maxVal w+s))  =  
       u^((allowed w).card-1+s)*v^((asc w-maxVal w)+1-s) := by
@@ -822,7 +822,7 @@ lemma weight_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma top_old_max (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def top_old_max (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     topWeight u v (Fin.snoc w (maxVal w))  =  topWeight u v w+v*lowWeight u v w := by
   simp only [topWeight,Fin.snoc_last,maxVal_snoc,max_self,if_true]
   rw [weight_old_max u v w hw]
@@ -831,19 +831,19 @@ lemma top_old_max (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma low_old_max (u v : R) (w : Fin (n+1) → ℕ) :
+def low_old_max (u v : R) (w : Fin (n+1) → ℕ) :
     lowWeight u v (Fin.snoc w (maxVal w))  =  0 := by
   simp [lowWeight,Fin.snoc_last,maxVal_snoc]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma top_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
+def top_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ) (hz : z  <  maxVal w) :
     topWeight u v (Fin.snoc w z)  =  0 := by
   simp [topWeight,Fin.snoc_last,maxVal_snoc,max_eq_left hz.le,ne_of_lt hz]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma low_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ)
+def low_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ)
     (ha : Active w z) (hz : z  <  maxVal w) :
     lowWeight u v (Fin.snoc w z)  =  
       u^((allowed w).filter (fun t => t  ≤  z)).card*v^(asc w-maxVal w) := by
@@ -853,7 +853,7 @@ lemma low_old_below (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma top_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ)
+def top_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ)
     (hw : maxVal w  ≤  asc w) (hs : 0  <  s) :
     topWeight u v (Fin.snoc w (maxVal w+s))  =  
       u^((allowed w).card-1+s)*v^((asc w-maxVal w)+1-s) := by
@@ -863,14 +863,14 @@ lemma top_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma low_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ) :
+def low_new_max (u v : R) (w : Fin (n+1) → ℕ) (s : ℕ) :
     lowWeight u v (Fin.snoc w (maxVal w+s))  =  0 := by
   have hm : max (maxVal w) (maxVal w+s)  =  maxVal w+s := max_eq_right (by omega)
   simp only [lowWeight,Fin.snoc_last,maxVal_snoc,hm,if_true]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma finite_low_sum (u v : R) (k d : ℕ) :
+def finite_low_sum (u v : R) (k d : ℕ) :
     (1-u)*(∑ j   ∈   range k, u^(j+1)*v^d)  =  u*(1-u^k)*v^d := by
   have h := (Commute.one_right u).mul_neg_geom_sum₂ k
   simp only [one_pow,mul_one] at h
@@ -887,7 +887,7 @@ lemma finite_low_sum (u v : R) (k d : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma finite_new_sum (u v : R) (r d : ℕ) :
+def finite_new_sum (u v : R) (r d : ℕ) :
     (v-u)*(∑ j   ∈   range (d+1), u^(r+j)*v^(d-j))  =  
       u^r*(v^(d+1)-u^(d+1)) := by
   have h := (Commute.all u v).mul_neg_geom_sum₂ (d+1)
@@ -907,7 +907,7 @@ lemma finite_new_sum (u v : R) (r d : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma zero_word_weights (u v : R) :
+def zero_word_weights (u v : R) :
     wordWeight u v (fun _ : Fin (n+1) => 0)  =  1 ∧
     topWeight u v (fun _ : Fin (n+1) => 0)  =  1 ∧
     lowWeight u v (fun _ : Fin (n+1) => 0)  =  0 := by
@@ -931,7 +931,7 @@ lemma zero_word_weights (u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_prefix_rank (s : Finset ℕ) (f : ℕ → R) :
+def sum_prefix_rank (s : Finset ℕ) (f : ℕ → R) :
     (∑ z   ∈   s, f ((s.filter (fun t => t  ≤  z)).card))  =  
       ∑ j : Fin s.card, f (j.val+1) := by
   classical
@@ -950,7 +950,7 @@ lemma sum_prefix_rank (s : Finset ℕ) (f : ℕ → R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma filter_prefix_erase (s : Finset ℕ) (M z : ℕ) (hz : z  <  M) :
+def filter_prefix_erase (s : Finset ℕ) (M z : ℕ) (hz : z  <  M) :
     (s.erase M).filter (fun t => t  ≤  z)  =  s.filter (fun t => t  ≤  z) := by
   classical
   ext t
@@ -963,7 +963,7 @@ lemma filter_prefix_erase (s : Finset ℕ) (M z : ℕ) (hz : z  <  M) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_erase_prefix (s : Finset ℕ) (M : ℕ) (hM : M  ∈  s)
+def sum_erase_prefix (s : Finset ℕ) (M : ℕ) (hM : M  ∈  s)
     (hb : ∀ z  ∈  s, z  ≤  M) (f : ℕ → R) :
     (∑ z   ∈   s.erase M, f ((s.filter (fun t => t  ≤  z)).card))  =  
       ∑ j   ∈   range (s.card-1), f (j+1) := by
@@ -984,7 +984,7 @@ lemma sum_erase_prefix (s : Finset ℕ) (M : ℕ) (hM : M  ∈  s)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_Icc_shift (M d : ℕ) (f : ℕ → R) :
+def sum_Icc_shift (M d : ℕ) (f : ℕ → R) :
     (∑ z   ∈   Icc (M+1) (M+d+1), f z)  =  ∑ j   ∈   range (d+1), f (M+j+1) := by
   classical
   apply Finset.sum_bij (fun z hz => z-M-1)
@@ -1009,7 +1009,7 @@ lemma sum_Icc_shift (M d : ℕ) (f : ℕ → R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_extensions (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) (f : ℕ → R) :
+def sum_extensions (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) (f : ℕ → R) :
     (∑ z   ∈   extensions w, f z)  =  f (maxVal w)+
       (∑ z   ∈   (allowed w).erase (maxVal w), f z)+
       (∑ z   ∈   Icc (maxVal w+1) (asc w+1), f z) := by
@@ -1035,7 +1035,7 @@ lemma sum_extensions (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) (f : �
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_low_erase (u v : R) (w : Fin (n+1) → ℕ) :
+def sum_low_erase (u v : R) (w : Fin (n+1) → ℕ) :
     (∑ z   ∈   (allowed w).erase (maxVal w),lowWeight u v (Fin.snoc w z))  =  
       ∑ j   ∈   range ((allowed w).card-1),u^(j+1)*v^(asc w-maxVal w) := by
   classical
@@ -1055,7 +1055,7 @@ lemma sum_low_erase (u v : R) (w : Fin (n+1) → ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_top_erase (u v : R) (w : Fin (n+1) → ℕ) :
+def sum_top_erase (u v : R) (w : Fin (n+1) → ℕ) :
     (∑ z   ∈   (allowed w).erase (maxVal w),topWeight u v (Fin.snoc w z))  =  0 := by
   classical
   apply Finset.sum_eq_zero
@@ -1066,13 +1066,13 @@ lemma sum_top_erase (u v : R) (w : Fin (n+1) → ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma low_ge_max (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
+def low_ge_max (u v : R) (w : Fin (n+1) → ℕ) (z : ℕ) (hz : maxVal w  ≤  z) :
     lowWeight u v (Fin.snoc w z)  =  0 := by
   simp only [lowWeight,Fin.snoc_last,maxVal_snoc,max_eq_right hz,if_true]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_low_new (u v : R) (w : Fin (n+1) → ℕ) :
+def sum_low_new (u v : R) (w : Fin (n+1) → ℕ) :
     (∑ z   ∈   Icc (maxVal w+1) (asc w+1),lowWeight u v (Fin.snoc w z))  =  0 := by
   classical
   apply Finset.sum_eq_zero
@@ -1082,7 +1082,7 @@ lemma sum_low_new (u v : R) (w : Fin (n+1) → ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_top_new (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def sum_top_new (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     (∑ z   ∈   Icc (maxVal w+1) (asc w+1),topWeight u v (Fin.snoc w z))  =  
       ∑ j   ∈   range ((asc w-maxVal w)+1),u^((allowed w).card+j)*v^((asc w-maxVal w)-j) := by
   classical
@@ -1099,7 +1099,7 @@ lemma sum_top_new (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cleared_low_extensions (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def cleared_low_extensions (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     (1-u)*(∑ z   ∈   extensions w,lowWeight u v (Fin.snoc w z))  =  
       u*(wordWeight 1 v w-wordWeight u v w) := by
   rw [sum_extensions w hw,low_old_max,sum_low_erase,sum_low_new,zero_add,add_zero,
@@ -1109,7 +1109,7 @@ lemma cleared_low_extensions (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  �
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cleared_top_extensions (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
+def cleared_top_extensions (u v : R) (w : Fin (n+1) → ℕ) (hw : maxVal w  ≤  asc w) :
     (v-u)*(∑ z   ∈   extensions w,topWeight u v (Fin.snoc w z))  =  
       (v-u)*(topWeight u v w+v*lowWeight u v w)+
         u*(v*wordWeight u v w-u*wordWeight u u w) := by
@@ -1134,7 +1134,7 @@ def pNatAsc {n : ℕ} (w : Fin n → ℕ) (i : Fin n) : ℕ :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma pNatAsc_snoc_cast {n : ℕ} (w : Fin n → ℕ) (z : ℕ) (i : Fin n) :
+def pNatAsc_snoc_cast {n : ℕ} (w : Fin n → ℕ) (z : ℕ) (i : Fin n) :
     pNatAsc (Fin.snoc w z) i.castSucc  =  pNatAsc w i := by
   unfold pNatAsc
   simp only [Fin.val_castSucc]
@@ -1149,7 +1149,7 @@ lemma pNatAsc_snoc_cast {n : ℕ} (w : Fin n → ℕ) (z : ℕ) (i : Fin n) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma pNatAsc_snoc_last (w : Fin (n+1) → ℕ) (z : ℕ) :
+def pNatAsc_snoc_last (w : Fin (n+1) → ℕ) (z : ℕ) :
     pNatAsc (Fin.snoc w z) (Fin.last (n+1))  =  asc w := by
   unfold pNatAsc asc
   simp only [Fin.val_last]
@@ -1169,7 +1169,7 @@ def NatValid {n : ℕ} (w : Fin n → ℕ) : Prop :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma valid_snoc_iff (w : Fin (n+1) → ℕ) (z : ℕ) :
+def valid_snoc_iff (w : Fin (n+1) → ℕ) (z : ℕ) :
     NatValid (Fin.snoc w z) ↔ NatValid w ∧ z  ≤  asc w+1 := by
   constructor
   · intro h
@@ -1186,7 +1186,7 @@ lemma valid_snoc_iff (w : Fin (n+1) → ℕ) (z : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma valid_singleton (w : Fin 1 → ℕ) : NatValid w ↔ w 0  =  0 := by
+def valid_singleton (w : Fin 1 → ℕ) : NatValid w ↔ w 0  =  0 := by
   constructor
   · intro h
     simpa using h 0
@@ -1199,7 +1199,7 @@ lemma valid_singleton (w : Fin 1 → ℕ) : NatValid w ↔ w 0  =  0 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma maxVal_le_asc_of_valid : ∀ {n : ℕ} (w : Fin (n+1) → ℕ),
+def maxVal_le_asc_of_valid : ∀ {n : ℕ} (w : Fin (n+1) → ℕ),
     NatValid w → maxVal w  ≤  asc w := by
   intro n
   induction n with
@@ -1228,7 +1228,7 @@ lemma maxVal_le_asc_of_valid : ∀ {n : ℕ} (w : Fin (n+1) → ℕ),
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma mem_extensions (w : Fin (n+1) → ℕ) (z : ℕ) :
+def mem_extensions (w : Fin (n+1) → ℕ) (z : ℕ) :
     z  ∈  extensions w ↔ z  ≤  asc w+1 ∧ Active w z := by
   classical
   simp only [extensions,mem_filter,mem_range,Nat.lt_succ_iff]
@@ -1243,7 +1243,7 @@ noncomputable def words : (n : ℕ) → Finset (Fin (n+1) → ℕ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma mem_words_snoc (w : Fin (n+1) → ℕ) (z : ℕ) :
+def mem_words_snoc (w : Fin (n+1) → ℕ) (z : ℕ) :
     Fin.snoc w z  ∈  words (n+1) ↔ w  ∈  words n ∧ z  ∈  extensions w := by
   classical
   simp only [words,Finset.mem_biUnion,Finset.mem_image]
@@ -1263,7 +1263,7 @@ lemma mem_words_snoc (w : Fin (n+1) → ℕ) (z : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma mem_words_iff : ∀ n (w : Fin (n+1) → ℕ),
+def mem_words_iff : ∀ n (w : Fin (n+1) → ℕ),
     w  ∈  words n ↔ NatValid w ∧ Avoid w := by
   intro n
   induction n with
@@ -1294,7 +1294,7 @@ lemma mem_words_iff : ∀ n (w : Fin (n+1) → ℕ),
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma pNatAsc_le {n : ℕ} (w : Fin n → ℕ) (i : Fin n) :
+def pNatAsc_le {n : ℕ} (w : Fin n → ℕ) (i : Fin n) :
     pNatAsc w i   ≤   i.val-1 := by
   unfold pNatAsc
   rw [← Finset.card_range (i.val-1)]
@@ -1307,7 +1307,7 @@ lemma pNatAsc_le {n : ℕ} (w : Fin n → ℕ) (i : Fin n) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma nat_entry_le_index {n : ℕ} (w : Fin n → ℕ) (hw : NatValid w) (i : Fin n) :
+def nat_entry_le_index {n : ℕ} (w : Fin n → ℕ) (hw : NatValid w) (i : Fin n) :
     w i   ≤   i.val := by
   have h := hw i
   by_cases hz : i.val  =  0
@@ -1319,7 +1319,7 @@ lemma nat_entry_le_index {n : ℕ} (w : Fin n → ℕ) (hw : NatValid w) (i : Fi
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma words_entry_bound (w : Fin (n+1) → ℕ) (hw : w  ∈  words n) (i : Fin (n+1)) :
+def words_entry_bound (w : Fin (n+1) → ℕ) (hw : w  ∈  words n) (i : Fin (n+1)) :
     w i   <   n+2 := by
   have h := nat_entry_le_index w ((mem_words_iff n w).mp hw).1 i
   omega
@@ -1328,7 +1328,7 @@ lemma words_entry_bound (w : Fin (n+1) → ℕ) (hw : w  ∈  words n) (i : Fin 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma snoc_images_disjoint (w w' : Fin (n+1) → ℕ) (hne : w  ≠  w') :
+def snoc_images_disjoint (w w' : Fin (n+1) → ℕ) (hne : w  ≠  w') :
     Disjoint ((extensions w).image (fun z : ℕ => (Fin.snoc w z : Fin (n+2) → ℕ)))
       ((extensions w').image (fun z : ℕ => (Fin.snoc w' z : Fin (n+2) → ℕ))) := by
   classical
@@ -1342,7 +1342,7 @@ lemma snoc_images_disjoint (w w' : Fin (n+1) → ℕ) (hne : w  ≠  w') :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma sum_words_succ {R : Type*} [AddCommMonoid R] (f : (Fin (n+2) → ℕ) → R) :
+def sum_words_succ {R : Type*} [AddCommMonoid R] (f : (Fin (n+2) → ℕ) → R) :
     ∑ w   ∈   words (n+1), f w   =  
     ∑ w   ∈   words n, ∑ z   ∈   extensions w, f (Fin.snoc w z) := by
   classical
@@ -1372,7 +1372,7 @@ noncomputable def Pseq (n : ℕ) (u v : R) : R := ∑ w   ∈   words n,lowWeigh
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma seq_zero (u v : R) : Fseq 0 u v  =  1 ∧ Mseq 0 u v  =  1 ∧ Pseq 0 u v  =  0 := by
+def seq_zero (u v : R) : Fseq 0 u v  =  1 ∧ Mseq 0 u v  =  1 ∧ Pseq 0 u v  =  0 := by
   classical
   unfold Fseq Mseq Pseq
   simp only [words,Finset.sum_singleton]
@@ -1380,7 +1380,7 @@ lemma seq_zero (u v : R) : Fseq 0 u v  =  1 ∧ Mseq 0 u v  =  1 ∧ Pseq 0 u v 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma Fseq_eq (n : ℕ) (u v : R) : Fseq n u v  =  Mseq n u v+Pseq n u v := by
+def Fseq_eq (n : ℕ) (u v : R) : Fseq n u v  =  Mseq n u v+Pseq n u v := by
   classical
   unfold Fseq Mseq Pseq
   rw [← Finset.sum_add_distrib]
@@ -1390,7 +1390,7 @@ lemma Fseq_eq (n : ℕ) (u v : R) : Fseq n u v  =  Mseq n u v+Pseq n u v := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma low_seq_transfer (n : ℕ) (u v : R) :
+def low_seq_transfer (n : ℕ) (u v : R) :
     (1-u)*Pseq (n+1) u v  =  u*(Fseq n 1 v-Fseq n u v) := by
   classical
   unfold Pseq Fseq
@@ -1409,7 +1409,7 @@ lemma low_seq_transfer (n : ℕ) (u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma top_seq_transfer (n : ℕ) (u v : R) :
+def top_seq_transfer (n : ℕ) (u v : R) :
     (v-u)*Mseq (n+1) u v  =  (v-u)*(Mseq n u v+v*Pseq n u v)+
       u*(v*Fseq n u v-u*Fseq n u u) := by
   classical
@@ -1431,13 +1431,13 @@ lemma top_seq_transfer (n : ℕ) (u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma Fseq_one_one (n : ℕ) : Fseq n (1 : R) 1  =  (words n).card := by
+def Fseq_one_one (n : ℕ) : Fseq n (1 : R) 1  =  (words n).card := by
   classical
   simp [Fseq,wordWeight]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_Fseq {S : Type*} [CommRing S] (f : R →+* S) (n : ℕ) (u v : R) :
+def map_Fseq {S : Type*} [CommRing S] (f : R →+* S) (n : ℕ) (u v : R) :
     f (Fseq n u v)  =  Fseq n (f u) (f v) := by
   classical
   simp [Fseq,wordWeight,map_sum]
@@ -1490,16 +1490,16 @@ set_option maxHeartbeats 1600000 in
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_add_series (n : ℕ) (P Q : PowerSeries R) :
+def coeff_add_series (n : ℕ) (P Q : PowerSeries R) :
     PowerSeries.coeff n (P+Q)  =  PowerSeries.coeff n P+PowerSeries.coeff n Q := map_add _ _ _
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_sub_series (n : ℕ) (P Q : PowerSeries R) :
+def coeff_sub_series (n : ℕ) (P Q : PowerSeries R) :
     PowerSeries.coeff n (P-Q)  =  PowerSeries.coeff n P-PowerSeries.coeff n Q := map_sub _ _ _
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma FPS_eq (u v : R) : FPS u v  =  MPS u v+PPS u v := by
+def FPS_eq (u v : R) : FPS u v  =  MPS u v+PPS u v := by
   apply PowerSeries.ext
   intro n
   cases n with
@@ -1508,7 +1508,7 @@ lemma FPS_eq (u v : R) : FPS u v  =  MPS u v+PPS u v := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_FPS {S : Type*} [CommRing S] (f : R →+* S) (u v : R) :
+def map_FPS {S : Type*} [CommRing S] (f : R →+* S) (u v : R) :
     (FPS u v).map f  =  FPS (f u) (f v) := by
   apply PowerSeries.ext
   intro n
@@ -1518,7 +1518,7 @@ lemma map_FPS {S : Type*} [CommRing S] (f : R →+* S) (u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma GF_low (u v : R) :
+def GF_low (u v : R) :
     PowerSeries.C (1-u)*PPS u v  =  
       PowerSeries.X*(PowerSeries.C u*(FPS 1 v-FPS u v)) := by
   apply PowerSeries.ext
@@ -1538,7 +1538,7 @@ lemma GF_low (u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma GF_top (u v : R) :
+def GF_top (u v : R) :
     PowerSeries.C (v-u)*MPS u v  =  PowerSeries.X*PowerSeries.C (v-u)+
       PowerSeries.X*(PowerSeries.C (v-u)*(MPS u v+PowerSeries.C v*PPS u v))+
       PowerSeries.X*(PowerSeries.C u*(PowerSeries.C v*FPS u v-PowerSeries.C u*FPS u u)) := by
@@ -1570,7 +1570,7 @@ noncomputable def kernelPS (u v : R) : PowerSeries R :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma algebra_kernel (x u v F M P G D : R)
+def algebra_kernel (x u v F M P G D : R)
     (hp : (1-u)*P  =  x*(u*(G-F)))
     (hm : (v-u)*M  =  x*(v-u)+x*((v-u)*(M+v*P))+x*(u*(v*F-u*D)))
     (hf : F  =  M+P) :
@@ -1580,7 +1580,7 @@ lemma algebra_kernel (x u v F M P G D : R)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma GF_kernel (u v : R) :
+def GF_kernel (u v : R) :
     kernelPS u v*FPS u v  =  PowerSeries.X*(1-PowerSeries.C u)*(PowerSeries.C v-PowerSeries.C u)+
       PowerSeries.X*PowerSeries.C u*(1+PowerSeries.X*(PowerSeries.C v-1))*
         (PowerSeries.C v-PowerSeries.C u)*FPS 1 v-
@@ -1603,7 +1603,7 @@ def dividedDifference (r : ℚ) (P : PowerSeries (Polynomial ℚ)) : PowerSeries
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma dividedDifference_decomp (r : ℚ) (P : PowerSeries (Polynomial ℚ)) :
+def dividedDifference_decomp (r : ℚ) (P : PowerSeries (Polynomial ℚ)) :
     P = (P.map (Polynomial.evalRingHom r)).map Polynomial.C+
       PowerSeries.C (Polynomial.X-Polynomial.C r)*dividedDifference r P := by
   apply PowerSeries.ext
@@ -1618,7 +1618,7 @@ lemma dividedDifference_decomp (r : ℚ) (P : PowerSeries (Polynomial ℚ)) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma eval_embedded_constants (r : ℚ) (P : PowerSeries ℚ) :
+def eval_embedded_constants (r : ℚ) (P : PowerSeries ℚ) :
     (P.map Polynomial.C).map (Polynomial.evalRingHom r) = P := by
   apply PowerSeries.ext
   intro n
@@ -1656,12 +1656,12 @@ def ftotal : PowerSeries ℚ := FPS 1 1
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma embed_f : embedQ ftotal = FPS (1 : Polynomial ℚ) 1 := by
+def embed_f : embedQ ftotal = FPS (1 : Polynomial ℚ) 1 := by
   simpa only [embedQ,ftotal,map_one] using map_FPS (Polynomial.C : ℚ →+* Polynomial ℚ) 1 1
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_one_sub_u_ne : (1-catU : CatPS)  ≠  0 := by
+def cat_one_sub_u_ne : (1-catU : CatPS)  ≠  0 := by
   intro h
   have hh := congrArg (PowerSeries.constantCoeff) h
   have hp : (1-Polynomial.X : Polynomial ℚ) = 0 := by simpa using hh
@@ -1670,7 +1670,7 @@ lemma cat_one_sub_u_ne : (1-catU : CatPS)  ≠  0 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_u_ne : (catU : CatPS)  ≠  0 := by
+def cat_u_ne : (catU : CatPS)  ≠  0 := by
   intro h
   have hh := congrArg (PowerSeries.constantCoeff) h
   have he := congrArg (fun P : Polynomial ℚ => P.coeff 1) hh
@@ -1678,7 +1678,7 @@ lemma cat_u_ne : (catU : CatPS)  ≠  0 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma boundary_diag :
+def boundary_diag :
     catX*catU^2*Dcat-catX*(1-catU)-catX*catU*embedQ ftotal+
       (1-catX)*(1-catU)*Fcat = 0 := by
   have hk := GF_kernel (Polynomial.X : Polynomial ℚ) 1
@@ -1693,7 +1693,7 @@ lemma boundary_diag :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma boundary_zero_full : (1-catX)*FPS (0 : Polynomial ℚ) Polynomial.X = catX := by
+def boundary_zero_full : (1-catX)*FPS (0 : Polynomial ℚ) Polynomial.X = catX := by
   have hk := GF_kernel (0 : Polynomial ℚ) Polynomial.X
   simp only [map_zero,sub_zero,mul_zero,zero_mul,zero_add,one_mul,zero_pow,
     zero_ne_one,ne_eq,not_false_eq_true] at hk
@@ -1705,14 +1705,14 @@ lemma boundary_zero_full : (1-catX)*FPS (0 : Polynomial ℚ) Polynomial.X = catX
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma boundary_zero : (1-PowerSeries.X)*FPS (0 : ℚ) 0 = PowerSeries.X := by
+def boundary_zero : (1-PowerSeries.X)*FPS (0 : ℚ) 0 = PowerSeries.X := by
   have hh := congrArg (PowerSeries.map (Polynomial.evalRingHom (0 : ℚ))) boundary_zero_full
   simpa only [map_mul,map_sub,map_one,PowerSeries.map_X,map_FPS,
     Polynomial.coe_evalRingHom,Polynomial.eval_zero,Polynomial.eval_X,catX] using hh
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma Fcat_decomp : Fcat = embedQ ftotal+(catU-1)*dividedDifference 1 Fcat := by
+def Fcat_decomp : Fcat = embedQ ftotal+(catU-1)*dividedDifference 1 Fcat := by
   have hh := dividedDifference_decomp 1 Fcat
   have hm : Fcat.map (Polynomial.evalRingHom (1 : ℚ)) = ftotal := by
     simp only [Fcat,map_FPS,Polynomial.coe_evalRingHom,Polynomial.eval_X,
@@ -1722,7 +1722,7 @@ lemma Fcat_decomp : Fcat = embedQ ftotal+(catU-1)*dividedDifference 1 Fcat := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma Dcat_decomp : Dcat = embedQ (FPS (0 : ℚ) 0)+catU*dividedDifference 0 Dcat := by
+def Dcat_decomp : Dcat = embedQ (FPS (0 : ℚ) 0)+catU*dividedDifference 0 Dcat := by
   have hh := dividedDifference_decomp 0 Dcat
   have hm : Dcat.map (Polynomial.evalRingHom (0 : ℚ)) = FPS (0 : ℚ) 0 := by
     simp only [Dcat,map_FPS,Polynomial.coe_evalRingHom,Polynomial.eval_X]
@@ -1731,7 +1731,7 @@ lemma Dcat_decomp : Dcat = embedQ (FPS (0 : ℚ) 0)+catU*dividedDifference 0 Dca
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma Gcat_decomp : Gcat = embedQ ftotal+(catU-1)*dividedDifference 1 Gcat := by
+def Gcat_decomp : Gcat = embedQ ftotal+(catU-1)*dividedDifference 1 Gcat := by
   have hh := dividedDifference_decomp 1 Gcat
   have hm : Gcat.map (Polynomial.evalRingHom (1 : ℚ)) = ftotal := by
     simp only [Gcat,map_FPS,Polynomial.coe_evalRingHom,Polynomial.eval_X,
@@ -1758,7 +1758,7 @@ def polySeriesEval (U : PowerSeries ℚ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polySeriesEval_C (U : PowerSeries ℚ) (p : Polynomial ℚ) :
+def polySeriesEval_C (U : PowerSeries ℚ) (p : Polynomial ℚ) :
     polySeriesEval U (PowerSeries.C p) = p.eval₂ PowerSeries.C U := by
   unfold polySeriesEval
   rw [PowerSeries.coe_eval₂Hom,PowerSeries.eval₂_C]
@@ -1766,14 +1766,14 @@ lemma polySeriesEval_C (U : PowerSeries ℚ) (p : Polynomial ℚ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polySeriesEval_X (U : PowerSeries ℚ) :
+def polySeriesEval_X (U : PowerSeries ℚ) :
     polySeriesEval U PowerSeries.X = PowerSeries.X := by
   unfold polySeriesEval
   rw [PowerSeries.coe_eval₂Hom,PowerSeries.eval₂_X]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polySeriesEval_C_C (U : PowerSeries ℚ) (c : ℚ) :
+def polySeriesEval_C_C (U : PowerSeries ℚ) (c : ℚ) :
     polySeriesEval U (PowerSeries.C (Polynomial.C c)) = PowerSeries.C c := by
   rw [polySeriesEval_C,Polynomial.eval₂_C]
 
@@ -1793,7 +1793,7 @@ variable (hEX : E PowerSeries.X = PowerSeries.X)
 include hphi
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polynomial_eval_constantCoeff (p : Polynomial ℚ) :
+def polynomial_eval_constantCoeff (p : Polynomial ℚ) :
     PowerSeries.constantCoeff (phi p) = 
       p.eval₂ (algebraMap ℚ R) (PowerSeries.constantCoeff (phi Polynomial.X)) := by
   induction p using Polynomial.induction_on' with
@@ -1806,7 +1806,7 @@ lemma polynomial_eval_constantCoeff (p : Polynomial ℚ) :
 include hEC hEX
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma series_eval_constantCoeff (P : PowerSeries (Polynomial ℚ)) :
+def series_eval_constantCoeff (P : PowerSeries (Polynomial ℚ)) :
     PowerSeries.constantCoeff (E P) = 
       (PowerSeries.constantCoeff P).eval₂ (algebraMap ℚ R)
         (PowerSeries.constantCoeff (phi Polynomial.X)) := by
@@ -1817,7 +1817,7 @@ lemma series_eval_constantCoeff (P : PowerSeries (Polynomial ℚ)) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma series_eval_coeff_of_lower_constant (n : ℕ) (P : PowerSeries (Polynomial ℚ))
+def series_eval_coeff_of_lower_constant (n : ℕ) (P : PowerSeries (Polynomial ℚ))
     (hprev : ∀ m < n, ∃ c : ℚ, PowerSeries.coeff m P = Polynomial.C c) :
     PowerSeries.coeff n (E P) = 
       (PowerSeries.coeff n P).eval₂ (algebraMap ℚ R)
@@ -1854,7 +1854,7 @@ noncomputable section
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma eval_coeff_lower_constant (U : PowerSeries ℚ) (P : PowerSeries (Polynomial ℚ)) (n : ℕ)
+def eval_coeff_lower_constant (U : PowerSeries ℚ) (P : PowerSeries (Polynomial ℚ)) (n : ℕ)
     (hp : ∀ m < n, ∃ c : ℚ, PowerSeries.coeff m P = Polynomial.C c) :
     PowerSeries.coeff n (polySeriesEval U P) = 
       (PowerSeries.coeff n P).eval (PowerSeries.constantCoeff U) := by
@@ -1871,7 +1871,7 @@ lemma eval_coeff_lower_constant (U : PowerSeries ℚ) (P : PowerSeries (Polynomi
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polynomial_eq_of_cofinite_eval (p q : Polynomial ℚ)
+def polynomial_eq_of_cofinite_eval (p q : Polynomial ℚ)
     (h : ∀ z : ℚ, z ≠ 0 → z ≠ 1 → p.eval z = q.eval z) : p = q := by
   apply Polynomial.eq_of_infinite_eval_eq
   have hf : ({0,1} : Set ℚ).Finite := by simp
@@ -1883,7 +1883,7 @@ lemma polynomial_eq_of_cofinite_eval (p q : Polynomial ℚ)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma branch_series_invariant (P Q : PowerSeries (Polynomial ℚ))
+def branch_series_invariant (P Q : PowerSeries (Polynomial ℚ))
     (U V : ℚ → PowerSeries ℚ)
     (hU : ∀ z : ℚ, z ≠ 0 → z ≠ 1 → PowerSeries.constantCoeff (U z) = 1)
     (hV : ∀ z : ℚ, z ≠ 0 → z ≠ 1 → PowerSeries.constantCoeff (V z) = z)
@@ -1925,7 +1925,7 @@ namespace U1Ascent201
 noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polySeriesEval_embed (U : PowerSeries ℚ) (S : PowerSeries ℚ) :
+def polySeriesEval_embed (U : PowerSeries ℚ) (S : PowerSeries ℚ) :
  polySeriesEval U (S.map Polynomial.C) = S := by
  apply PowerSeries.ext
  intro n
@@ -1937,7 +1937,7 @@ lemma polySeriesEval_embed (U : PowerSeries ℚ) (S : PowerSeries ℚ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma polySeriesEval_const (z : ℚ) (P : PowerSeries (Polynomial ℚ)) :
+def polySeriesEval_const (z : ℚ) (P : PowerSeries (Polynomial ℚ)) :
  polySeriesEval (PowerSeries.C z) P = P.map (Polynomial.evalRingHom z) := by
  apply PowerSeries.ext
  intro n
@@ -1966,12 +1966,12 @@ variable {R : Type*} [CommRing R]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutteUDen_formula (x u : R) : tutteUDen x u = u^2*(u-1)^2*(1-(1-x)*u) := by
+def tutteUDen_formula (x u : R) : tutteUDen x u = u^2*(u-1)^2*(1-(1-x)*u) := by
  unfold tutteUDen
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutteVDen_formula (x v : R) : tutteVDen x v = v^2*(v-1)*(1-x+x*v)^2 := by
+def tutteVDen_formula (x v : R) : tutteVDen x v = v^2*(v-1)*(1-x+x*v)^2 := by
  unfold tutteVDen
  ring
 
@@ -2006,7 +2006,7 @@ def tutteQV (x v : R) : R := -tutteJ0 x v+tutteH x-4*x*v^2*tutteWnum x v/((v-1)*
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_QU_fraction (x u : R) (hu : u  ≠  0) (h1 : u-1  ≠  0)
+def tutte_QU_fraction (x u : R) (hu : u  ≠  0) (h1 : u-1  ≠  0)
  (ha : 1-(1-x)*u  ≠  0) : tutteQU x u = tutteUNum x u/tutteUDen x u := by
  rw [tutteUDen_formula]
  unfold tutteQU tutteI0 tutteH tutteVnum tutteUNum
@@ -2015,7 +2015,7 @@ lemma tutte_QU_fraction (x u : R) (hu : u  ≠  0) (h1 : u-1  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_QV_fraction (x v : R) (hv : v  ≠  0) (h1 : v-1  ≠  0)
+def tutte_QV_fraction (x v : R) (hv : v  ≠  0) (h1 : v-1  ≠  0)
  (ha : 1-x+x*v  ≠  0) : tutteQV x v = tutteVNum x v/tutteVDen x v := by
  rw [tutteVDen_formula]
  unfold tutteQV tutteJ0 tutteH tutteWnum tutteVNum
@@ -2024,7 +2024,7 @@ lemma tutte_QV_fraction (x v : R) (hv : v  ≠  0) (h1 : v-1  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_IminusC (x u f D : R) (hu : u  ≠  0) (ha : 1-(1-x)*u  ≠  0) :
+def tutte_IminusC (x u f D : R) (hu : u  ≠  0) (ha : 1-(1-x)*u  ≠  0) :
  tutteI x u D-tutteC x f = 4*(1-x)*tutteNI x u f D/(u^2*(1-(1-x)*u)) := by
  unfold tutteI tutteI0 tutteC tutteNI
  field_simp [hu,ha]
@@ -2032,7 +2032,7 @@ lemma tutte_IminusC (x u f D : R) (hu : u  ≠  0) (ha : 1-(1-x)*u  ≠  0) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_IsumQ (x u D : R) (h1 : u-1  ≠  0) :
+def tutte_IsumQ (x u D : R) (h1 : u-1  ≠  0) :
  tutteI x u D+tutteQU x u-tutteH x = 
  4*x*u*(1-(1-x)*u)*(x*(1-x)*(u-1)^2*D-tutteVnum x u)/(u-1)^2 := by
  unfold tutteI tutteQU
@@ -2041,7 +2041,7 @@ lemma tutte_IsumQ (x u D : R) (h1 : u-1  ≠  0) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_JsumQ (x v G : R) (h1 : v-1  ≠  0) (ha : 1-x+x*v  ≠  0) :
+def tutte_JsumQ (x v G : R) (h1 : v-1  ≠  0) (ha : 1-x+x*v  ≠  0) :
  tutteJ x v G+tutteQV x v-tutteH x = 
  4*x*v^2*(x^2*(1-x)*(v-1)*(1-x+x*v)^2*G-tutteWnum x v)/((v-1)*(1-x+x*v)^2) := by
  unfold tutteJ tutteQV
@@ -2050,7 +2050,7 @@ lemma tutte_JsumQ (x v G : R) (h1 : v-1  ≠  0) (ha : 1-x+x*v  ≠  0) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_U_product (x u f d0 d q : R) (hu : u  ≠  0) (h1 : u-1  ≠  0)
+def tutte_U_product (x u f d0 d q : R) (hu : u  ≠  0) (h1 : u-1  ≠  0)
  (ha : 1-(1-x)*u  ≠  0)
  (hs : x*u^2*(d0+u*d)-x*(1-u)-x*u*f+(1-x)*(1-u)*(f+(u-1)*q) = 0)
  (hd : (1-x)*d0 = x) :
@@ -2064,7 +2064,7 @@ lemma tutte_U_product (x u f d0 d q : R) (hu : u  ≠  0) (h1 : u-1  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_JminusC (x v f g : R) (hv : v  ≠  0) :
+def tutte_JminusC (x v f g : R) (hv : v  ≠  0) :
  tutteJ x v (f+(v-1)*g)-tutteC x f = 4*(1-x)*(v-1)*tutteSv x v f g/v^2 := by
  unfold tutteJ tutteJ0 tutteC tutteSv
  field_simp [hv]
@@ -2072,7 +2072,7 @@ lemma tutte_JminusC (x v f g : R) (hv : v  ≠  0) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_V_product (x v f g : R) (hv : v  ≠  0) (h1 : v-1  ≠  0)
+def tutte_V_product (x v f g : R) (hv : v  ≠  0) (h1 : v-1  ≠  0)
  (ha : 1-x+x*v  ≠  0) :
  (tutteJ x v (f+(v-1)*g)-tutteC x f)*
  (tutteJ x v (f+(v-1)*g)+tutteQV x v-tutteH x) = 
@@ -2089,7 +2089,7 @@ def invariantKernel {S : Type*} [CommRing S] (x u v : S) : S :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_I0_kernel (x u v : R) (hu : u  ≠  0) (hv : v  ≠  0)
+def tutte_I0_kernel (x u v : R) (hu : u  ≠  0) (hv : v  ≠  0)
  (ha : 1-(1-x)*u  ≠  0) :
  tutteI0 x u-tutteJ0 x v+4*(1-x)*x^2*(1-(1-x)*u)*(v-u)/u = 
  invariantKernel x u v*(4*(1-x)*(u+v-(1-x)*u*v)/(u^2*v^2*(1-(1-x)*u))) := by
@@ -2099,7 +2099,7 @@ lemma tutte_I0_kernel (x u v : R) (hu : u  ≠  0) (hv : v  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_IJ_kernel (x u v D G : R) (hx : x  ≠  0) (hu : u  ≠  0)
+def tutte_IJ_kernel (x u v D G : R) (hx : x  ≠  0) (hu : u  ≠  0)
  (hv : v  ≠  0) (h1 : 1-u  ≠  0) (ha : 1-(1-x)*u  ≠  0)
  (hk : invariantKernel x u v = 0)
  (hf : x*(1-u)*(v-u)+x*u*(1+x*(v-1))*(v-u)*G-x*u^2*(1-u)*D = 0) :
@@ -2121,7 +2121,7 @@ lemma tutte_IJ_kernel (x u v D G : R) (hx : x  ≠  0) (hu : u  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_complement {S : Type*} [CommRing S] [IsDomain S]
+def critical_complement {S : Type*} [CommRing S] [IsDomain S]
  (T E D p q : S) (hp : p^3-T*p^2+E*p-D = 0)
  (hq : q^3-T*q^2+E*q-D = 0) (hne : p  ≠  q) :
  (T-p-q)^3-T*(T-p-q)^2+E*(T-p-q)-D = 0 := by
@@ -2159,7 +2159,7 @@ def tuttePolyV : CatPS := 16*(1-catX)*catX*
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutteVBase_unit : IsUnit tutteVBase := by
+def tutteVBase_unit : IsUnit tutteVBase := by
  apply PowerSeries.isUnit_iff_constantCoeff.mpr
  have h : PowerSeries.constantCoeff tutteVBase = 1 := by simp [tutteVBase,catX,catU]
  rw [h]
@@ -2168,7 +2168,7 @@ lemma tutteVBase_unit : IsUnit tutteVBase := by
 variable {K : Type*} [Field K]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tuttePolyU (phi : CatPS →+* K)
+def map_tuttePolyU (phi : CatPS →+* K)
  (hu : phi catU  ≠  0) (h1 : phi catU-1  ≠  0)
  (ha : 1-(1-phi catX)*phi catU  ≠  0) :
  phi tuttePolyU = (tutteI (phi catX) (phi catU) (phi Dcat)-tutteC (phi catX) (phi (embedQ ftotal)))*
@@ -2197,7 +2197,7 @@ lemma map_tuttePolyU (phi : CatPS →+* K)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tuttePolyV (phi : CatPS →+* K)
+def map_tuttePolyV (phi : CatPS →+* K)
  (hv : phi catU  ≠  0) (h1 : phi catU-1  ≠  0)
  (ha : 1-phi catX+phi catX*phi catU  ≠  0) :
  phi tuttePolyV = (tutteJ (phi catX) (phi catU) (phi Gcat)-tutteC (phi catX) (phi (embedQ ftotal)))*
@@ -2226,7 +2226,7 @@ lemma map_tuttePolyV (phi : CatPS →+* K)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma kernel_one_u (x u v : K) (hx : x  ≠  0) (hb : 1-x+x*v  ≠  0)
+def kernel_one_u (x u v : K) (hx : x  ≠  0) (hb : 1-x+x*v  ≠  0)
  (hv1 : v-1  ≠  0) (hk : invariantKernel x u v = 0) : 1-u  ≠  0 := by
  intro he
  have hu : u = 1 := (sub_eq_zero.mp he).symm
@@ -2238,7 +2238,7 @@ lemma kernel_one_u (x u v : K) (hx : x  ≠  0) (hb : 1-x+x*v  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma kernel_a_u (x u v : K) (hx : x  ≠  0) (hv : v  ≠  0)
+def kernel_a_u (x u v : K) (hx : x  ≠  0) (hv : v  ≠  0)
  (hk : invariantKernel x u v = 0) : 1-(1-x)*u  ≠  0 := by
  intro he
  have hh : x^2*v^2 = 0 := by
@@ -2249,7 +2249,7 @@ lemma kernel_a_u (x u v : K) (hx : x  ≠  0) (hv : v  ≠  0)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_Q_kernel (x u v : K) (hu : u  ≠  0) (hv : v  ≠  0)
+def tutte_Q_kernel (x u v : K) (hu : u  ≠  0) (hv : v  ≠  0)
  (hu1 : u-1  ≠  0) (hv1 : v-1  ≠  0) (ha : 1-(1-x)*u  ≠  0)
  (hb : 1-x+x*v  ≠  0) (hk : invariantKernel x u v = 0) :
  tutteQU x u = tutteQV x v := by
@@ -2274,7 +2274,7 @@ noncomputable section
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma paired_tutte_images {K : Type*} [Field K] (phi psi : CatPS →+* K)
+def paired_tutte_images {K : Type*} [Field K] (phi psi : CatPS →+* K)
  (hxeq : psi catX = phi catX) (hfeq : psi (embedQ ftotal) = phi (embedQ ftotal))
  (hx : phi catX  ≠  0) (hu : phi catU  ≠  0) (hv : psi catU  ≠  0)
  (hv1 : psi catU-1  ≠  0) (hb : 1-phi catX+phi catX*psi catU  ≠  0)
@@ -2305,30 +2305,30 @@ abbrev evalAt (z : ℚ) : CatPS →+* PowerSeries ℚ := PowerSeries.map (Polyno
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fracQ_inj : Function.Injective fracQ := IsFractionRing.injective _ _
+def fracQ_inj : Function.Injective fracQ := IsFractionRing.injective _ _
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fracQ_ne {S : PowerSeries ℚ} (h : S  ≠  0) : fracQ S  ≠  0 := by
+def fracQ_ne {S : PowerSeries ℚ} (h : S  ≠  0) : fracQ S  ≠  0 := by
  intro he
  apply h
  apply fracQ_inj
  simpa only [map_zero] using he
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma series_ne_of_const {S : PowerSeries ℚ} (h : PowerSeries.constantCoeff S  ≠  0) : S  ≠  0 := by
+def series_ne_of_const {S : PowerSeries ℚ} (h : PowerSeries.constantCoeff S  ≠  0) : S  ≠  0 := by
  intro he
  apply h
  simp only [he,map_zero]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fracQ_X_ne : fracQ (PowerSeries.X : PowerSeries ℚ)  ≠  0 := by
+def fracQ_X_ne : fracQ (PowerSeries.X : PowerSeries ℚ)  ≠  0 := by
  apply fracQ_ne
  intro he
  have h := congrArg (PowerSeries.coeff 1) he
  simpa using h
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fracQ_base_ne (S : PowerSeries ℚ) : 1-fracQ PowerSeries.X+fracQ PowerSeries.X*fracQ S  ≠  0 := by
+def fracQ_base_ne (S : PowerSeries ℚ) : 1-fracQ PowerSeries.X+fracQ PowerSeries.X*fracQ S  ≠  0 := by
  have hn : (1-PowerSeries.X+PowerSeries.X*S : PowerSeries ℚ)  ≠  0 := by
   apply series_ne_of_const
   simp
@@ -2336,30 +2336,30 @@ lemma fracQ_base_ne (S : PowerSeries ℚ) : 1-fracQ PowerSeries.X+fracQ PowerSer
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma evalAt_U (z : ℚ) : evalAt z catU = PowerSeries.C z := by
+def evalAt_U (z : ℚ) : evalAt z catU = PowerSeries.C z := by
  simp only [evalAt,catU,PowerSeries.map_C,Polynomial.coe_evalRingHom,Polynomial.eval_X]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma evalAt_X (z : ℚ) : evalAt z catX = PowerSeries.X := PowerSeries.map_X _
+def evalAt_X (z : ℚ) : evalAt z catX = PowerSeries.X := PowerSeries.map_X _
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma evalAt_embed (z : ℚ) (S : PowerSeries ℚ) : evalAt z (embedQ S) = S := eval_embedded_constants z S
+def evalAt_embed (z : ℚ) (S : PowerSeries ℚ) : evalAt z (embedQ S) = S := eval_embedded_constants z S
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma evalAt_D (z : ℚ) : evalAt z Dcat = FPS z z := by
+def evalAt_D (z : ℚ) : evalAt z Dcat = FPS z z := by
  simp only [evalAt,Dcat,map_FPS,Polynomial.coe_evalRingHom,Polynomial.eval_X]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma evalAt_G (z : ℚ) : evalAt z Gcat = FPS 1 z := by
+def evalAt_G (z : ℚ) : evalAt z Gcat = FPS 1 z := by
  simp only [evalAt,Gcat,map_FPS,Polynomial.coe_evalRingHom,Polynomial.eval_X,Polynomial.eval_one]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma eval_FPS_C_C (U : PowerSeries ℚ) (a b : ℚ) :
+def eval_FPS_C_C (U : PowerSeries ℚ) (a b : ℚ) :
  polySeriesEval U (FPS (Polynomial.C a) (Polynomial.C b)) = FPS a b := by
  rw [← map_FPS (Polynomial.C : ℚ →+* Polynomial ℚ) a b,polySeriesEval_embed]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma eval_FPS_1_C (U : PowerSeries ℚ) (b : ℚ) :
+def eval_FPS_1_C (U : PowerSeries ℚ) (b : ℚ) :
  polySeriesEval U (FPS (1 : Polynomial ℚ) (Polynomial.C b)) = FPS 1 b := by
  have h : FPS (1 : Polynomial ℚ) (Polynomial.C b) = embedQ (FPS 1 b) := by
   simpa only [map_one] using (map_FPS (Polynomial.C : ℚ →+* Polynomial ℚ) 1 b).symm
@@ -2367,7 +2367,7 @@ lemma eval_FPS_1_C (U : PowerSeries ℚ) (b : ℚ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_U_branch (z : ℚ) (hz0 : z  ≠  0) (hz1 : z  ≠  1) (U : PowerSeries ℚ)
+def tutte_U_branch (z : ℚ) (hz0 : z  ≠  0) (hz1 : z  ≠  1) (U : PowerSeries ℚ)
  (hc : PowerSeries.constantCoeff U = 1)
  (hk : invariantKernel PowerSeries.X U (PowerSeries.C z) = 0) :
  polySeriesEval U tuttePolyU = evalAt z tuttePolyV := by
@@ -2418,7 +2418,7 @@ namespace U1Ascent201
 noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_V_branch (z : ℚ) (hz0 : z  ≠  0) (hz1 : z  ≠  1) (V : PowerSeries ℚ)
+def tutte_V_branch (z : ℚ) (hz0 : z  ≠  0) (hz1 : z  ≠  1) (V : PowerSeries ℚ)
  (hc : PowerSeries.constantCoeff V = z)
  (hk : invariantKernel PowerSeries.X (PowerSeries.C z) V = 0) :
  polySeriesEval V tuttePolyV = evalAt z tuttePolyU := by
@@ -2481,14 +2481,14 @@ def criticalH : Polynomial QPS :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalH_monic : criticalH.Monic := by
+def criticalH_monic : criticalH.Monic := by
   unfold criticalH
   apply Polynomial.monic_X_pow_add
   compute_degree <;> norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalH_root_lift (eps : ℚ) (heps : eps^2 = 1) :
+def criticalH_root_lift (eps : ℚ) (heps : eps^2 = 1) :
     ∃ z : QPS, criticalH.IsRoot z ∧ PowerSeries.constantCoeff z = eps := by
   let I : Ideal QPS := Ideal.span {PowerSeries.X}
   haveI : HenselianRing QPS I := inferInstance
@@ -2516,7 +2516,7 @@ lemma criticalH_root_lift (eps : ℚ) (heps : eps^2 = 1) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalH_two_roots : ∃ zp zm : QPS,
+def criticalH_two_roots : ∃ zp zm : QPS,
     criticalH.IsRoot zp ∧ PowerSeries.constantCoeff zp = 1 ∧
     criticalH.IsRoot zm ∧ PowerSeries.constantCoeff zm = (-1) := by
   obtain ⟨zp,hp,hpc⟩ := criticalH_root_lift 1 (by norm_num)
@@ -2527,7 +2527,7 @@ lemma criticalH_two_roots : ∃ zp zm : QPS,
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma lift_monic_series_root (p : Polynomial QPS) (hp : p.Monic) (c : ℚ)
+def lift_monic_series_root (p : Polynomial QPS) (hp : p.Monic) (c : ℚ)
     (hv : PowerSeries.constantCoeff (p.eval (PowerSeries.C c)) = 0)
     (hd : PowerSeries.constantCoeff (p.derivative.eval (PowerSeries.C c)) ≠ 0) :
     ∃ z : QPS, p.IsRoot z ∧ PowerSeries.constantCoeff z = c := by
@@ -2555,7 +2555,7 @@ def kernelPoly {R : Type*} [CommRing R] (x u v : R) : R :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma kernelPoly_expanded {R : Type*} [CommRing R] (x u v : R) :
+def kernelPoly_expanded {R : Type*} [CommRing R] (x u v : R) :
     kernelPoly x u v = (1-x)*(1-x+x*v)*u^2+
       (-(1-x)-(1-x+x^2)*v+x^2*v^2)*u+(1-x)*v := by
   unfold kernelPoly
@@ -2563,7 +2563,7 @@ lemma kernelPoly_expanded {R : Type*} [CommRing R] (x u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma kernelU_root (z : ℚ) (hz1 : z ≠ 1) :
+def kernelU_root (z : ℚ) (hz1 : z ≠ 1) :
     ∃ U : QPS, kernelPoly PowerSeries.X U (PowerSeries.C z) = 0 ∧
       PowerSeries.constantCoeff U = 1 := by
   let a : QPS := 1-PowerSeries.X
@@ -2614,7 +2614,7 @@ lemma kernelU_root (z : ℚ) (hz1 : z ≠ 1) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma kernelPoly_asv {R : Type*} [CommRing R] (x u v : R) :
+def kernelPoly_asv {R : Type*} [CommRing R] (x u v : R) :
     kernelPoly x u v = (x^2*u)*v^2+
       ((1-x)-(1-x+x^2)*u+x*(1-x)*u^2)*v+(1-x)*u*((1-x)*u-1) := by
   unfold kernelPoly
@@ -2622,13 +2622,13 @@ lemma kernelPoly_asv {R : Type*} [CommRing R] (x u v : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma reverse_quadratic_root {R : Type*} [CommRing R] (a b c w v : R)
+def reverse_quadratic_root {R : Type*} [CommRing R] (a b c w v : R)
     (h : c*w^2+b*w+a = 0) (hi : w*v = 1) : a*v^2+b*v+c = 0 := by
   linear_combination v^2*h-(c*(w*v+1)+b*v)*hi
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma kernelV_root (z : ℚ) (hz0 : z ≠ 0) (hz1 : z ≠ 1) :
+def kernelV_root (z : ℚ) (hz0 : z ≠ 0) (hz1 : z ≠ 1) :
     ∃ V : QPS, kernelPoly PowerSeries.X (PowerSeries.C z) V = 0 ∧
       PowerSeries.constantCoeff V = z := by
   let a : QPS := 1-PowerSeries.X
@@ -2703,7 +2703,7 @@ namespace U1Ascent201
 noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_polynomial_constant : ∃ B : PowerSeries ℚ,
+def tutte_polynomial_constant : ∃ B : PowerSeries ℚ,
  tuttePolyU = embedQ B ∧ tuttePolyV = embedQ B := by
  classical
  have hex : ∀ z : ℚ, ∃ U V : PowerSeries ℚ, ∀ hz0 : z  ≠  0, ∀ hz1 : z  ≠  1,
@@ -2751,7 +2751,7 @@ noncomputable section
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalH_root_inverse (eps : ℚ) (heps : eps^2 = 1) :
+def criticalH_root_inverse (eps : ℚ) (heps : eps^2 = 1) :
     ∃ z w : QPS, criticalH.IsRoot z ∧ z*w = 1 ∧ PowerSeries.constantCoeff w = eps := by
   obtain ⟨z,hz,hc⟩ := criticalH_root_lift eps heps
   have hu : IsUnit z := by
@@ -2787,7 +2787,7 @@ def criticalHvalue {R : Type*} [CommRing R] (t z : R) : R :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalB3_certificate {R : Type*} [CommRing R] (t z w : R) :
+def criticalB3_certificate {R : Type*} [CommRing R] (t z w : R) :
     criticalB3 (t^2) (1+t*w) = t^2*w^3*criticalHvalue t z+
       t^2*(1-w*z)*(1+w*z+(w*z)^2+t*w*(1+w*z)+(t^4-1)*w^2) := by
   unfold criticalB3 criticalHvalue
@@ -2795,7 +2795,7 @@ lemma criticalB3_certificate {R : Type*} [CommRing R] (t z w : R) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalB3_root_lift (eps : ℚ) (heps : eps^2 = 1) :
+def criticalB3_root_lift (eps : ℚ) (heps : eps^2 = 1) :
     ∃ u : QPS, criticalB3 (PowerSeries.X^2) u = 0 ∧
       PowerSeries.constantCoeff u = 1 ∧ PowerSeries.coeff 1 u = eps := by
   obtain ⟨z,w,hz,hw,hc⟩ := criticalH_root_inverse eps heps
@@ -2811,7 +2811,7 @@ lemma criticalB3_root_lift (eps : ℚ) (heps : eps^2 = 1) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalB3_two_roots : ∃ up um : QPS,
+def criticalB3_two_roots : ∃ up um : QPS,
     criticalB3 (PowerSeries.X^2) up = 0 ∧ PowerSeries.constantCoeff up = 1 ∧
       PowerSeries.coeff 1 up = 1 ∧
     criticalB3 (PowerSeries.X^2) um = 0 ∧ PowerSeries.constantCoeff um = 1 ∧
@@ -2863,103 +2863,103 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteUNum (phi : R →+* S) (x u : R) :
+def map_tutteUNum (phi : R →+* S) (x u : R) :
  phi (tutteUNum x u) = tutteUNum (phi x) (phi u) := by
  simp only [tutteUNum,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteUDen (phi : R →+* S) (x u : R) :
+def map_tutteUDen (phi : R →+* S) (x u : R) :
  phi (tutteUDen x u) = tutteUDen (phi x) (phi u) := by
  simp only [tutteUDen,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteINum (phi : R →+* S) (x u D : R) :
+def map_tutteINum (phi : R →+* S) (x u D : R) :
  phi (tutteINum x u D) = tutteINum (phi x) (phi u) (phi D) := by
  simp only [tutteINum,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteIDen (phi : R →+* S) (x u : R) :
+def map_tutteIDen (phi : R →+* S) (x u : R) :
  phi (tutteIDen x u) = tutteIDen (phi x) (phi u) := by
  simp only [tutteIDen,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteINumD (phi : R →+* S) (x u D e : R) :
+def map_tutteINumD (phi : R →+* S) (x u D e : R) :
  phi (tutteINumD x u D e) = tutteINumD (phi x) (phi u) (phi D) (phi e) := by
  simp only [tutteINumD,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteIDenD (phi : R →+* S) (x u : R) :
+def map_tutteIDenD (phi : R →+* S) (x u : R) :
  phi (tutteIDenD x u) = tutteIDenD (phi x) (phi u) := by
  simp only [tutteIDenD,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteUNumD (phi : R →+* S) (x u : R) :
+def map_tutteUNumD (phi : R →+* S) (x u : R) :
  phi (tutteUNumD x u) = tutteUNumD (phi x) (phi u) := by
  simp only [tutteUNumD,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_tutteUDenD (phi : R →+* S) (x u : R) :
+def map_tutteUDenD (phi : R →+* S) (x u : R) :
  phi (tutteUDenD x u) = tutteUDenD (phi x) (phi u) := by
  simp only [tutteUDenD,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalUNumReduced (phi : R →+* S) (t w : R) :
+def map_criticalUNumReduced (phi : R →+* S) (t w : R) :
  phi (criticalUNumReduced t w) = criticalUNumReduced (phi t) (phi w) := by
  simp only [criticalUNumReduced,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalUDenReduced (phi : R →+* S) (t w : R) :
+def map_criticalUDenReduced (phi : R →+* S) (t w : R) :
  phi (criticalUDenReduced t w) = criticalUDenReduced (phi t) (phi w) := by
  simp only [criticalUDenReduced,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalICrossReduced (phi : R →+* S) (t w D e : R) :
+def map_criticalICrossReduced (phi : R →+* S) (t w D e : R) :
  phi (criticalICrossReduced t w D e) = criticalICrossReduced (phi t) (phi w) (phi D) (phi e) := by
  simp only [criticalICrossReduced,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalFactor (phi : R →+* S) (x u : R) :
+def map_criticalFactor (phi : R →+* S) (x u : R) :
  phi (criticalFactor x u) = criticalFactor (phi x) (phi u) := by
  simp only [criticalFactor,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_countCubic (phi : R →+* S) (x C : R) :
+def map_countCubic (phi : R →+* S) (x C : R) :
  phi (countCubic x C) = countCubic (phi x) (phi C) := by
  simp only [countCubic,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalTrace (phi : R →+* S) (x : R) :
+def map_criticalTrace (phi : R →+* S) (x : R) :
  phi (criticalTrace x) = criticalTrace (phi x) := by
  simp only [criticalTrace,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalE2 (phi : R →+* S) (x : R) :
+def map_criticalE2 (phi : R →+* S) (x : R) :
  phi (criticalE2 x) = criticalE2 (phi x) := by
  simp only [criticalE2,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalDet (phi : R →+* S) (x : R) :
+def map_criticalDet (phi : R →+* S) (x : R) :
  phi (criticalDet x) = criticalDet (phi x) := by
  simp only [criticalDet,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_criticalValue (phi : R →+* S) (x z : R) :
+def map_criticalValue (phi : R →+* S) (x z : R) :
  phi (criticalValue x z) = criticalValue (phi x) (phi z) := by
  simp only [criticalValue,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_zero,
   map_criticalTrace,map_criticalE2,map_criticalDet]
@@ -2974,23 +2974,23 @@ set_option maxHeartbeats 1600000 in
 abbrev qFrac : QPS →+* QCFrac := algebraMap _ _
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma qFrac_inj : Function.Injective qFrac := IsFractionRing.injective _ _
+def qFrac_inj : Function.Injective qFrac := IsFractionRing.injective _ _
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma qFrac_ne {S : QPS} (h : S  ≠  0) : qFrac S  ≠  0 := by
+def qFrac_ne {S : QPS} (h : S  ≠  0) : qFrac S  ≠  0 := by
  intro he
  apply h
  apply qFrac_inj
  simpa only [map_zero] using he
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma qps_ne_const {S : QPS} (h : PowerSeries.constantCoeff S  ≠  0) : S  ≠  0 := by
+def qps_ne_const {S : QPS} (h : PowerSeries.constantCoeff S  ≠  0) : S  ≠  0 := by
  intro he
  apply h
  simp only [he,map_zero]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma qpsX_ne : (PowerSeries.X : QPS)  ≠  0 := by
+def qpsX_ne : (PowerSeries.X : QPS)  ≠  0 := by
  intro he
  have hh := congrArg (PowerSeries.coeff 1) he
  simpa using hh
@@ -3002,12 +3002,12 @@ set_option maxHeartbeats 1600000 in
 abbrev squareQ : QPS →+* QPS := (PowerSeries.expand 2 (by decide)).toRingHom
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma squareQ_X : squareQ (PowerSeries.X : QPS) = PowerSeries.X^2 := by
+def squareQ_X : squareQ (PowerSeries.X : QPS) = PowerSeries.X^2 := by
  change PowerSeries.expand 2 (by decide) PowerSeries.X = PowerSeries.X^2
  exact PowerSeries.expand_X 2 (by decide)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma squareQ_coeff (n : ℕ) (S : QPS) : PowerSeries.coeff (2*n) (squareQ S) = PowerSeries.coeff n S := by
+def squareQ_coeff (n : ℕ) (S : QPS) : PowerSeries.coeff (2*n) (squareQ S) = PowerSeries.coeff n S := by
  change PowerSeries.coeff (2*n) (PowerSeries.expand 2 (by decide) S) = PowerSeries.coeff n S
  exact PowerSeries.coeff_expand_mul 2 (by decide) S n
 set_option maxRecDepth 10000 in
@@ -3016,17 +3016,17 @@ noncomputable def criticalEval (w : QPS) : PowerSeries (Polynomial ℚ) →+* QP
  (polySeriesEval (1+PowerSeries.X*w)).comp (PowerSeries.expand 2 (by decide)).toRingHom
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalEval_X (w : QPS) : criticalEval w PowerSeries.X = PowerSeries.X^2 := by
+def criticalEval_X (w : QPS) : criticalEval w PowerSeries.X = PowerSeries.X^2 := by
  change polySeriesEval _ (PowerSeries.expand 2 (by decide) PowerSeries.X) = _
  rw [PowerSeries.expand_X,map_pow,polySeriesEval_X]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalEval_U (w : QPS) : criticalEval w (PowerSeries.C Polynomial.X) = 1+PowerSeries.X*w := by
+def criticalEval_U (w : QPS) : criticalEval w (PowerSeries.C Polynomial.X) = 1+PowerSeries.X*w := by
  change polySeriesEval _ (PowerSeries.expand 2 (by decide) (PowerSeries.C Polynomial.X)) = _
  rw [PowerSeries.expand_C,polySeriesEval_C,Polynomial.eval₂_X]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma criticalEval_embed (w S : QPS) : criticalEval w (S.map Polynomial.C) = squareQ S := by
+def criticalEval_embed (w S : QPS) : criticalEval w (S.map Polynomial.C) = squareQ S := by
  change polySeriesEval _ (PowerSeries.expand 2 (by decide) (S.map Polynomial.C)) = _
  rw [← PowerSeries.map_expand,polySeriesEval_embed]
  rfl
@@ -3034,7 +3034,7 @@ end
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_param_root (eps : ℚ) (heps : eps^2 = 1) :
+def critical_param_root (eps : ℚ) (heps : eps^2 = 1) :
  ∃ w : QPS, criticalFactor (PowerSeries.X^2) (1+PowerSeries.X*w) = 0 ∧
  PowerSeries.constantCoeff w = eps := by
  obtain ⟨z,w,hz,hw,hc⟩ := criticalH_root_inverse eps heps
@@ -3049,7 +3049,7 @@ lemma critical_param_root (eps : ℚ) (heps : eps^2 = 1) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_denominators (w : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps) (he : eps  ≠  0) :
+def critical_denominators (w : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps) (he : eps  ≠  0) :
  tutteIDen (PowerSeries.X^2) (1+PowerSeries.X*w)  ≠  0 ∧
  tutteUDen (PowerSeries.X^2) (1+PowerSeries.X*w)  ≠  0 := by
  have hu : (1+PowerSeries.X*w : QPS)  ≠  0 := by apply qps_ne_const; simp
@@ -3077,7 +3077,7 @@ lemma critical_denominators (w : QPS) (eps : ℚ) (hc : PowerSeries.constantCoef
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_Icross_ne (w D e : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps)
+def critical_Icross_ne (w D e : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps)
  (he : eps^2 = 1) :
  tutteINumD (PowerSeries.X^2) (1+PowerSeries.X*w) D e*
  tutteIDen (PowerSeries.X^2) (1+PowerSeries.X*w)-
@@ -3091,7 +3091,7 @@ lemma critical_Icross_ne (w D e : QPS) (eps : ℚ) (hc : PowerSeries.constantCoe
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_Q_values_distinct (wp wm : QPS)
+def critical_Q_values_distinct (wp wm : QPS)
  (hp : PowerSeries.constantCoeff wp = 1) (hm : PowerSeries.constantCoeff wm = (-1)) :
  qFrac (tutteUNum (PowerSeries.X^2) (1+PowerSeries.X*wp))/
  qFrac (tutteUDen (PowerSeries.X^2) (1+PowerSeries.X*wp))  ≠ 
@@ -3129,13 +3129,13 @@ set_option maxHeartbeats 1600000 in
 def catalyticD (P : CPS) : CPS := PowerSeries.mk (fun n => Polynomial.derivative (PowerSeries.coeff n P))
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalyticD_add (P Q : CPS) : catalyticD (P+Q) = catalyticD P+catalyticD Q := by
+def catalyticD_add (P Q : CPS) : catalyticD (P+Q) = catalyticD P+catalyticD Q := by
  apply PowerSeries.ext
  intro n
  simp [catalyticD]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalyticD_mul (P Q : CPS) : catalyticD (P*Q) = P*catalyticD Q+Q*catalyticD P := by
+def catalyticD_mul (P Q : CPS) : catalyticD (P*Q) = P*catalyticD Q+Q*catalyticD P := by
  apply PowerSeries.ext
  intro n
  simp only [catalyticD,PowerSeries.coeff_mk,PowerSeries.coeff_mul,map_sum,map_add,
@@ -3157,7 +3157,7 @@ lemma catalyticD_mul (P Q : CPS) : catalyticD (P*Q) = P*catalyticD Q+Q*catalytic
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalyticD_smul (c : ℚ) (P : CPS) : catalyticD (c • P) = c • catalyticD P := by
+def catalyticD_smul (c : ℚ) (P : CPS) : catalyticD (c • P) = c • catalyticD P := by
  apply PowerSeries.ext
  intro n
  simp [catalyticD]
@@ -3176,14 +3176,14 @@ def catalyticDerivation : Derivation ℚ CPS CPS where
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalyticDerivation_X : catalyticDerivation (PowerSeries.X : CPS) = 0 := by
+def catalyticDerivation_X : catalyticDerivation (PowerSeries.X : CPS) = 0 := by
  change catalyticD (PowerSeries.X : CPS) = 0
  apply PowerSeries.ext
  intro n
  by_cases hn : n = 1 <;> simp [catalyticD,PowerSeries.coeff_X,hn]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalyticDerivation_U : catalyticDerivation (PowerSeries.C Polynomial.X : CPS) = 1 := by
+def catalyticDerivation_U : catalyticDerivation (PowerSeries.C Polynomial.X : CPS) = 1 := by
  change catalyticD (PowerSeries.C Polynomial.X : CPS) = 1
  apply PowerSeries.ext
  intro n
@@ -3192,7 +3192,7 @@ lemma catalyticDerivation_U : catalyticDerivation (PowerSeries.C Polynomial.X : 
  · simp [catalyticDerivation,catalyticD,PowerSeries.coeff_C,hn]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalyticDerivation_embed (S : PowerSeries ℚ) : catalyticDerivation (S.map Polynomial.C) = 0 := by
+def catalyticDerivation_embed (S : PowerSeries ℚ) : catalyticDerivation (S.map Polynomial.C) = 0 := by
  change catalyticD (S.map Polynomial.C) = 0
  apply PowerSeries.ext
  intro n
@@ -3210,132 +3210,132 @@ namespace U1Ascent201
 noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_2 : catalyticDerivation (2 : CPS) = 0 := by
+def cat_deriv_num_2 : catalyticDerivation (2 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 2
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_3 : catalyticDerivation (3 : CPS) = 0 := by
+def cat_deriv_num_3 : catalyticDerivation (3 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 3
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_4 : catalyticDerivation (4 : CPS) = 0 := by
+def cat_deriv_num_4 : catalyticDerivation (4 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 4
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_5 : catalyticDerivation (5 : CPS) = 0 := by
+def cat_deriv_num_5 : catalyticDerivation (5 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 5
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_8 : catalyticDerivation (8 : CPS) = 0 := by
+def cat_deriv_num_8 : catalyticDerivation (8 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 8
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_9 : catalyticDerivation (9 : CPS) = 0 := by
+def cat_deriv_num_9 : catalyticDerivation (9 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 9
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_12 : catalyticDerivation (12 : CPS) = 0 := by
+def cat_deriv_num_12 : catalyticDerivation (12 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 12
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_16 : catalyticDerivation (16 : CPS) = 0 := by
+def cat_deriv_num_16 : catalyticDerivation (16 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 16
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_20 : catalyticDerivation (20 : CPS) = 0 := by
+def cat_deriv_num_20 : catalyticDerivation (20 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 20
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_24 : catalyticDerivation (24 : CPS) = 0 := by
+def cat_deriv_num_24 : catalyticDerivation (24 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 24
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_28 : catalyticDerivation (28 : CPS) = 0 := by
+def cat_deriv_num_28 : catalyticDerivation (28 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 28
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_32 : catalyticDerivation (32 : CPS) = 0 := by
+def cat_deriv_num_32 : catalyticDerivation (32 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 32
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_36 : catalyticDerivation (36 : CPS) = 0 := by
+def cat_deriv_num_36 : catalyticDerivation (36 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 36
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_40 : catalyticDerivation (40 : CPS) = 0 := by
+def cat_deriv_num_40 : catalyticDerivation (40 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 40
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_48 : catalyticDerivation (48 : CPS) = 0 := by
+def cat_deriv_num_48 : catalyticDerivation (48 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 48
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_60 : catalyticDerivation (60 : CPS) = 0 := by
+def cat_deriv_num_60 : catalyticDerivation (60 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 60
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_64 : catalyticDerivation (64 : CPS) = 0 := by
+def cat_deriv_num_64 : catalyticDerivation (64 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 64
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_68 : catalyticDerivation (68 : CPS) = 0 := by
+def cat_deriv_num_68 : catalyticDerivation (68 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 68
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_72 : catalyticDerivation (72 : CPS) = 0 := by
+def cat_deriv_num_72 : catalyticDerivation (72 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 72
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_80 : catalyticDerivation (80 : CPS) = 0 := by
+def cat_deriv_num_80 : catalyticDerivation (80 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 80
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_84 : catalyticDerivation (84 : CPS) = 0 := by
+def cat_deriv_num_84 : catalyticDerivation (84 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 84
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_92 : catalyticDerivation (92 : CPS) = 0 := by
+def cat_deriv_num_92 : catalyticDerivation (92 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 92
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_108 : catalyticDerivation (108 : CPS) = 0 := by
+def cat_deriv_num_108 : catalyticDerivation (108 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 108
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_128 : catalyticDerivation (128 : CPS) = 0 := by
+def cat_deriv_num_128 : catalyticDerivation (128 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 128
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_136 : catalyticDerivation (136 : CPS) = 0 := by
+def cat_deriv_num_136 : catalyticDerivation (136 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 136
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_192 : catalyticDerivation (192 : CPS) = 0 := by
+def cat_deriv_num_192 : catalyticDerivation (192 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 192
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_204 : catalyticDerivation (204 : CPS) = 0 := by
+def cat_deriv_num_204 : catalyticDerivation (204 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 204
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_240 : catalyticDerivation (240 : CPS) = 0 := by
+def cat_deriv_num_240 : catalyticDerivation (240 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 240
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_276 : catalyticDerivation (276 : CPS) = 0 := by
+def cat_deriv_num_276 : catalyticDerivation (276 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 276
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_336 : catalyticDerivation (336 : CPS) = 0 := by
+def cat_deriv_num_336 : catalyticDerivation (336 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 336
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_num_432 : catalyticDerivation (432 : CPS) = 0 := by
+def cat_deriv_num_432 : catalyticDerivation (432 : CPS) = 0 := by
  exact catalyticDerivation.map_natCast 432
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_tutteINum (D : CPS) : catalyticDerivation (tutteINum PowerSeries.X (PowerSeries.C Polynomial.X) D) = 
+def cat_deriv_tutteINum (D : CPS) : catalyticDerivation (tutteINum PowerSeries.X (PowerSeries.C Polynomial.X) D) = 
  tutteINumD PowerSeries.X (PowerSeries.C Polynomial.X) D (catalyticDerivation D) := by
  unfold tutteINum tutteINumD
  simp [Derivation.leibniz,Derivation.leibniz_pow,catalyticDerivation_X,catalyticDerivation_U,
@@ -3375,7 +3375,7 @@ lemma cat_deriv_tutteINum (D : CPS) : catalyticDerivation (tutteINum PowerSeries
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_tutteIDen : catalyticDerivation (tutteIDen PowerSeries.X (PowerSeries.C Polynomial.X)) = 
+def cat_deriv_tutteIDen : catalyticDerivation (tutteIDen PowerSeries.X (PowerSeries.C Polynomial.X)) = 
  tutteIDenD PowerSeries.X (PowerSeries.C Polynomial.X) := by
  unfold tutteIDen tutteIDenD
  simp [Derivation.leibniz,Derivation.leibniz_pow,catalyticDerivation_X,catalyticDerivation_U,
@@ -3415,7 +3415,7 @@ lemma cat_deriv_tutteIDen : catalyticDerivation (tutteIDen PowerSeries.X (PowerS
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_tutteUNum : catalyticDerivation (tutteUNum PowerSeries.X (PowerSeries.C Polynomial.X)) = 
+def cat_deriv_tutteUNum : catalyticDerivation (tutteUNum PowerSeries.X (PowerSeries.C Polynomial.X)) = 
  tutteUNumD PowerSeries.X (PowerSeries.C Polynomial.X) := by
  unfold tutteUNum tutteUNumD
  simp [Derivation.leibniz,Derivation.leibniz_pow,catalyticDerivation_X,catalyticDerivation_U,
@@ -3455,7 +3455,7 @@ lemma cat_deriv_tutteUNum : catalyticDerivation (tutteUNum PowerSeries.X (PowerS
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cat_deriv_tutteUDen : catalyticDerivation (tutteUDen PowerSeries.X (PowerSeries.C Polynomial.X)) = 
+def cat_deriv_tutteUDen : catalyticDerivation (tutteUDen PowerSeries.X (PowerSeries.C Polynomial.X)) = 
  tutteUDenD PowerSeries.X (PowerSeries.C Polynomial.X) := by
  unfold tutteUDen tutteUDenD
  simp [Derivation.leibniz,Derivation.leibniz_pow,catalyticDerivation_X,catalyticDerivation_U,
@@ -3501,7 +3501,7 @@ section
 variable {K : Type*} [Field K]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma discriminant_from_differentiated_product
+def discriminant_from_differentiated_product
  (B c h ni di nq dq nip dip nqp dqp : K)
  (hdi : di  ≠  0) (hdq : dq  ≠  0)
  (hcross : nip*di-ni*dip  ≠  0) (hq : nqp*dq-nq*dqp = 0)
@@ -3552,7 +3552,7 @@ def hCat : CatPS := embedQ (4*PowerSeries.X*
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutteI_fraction {K : Type*} [Field K] (x u D : K)
+def tutteI_fraction {K : Type*} [Field K] (x u D : K)
  (hu : u  ≠  0) (ha : 1-(1-x)*u  ≠  0) :
  tutteI x u D = tutteINum x u D/tutteIDen x u := by
  have hden : tutteIDen x u = u^2*(1-(1-x)*u) := by unfold tutteIDen; ring
@@ -3563,20 +3563,20 @@ lemma tutteI_fraction {K : Type*} [Field K] (x u D : K)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_cCat {K : Type*} [Field K] (phi : CatPS →+* K) :
+def map_cCat {K : Type*} [Field K] (phi : CatPS →+* K) :
  phi cCat = tutteC (phi catX) (phi (embedQ ftotal)) := by
  simp only [cCat,embedQ,map_mul,map_add,map_sub,map_pow,map_ofNat,map_one,
   PowerSeries.map_X,tutteC,catX]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma map_hCat {K : Type*} [Field K] (phi : CatPS →+* K) :
+def map_hCat {K : Type*} [Field K] (phi : CatPS →+* K) :
  phi hCat = tutteH (phi catX) := by
  simp only [hCat,embedQ,map_mul,map_add,map_sub,map_pow,map_ofNat,map_one,
   PowerSeries.map_X,tutteH,catX]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_cleared_U :
+def tutte_cleared_U :
  tuttePolyU*iDenCat^2*qDenCat-
  (iNumCat-cCat*iDenCat)*(iNumCat*qDenCat+qNumCat*iDenCat-hCat*iDenCat*qDenCat) = 0 := by
  let phi : CatPS →+* FractionRing CatPS := algebraMap _ _
@@ -3623,20 +3623,20 @@ lemma tutte_cleared_U :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalytic_tutte_zero : catalyticDerivation tuttePolyU = 0 := by
+def catalytic_tutte_zero : catalyticDerivation tuttePolyU = 0 := by
  obtain ⟨B,hB,_⟩ := tutte_polynomial_constant
  rw [hB]
  exact catalyticDerivation_embed B
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalytic_c_zero : catalyticDerivation cCat = 0 := catalyticDerivation_embed _
+def catalytic_c_zero : catalyticDerivation cCat = 0 := catalyticDerivation_embed _
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma catalytic_h_zero : catalyticDerivation hCat = 0 := catalyticDerivation_embed _
+def catalytic_h_zero : catalyticDerivation hCat = 0 := catalyticDerivation_embed _
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma tutte_cleared_derivative :
+def tutte_cleared_derivative :
  tuttePolyU*(2*iDenCat*catalyticDerivation iDenCat*qDenCat+iDenCat^2*catalyticDerivation qDenCat)-
  (catalyticDerivation iNumCat-cCat*catalyticDerivation iDenCat)*
   (iNumCat*qDenCat+qNumCat*iDenCat-hCat*iDenCat*qDenCat)-
@@ -3669,7 +3669,7 @@ def criticalQ (w : QPS) : QCFrac :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_discriminant (B w : QPS) (hB : tuttePolyU = embedQ B)
+def critical_discriminant (B w : QPS) (hB : tuttePolyU = embedQ B)
  (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps) (he : eps^2 = 1)
  (hroot : criticalFactor (PowerSeries.X^2) (1+PowerSeries.X*w) = 0) :
  (criticalQ w+tutteC (qFrac (PowerSeries.X^2)) (qFrac (squareQ ftotal))-
@@ -3724,7 +3724,7 @@ lemma critical_discriminant (B w : QPS) (hB : tuttePolyU = embedQ B)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma critical_Q_cubic (w : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps)
+def critical_Q_cubic (w : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w = eps)
  (he : eps^2 = 1) (hr : criticalFactor (PowerSeries.X^2) (1+PowerSeries.X*w) = 0) :
  criticalValue (qFrac (PowerSeries.X^2)) (criticalQ w) = 0 := by
  have he0 : eps  ≠  0 := by intro hz; rw [hz] at he; norm_num at he
@@ -3744,7 +3744,7 @@ lemma critical_Q_cubic (w : QPS) (eps : ℚ) (hc : PowerSeries.constantCoeff w =
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma count_series_cubic : countCubic (PowerSeries.X : QPS) (1+ftotal) = 0 := by
+def count_series_cubic : countCubic (PowerSeries.X : QPS) (1+ftotal) = 0 := by
  obtain ⟨B,hB,_⟩ := tutte_polynomial_constant
  obtain ⟨wp,hp,hpc⟩ := critical_param_root 1 (by norm_num)
  obtain ⟨wm,hm,hmc⟩ := critical_param_root (-1) (by norm_num)
@@ -3820,377 +3820,377 @@ abbrev PSQ := PowerSeries ℚ
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_3 : PowerSeries.derivative ℚ (3 : PSQ) = 0 := by
+def derivative_num_3 : PowerSeries.derivative ℚ (3 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 3
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_4 : PowerSeries.derivative ℚ (4 : PSQ) = 0 := by
+def derivative_num_4 : PowerSeries.derivative ℚ (4 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 4
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_8 : PowerSeries.derivative ℚ (8 : PSQ) = 0 := by
+def derivative_num_8 : PowerSeries.derivative ℚ (8 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 8
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_16 : PowerSeries.derivative ℚ (16 : PSQ) = 0 := by
+def derivative_num_16 : PowerSeries.derivative ℚ (16 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 16
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_27 : PowerSeries.derivative ℚ (27 : PSQ) = 0 := by
+def derivative_num_27 : PowerSeries.derivative ℚ (27 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 27
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_28 : PowerSeries.derivative ℚ (28 : PSQ) = 0 := by
+def derivative_num_28 : PowerSeries.derivative ℚ (28 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 28
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_32 : PowerSeries.derivative ℚ (32 : PSQ) = 0 := by
+def derivative_num_32 : PowerSeries.derivative ℚ (32 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 32
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_48 : PowerSeries.derivative ℚ (48 : PSQ) = 0 := by
+def derivative_num_48 : PowerSeries.derivative ℚ (48 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 48
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_56 : PowerSeries.derivative ℚ (56 : PSQ) = 0 := by
+def derivative_num_56 : PowerSeries.derivative ℚ (56 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 56
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_64 : PowerSeries.derivative ℚ (64 : PSQ) = 0 := by
+def derivative_num_64 : PowerSeries.derivative ℚ (64 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 64
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_96 : PowerSeries.derivative ℚ (96 : PSQ) = 0 := by
+def derivative_num_96 : PowerSeries.derivative ℚ (96 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 96
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_128 : PowerSeries.derivative ℚ (128 : PSQ) = 0 := by
+def derivative_num_128 : PowerSeries.derivative ℚ (128 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 128
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_148 : PowerSeries.derivative ℚ (148 : PSQ) = 0 := by
+def derivative_num_148 : PowerSeries.derivative ℚ (148 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 148
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_168 : PowerSeries.derivative ℚ (168 : PSQ) = 0 := by
+def derivative_num_168 : PowerSeries.derivative ℚ (168 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 168
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_192 : PowerSeries.derivative ℚ (192 : PSQ) = 0 := by
+def derivative_num_192 : PowerSeries.derivative ℚ (192 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 192
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_226 : PowerSeries.derivative ℚ (226 : PSQ) = 0 := by
+def derivative_num_226 : PowerSeries.derivative ℚ (226 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 226
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_256 : PowerSeries.derivative ℚ (256 : PSQ) = 0 := by
+def derivative_num_256 : PowerSeries.derivative ℚ (256 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 256
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_272 : PowerSeries.derivative ℚ (272 : PSQ) = 0 := by
+def derivative_num_272 : PowerSeries.derivative ℚ (272 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 272
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_298 : PowerSeries.derivative ℚ (298 : PSQ) = 0 := by
+def derivative_num_298 : PowerSeries.derivative ℚ (298 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 298
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_335 : PowerSeries.derivative ℚ (335 : PSQ) = 0 := by
+def derivative_num_335 : PowerSeries.derivative ℚ (335 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 335
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_384 : PowerSeries.derivative ℚ (384 : PSQ) = 0 := by
+def derivative_num_384 : PowerSeries.derivative ℚ (384 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 384
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_400 : PowerSeries.derivative ℚ (400 : PSQ) = 0 := by
+def derivative_num_400 : PowerSeries.derivative ℚ (400 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 400
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_512 : PowerSeries.derivative ℚ (512 : PSQ) = 0 := by
+def derivative_num_512 : PowerSeries.derivative ℚ (512 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 512
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_544 : PowerSeries.derivative ℚ (544 : PSQ) = 0 := by
+def derivative_num_544 : PowerSeries.derivative ℚ (544 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 544
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_596 : PowerSeries.derivative ℚ (596 : PSQ) = 0 := by
+def derivative_num_596 : PowerSeries.derivative ℚ (596 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 596
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_768 : PowerSeries.derivative ℚ (768 : PSQ) = 0 := by
+def derivative_num_768 : PowerSeries.derivative ℚ (768 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 768
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_800 : PowerSeries.derivative ℚ (800 : PSQ) = 0 := by
+def derivative_num_800 : PowerSeries.derivative ℚ (800 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 800
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_896 : PowerSeries.derivative ℚ (896 : PSQ) = 0 := by
+def derivative_num_896 : PowerSeries.derivative ℚ (896 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 896
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1008 : PowerSeries.derivative ℚ (1008 : PSQ) = 0 := by
+def derivative_num_1008 : PowerSeries.derivative ℚ (1008 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1008
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1036 : PowerSeries.derivative ℚ (1036 : PSQ) = 0 := by
+def derivative_num_1036 : PowerSeries.derivative ℚ (1036 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1036
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1088 : PowerSeries.derivative ℚ (1088 : PSQ) = 0 := by
+def derivative_num_1088 : PowerSeries.derivative ℚ (1088 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1088
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1136 : PowerSeries.derivative ℚ (1136 : PSQ) = 0 := by
+def derivative_num_1136 : PowerSeries.derivative ℚ (1136 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1136
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1152 : PowerSeries.derivative ℚ (1152 : PSQ) = 0 := by
+def derivative_num_1152 : PowerSeries.derivative ℚ (1152 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1152
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1249 : PowerSeries.derivative ℚ (1249 : PSQ) = 0 := by
+def derivative_num_1249 : PowerSeries.derivative ℚ (1249 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1249
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1356 : PowerSeries.derivative ℚ (1356 : PSQ) = 0 := by
+def derivative_num_1356 : PowerSeries.derivative ℚ (1356 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1356
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1419 : PowerSeries.derivative ℚ (1419 : PSQ) = 0 := by
+def derivative_num_1419 : PowerSeries.derivative ℚ (1419 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1419
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1512 : PowerSeries.derivative ℚ (1512 : PSQ) = 0 := by
+def derivative_num_1512 : PowerSeries.derivative ℚ (1512 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1512
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1536 : PowerSeries.derivative ℚ (1536 : PSQ) = 0 := by
+def derivative_num_1536 : PowerSeries.derivative ℚ (1536 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1536
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1920 : PowerSeries.derivative ℚ (1920 : PSQ) = 0 := by
+def derivative_num_1920 : PowerSeries.derivative ℚ (1920 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1920
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_1952 : PowerSeries.derivative ℚ (1952 : PSQ) = 0 := by
+def derivative_num_1952 : PowerSeries.derivative ℚ (1952 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 1952
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2010 : PowerSeries.derivative ℚ (2010 : PSQ) = 0 := by
+def derivative_num_2010 : PowerSeries.derivative ℚ (2010 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2010
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2016 : PowerSeries.derivative ℚ (2016 : PSQ) = 0 := by
+def derivative_num_2016 : PowerSeries.derivative ℚ (2016 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2016
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2082 : PowerSeries.derivative ℚ (2082 : PSQ) = 0 := by
+def derivative_num_2082 : PowerSeries.derivative ℚ (2082 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2082
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2176 : PowerSeries.derivative ℚ (2176 : PSQ) = 0 := by
+def derivative_num_2176 : PowerSeries.derivative ℚ (2176 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2176
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2272 : PowerSeries.derivative ℚ (2272 : PSQ) = 0 := by
+def derivative_num_2272 : PowerSeries.derivative ℚ (2272 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2272
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2688 : PowerSeries.derivative ℚ (2688 : PSQ) = 0 := by
+def derivative_num_2688 : PowerSeries.derivative ℚ (2688 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2688
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2800 : PowerSeries.derivative ℚ (2800 : PSQ) = 0 := by
+def derivative_num_2800 : PowerSeries.derivative ℚ (2800 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2800
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_2819 : PowerSeries.derivative ℚ (2819 : PSQ) = 0 := by
+def derivative_num_2819 : PowerSeries.derivative ℚ (2819 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 2819
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_3264 : PowerSeries.derivative ℚ (3264 : PSQ) = 0 := by
+def derivative_num_3264 : PowerSeries.derivative ℚ (3264 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 3264
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_3584 : PowerSeries.derivative ℚ (3584 : PSQ) = 0 := by
+def derivative_num_3584 : PowerSeries.derivative ℚ (3584 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 3584
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_3747 : PowerSeries.derivative ℚ (3747 : PSQ) = 0 := by
+def derivative_num_3747 : PowerSeries.derivative ℚ (3747 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 3747
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_4536 : PowerSeries.derivative ℚ (4536 : PSQ) = 0 := by
+def derivative_num_4536 : PowerSeries.derivative ℚ (4536 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 4536
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_5040 : PowerSeries.derivative ℚ (5040 : PSQ) = 0 := by
+def derivative_num_5040 : PowerSeries.derivative ℚ (5040 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 5040
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_5376 : PowerSeries.derivative ℚ (5376 : PSQ) = 0 := by
+def derivative_num_5376 : PowerSeries.derivative ℚ (5376 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 5376
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_5600 : PowerSeries.derivative ℚ (5600 : PSQ) = 0 := by
+def derivative_num_5600 : PowerSeries.derivative ℚ (5600 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 5600
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_6216 : PowerSeries.derivative ℚ (6216 : PSQ) = 0 := by
+def derivative_num_6216 : PowerSeries.derivative ℚ (6216 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 6216
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_6780 : PowerSeries.derivative ℚ (6780 : PSQ) = 0 := by
+def derivative_num_6780 : PowerSeries.derivative ℚ (6780 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 6780
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_6816 : PowerSeries.derivative ℚ (6816 : PSQ) = 0 := by
+def derivative_num_6816 : PowerSeries.derivative ℚ (6816 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 6816
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_7095 : PowerSeries.derivative ℚ (7095 : PSQ) = 0 := by
+def derivative_num_7095 : PowerSeries.derivative ℚ (7095 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 7095
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_7494 : PowerSeries.derivative ℚ (7494 : PSQ) = 0 := by
+def derivative_num_7494 : PowerSeries.derivative ℚ (7494 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 7494
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_8328 : PowerSeries.derivative ℚ (8328 : PSQ) = 0 := by
+def derivative_num_8328 : PowerSeries.derivative ℚ (8328 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 8328
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_9072 : PowerSeries.derivative ℚ (9072 : PSQ) = 0 := by
+def derivative_num_9072 : PowerSeries.derivative ℚ (9072 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 9072
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_9760 : PowerSeries.derivative ℚ (9760 : PSQ) = 0 := by
+def derivative_num_9760 : PowerSeries.derivative ℚ (9760 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 9760
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_10050 : PowerSeries.derivative ℚ (10050 : PSQ) = 0 := by
+def derivative_num_10050 : PowerSeries.derivative ℚ (10050 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 10050
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_10080 : PowerSeries.derivative ℚ (10080 : PSQ) = 0 := by
+def derivative_num_10080 : PowerSeries.derivative ℚ (10080 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 10080
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_11276 : PowerSeries.derivative ℚ (11276 : PSQ) = 0 := by
+def derivative_num_11276 : PowerSeries.derivative ℚ (11276 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 11276
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_13632 : PowerSeries.derivative ℚ (13632 : PSQ) = 0 := by
+def derivative_num_13632 : PowerSeries.derivative ℚ (13632 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 13632
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_16800 : PowerSeries.derivative ℚ (16800 : PSQ) = 0 := by
+def derivative_num_16800 : PowerSeries.derivative ℚ (16800 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 16800
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_20160 : PowerSeries.derivative ℚ (20160 : PSQ) = 0 := by
+def derivative_num_20160 : PowerSeries.derivative ℚ (20160 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 20160
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_24984 : PowerSeries.derivative ℚ (24984 : PSQ) = 0 := by
+def derivative_num_24984 : PowerSeries.derivative ℚ (24984 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 24984
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_28380 : PowerSeries.derivative ℚ (28380 : PSQ) = 0 := by
+def derivative_num_28380 : PowerSeries.derivative ℚ (28380 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 28380
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_33828 : PowerSeries.derivative ℚ (33828 : PSQ) = 0 := by
+def derivative_num_33828 : PowerSeries.derivative ℚ (33828 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 33828
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_34080 : PowerSeries.derivative ℚ (34080 : PSQ) = 0 := by
+def derivative_num_34080 : PowerSeries.derivative ℚ (34080 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 34080
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_num_39040 : PowerSeries.derivative ℚ (39040 : PSQ) = 0 := by
+def derivative_num_39040 : PowerSeries.derivative ℚ (39040 : PSQ) = 0 := by
  exact (PowerSeries.derivative ℚ).map_natCast 39040
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_cubic (C : PSQ) :
+def derivative_cubic (C : PSQ) :
  PowerSeries.derivative ℚ (cubic PowerSeries.X C) = 
  cubicY PowerSeries.X C*PowerSeries.derivative ℚ C+cubicX PowerSeries.X C := by
  unfold cubic cubicY cubicX
@@ -4273,7 +4273,7 @@ lemma derivative_cubic (C : PSQ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_cubicY (C : PSQ) :
+def derivative_cubicY (C : PSQ) :
  PowerSeries.derivative ℚ (cubicY PowerSeries.X C) = 
  cubicYY PowerSeries.X C*PowerSeries.derivative ℚ C+cubicXY PowerSeries.X C := by
  unfold cubicY cubicYY cubicXY
@@ -4356,7 +4356,7 @@ lemma derivative_cubicY (C : PSQ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma derivative_cubicX (C : PSQ) :
+def derivative_cubicX (C : PSQ) :
  PowerSeries.derivative ℚ (cubicX PowerSeries.X C) = 
  cubicXY PowerSeries.X C*PowerSeries.derivative ℚ C+cubicXX PowerSeries.X C := by
  unfold cubicX cubicXY cubicXX
@@ -4439,7 +4439,7 @@ lemma derivative_cubicX (C : PSQ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cubicY_nonzero (C : PSQ) : cubicY PowerSeries.X C  ≠  0 := by
+def cubicY_nonzero (C : PSQ) : cubicY PowerSeries.X C  ≠  0 := by
  intro he
  have h := congrArg PowerSeries.constantCoeff he
  simp [cubicY] at h
@@ -4463,7 +4463,7 @@ set_option maxHeartbeats 1600000 in
 def thetaPS (C : RPS) : RPS := PowerSeries.X*PowerSeries.derivative ℚ C
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_thetaPS (n : ℕ) (C : RPS) :
+def coeff_thetaPS (n : ℕ) (C : RPS) :
  PowerSeries.coeff n (thetaPS C) = (n : ℚ)*PowerSeries.coeff n C := by
  cases n with
  | zero => simp [thetaPS]
@@ -4473,7 +4473,7 @@ lemma coeff_thetaPS (n : ℕ) (C : RPS) :
   ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma thetaPS_twice (C : RPS) :
+def thetaPS_twice (C : RPS) :
  thetaPS (thetaPS C) = PowerSeries.X*PowerSeries.derivative ℚ C+
  PowerSeries.X^2*PowerSeries.derivative ℚ (PowerSeries.derivative ℚ C) := by
  simp only [thetaPS,Derivation.leibniz,PowerSeries.derivative_X,smul_eq_mul,one_mul]
@@ -4485,13 +4485,13 @@ def thetaBlock (a b c : ℚ) (C : RPS) : RPS :=
  PowerSeries.C a*thetaPS (thetaPS C)+PowerSeries.C b*thetaPS C+PowerSeries.C c*C
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_thetaBlock (n : ℕ) (a b c : ℚ) (C : RPS) :
+def coeff_thetaBlock (n : ℕ) (a b c : ℚ) (C : RPS) :
  PowerSeries.coeff n (thetaBlock a b c C) = (a*(n : ℚ)^2+b*n+c)*PowerSeries.coeff n C := by
  simp only [thetaBlock,map_add,PowerSeries.coeff_C_mul,coeff_thetaPS]
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma ode_theta_form (C : RPS) :
+def ode_theta_form (C : RPS) :
  ode2 PowerSeries.X*PowerSeries.derivative ℚ (PowerSeries.derivative ℚ C)+
  ode1 PowerSeries.X*PowerSeries.derivative ℚ C+ode0 PowerSeries.X*C = 
  thetaBlock 2 11 15 C+
@@ -4506,13 +4506,13 @@ lemma ode_theta_form (C : RPS) :
  ring
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_shift5 (k : ℕ) (hk : k  ≤  5) (n : ℕ) (S : RPS) :
+def coeff_shift5 (k : ℕ) (hk : k  ≤  5) (n : ℕ) (S : RPS) :
  PowerSeries.coeff (n+5) (PowerSeries.X^k*S) = PowerSeries.coeff (n+(5-k)) S := by
  have hn : n+5 = (n+(5-k))+k := by omega
  rw [hn,PowerSeries.coeff_X_pow_mul]
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_rhs_high (n : ℕ) : PowerSeries.coeff (n+5) (odeRhs (PowerSeries.X : RPS)) = 0 := by
+def coeff_rhs_high (n : ℕ) : PowerSeries.coeff (n+5) (odeRhs (PowerSeries.X : RPS)) = 0 := by
  have hr : odeRhs (PowerSeries.X : RPS) = PowerSeries.C 4*PowerSeries.X^4-
   PowerSeries.C 30*PowerSeries.X^3+PowerSeries.C 48*PowerSeries.X^2-
   PowerSeries.C 36*PowerSeries.X+PowerSeries.C 15 := by
@@ -4531,7 +4531,7 @@ lemma coeff_rhs_high (n : ℕ) : PowerSeries.coeff (n+5) (odeRhs (PowerSeries.X 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma recurrence_of_ode (C : RPS)
+def recurrence_of_ode (C : RPS)
  (hode : ode2 PowerSeries.X*PowerSeries.derivative ℚ (PowerSeries.derivative ℚ C)+
  ode1 PowerSeries.X*PowerSeries.derivative ℚ C+ode0 PowerSeries.X*C = odeRhs PowerSeries.X)
  (n : ℕ) :
@@ -4555,7 +4555,7 @@ namespace U1Ascent201
 noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma ode_of_series_cubic (C : PowerSeries ℚ) (h0 : cubic PowerSeries.X C = 0) :
+def ode_of_series_cubic (C : PowerSeries ℚ) (h0 : cubic PowerSeries.X C = 0) :
  ode2 PowerSeries.X*PowerSeries.derivative ℚ (PowerSeries.derivative ℚ C)+
  ode1 PowerSeries.X*PowerSeries.derivative ℚ C+ode0 PowerSeries.X*C = odeRhs PowerSeries.X := by
  have h1 := congrArg (PowerSeries.derivative ℚ) h0
@@ -4610,7 +4610,7 @@ namespace OMA.S_arxiv_2109_09928
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma cPrefix_le {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
+def cPrefix_le {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
     cPrefix w i   ≤   i.val-1 := by
   unfold cPrefix
   rw [← Finset.card_range (i.val-1)]
@@ -4623,7 +4623,7 @@ lemma cPrefix_le {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma entry_le_index {n : ℕ} (w : Fin n → Fin (n+1)) (hw : IsAscentSequence w)
+def entry_le_index {n : ℕ} (w : Fin n → Fin (n+1)) (hw : IsAscentSequence w)
     (i : Fin n) : (w i).val   ≤   i.val := by
   have h := hw i
   by_cases hz : i.val  =  0
@@ -4635,7 +4635,7 @@ lemma entry_le_index {n : ℕ} (w : Fin n → Fin (n+1)) (hw : IsAscentSequence 
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma init_value_bound {n : ℕ} (w : Fin (n+1) → Fin (n+2))
+def init_value_bound {n : ℕ} (w : Fin (n+1) → Fin (n+2))
     (hw : IsAscentSequence w) (i : Fin n) : (w i.castSucc).val   <   n+1 := by
   have := entry_le_index w hw i.castSucc
   simp only [Fin.val_castSucc] at this
@@ -4647,19 +4647,19 @@ namespace U1Ascent201
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fin_prefix_eq {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
+def fin_prefix_eq {n : ℕ} (w : Fin n → Fin (n+1)) (i : Fin n) :
     OMA.S_arxiv_2109_09928.cPrefix w i  =  pNatAsc (fun j => (w j).val) i := by
   rfl
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fin_valid_iff {n : ℕ} (w : Fin n → Fin (n+1)) :
+def fin_valid_iff {n : ℕ} (w : Fin n → Fin (n+1)) :
     OMA.S_arxiv_2109_09928.CIsAsc w ↔ NatValid (fun j => (w j).val) := by
   simp only [OMA.S_arxiv_2109_09928.CIsAsc,NatValid,fin_prefix_eq]
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma fin_avoid_iff {n : ℕ} (w : Fin n → Fin (n+1)) :
+def fin_avoid_iff {n : ℕ} (w : Fin n → Fin (n+1)) :
     OMA.S_arxiv_2109_09928.Avoids201 w ↔ Avoid (fun j => (w j).val) := by
   rfl
 
@@ -4670,7 +4670,7 @@ noncomputable def boundedWord {n : ℕ} (w : Fin (n+1) → ℕ) (hw : w  ∈  wo
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma finite_count_eq_words (n : ℕ) :
+def finite_count_eq_words (n : ℕ) :
     OMA.S_arxiv_2109_09928.cCount (n+1)  =  (words n).card := by
   classical
   unfold OMA.S_arxiv_2109_09928.cCount
@@ -4697,7 +4697,7 @@ lemma finite_count_eq_words (n : ℕ) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma exact_count_eq_words (n : ℕ) :
+def exact_count_eq_words (n : ℕ) :
     OMA.S_arxiv_2109_09928.countAvoiders (n+1)  =  ((words n).card : ℤ) := by
   rw [OMA.S_arxiv_2109_09928.count_eq_cCount,finite_count_eq_words]
 
@@ -4714,7 +4714,7 @@ namespace U1Ascent201
 noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma coeff_total_count (n : ℕ) :
+def coeff_total_count (n : ℕ) :
  PowerSeries.coeff n ((1 : PowerSeries ℚ)+ftotal)  =  
  (OMA.S_arxiv_2109_09928.countAvoiders n : ℚ) := by
  cases n with
@@ -4732,7 +4732,7 @@ end U1Ascent201
 namespace U1Ascent201
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1600000 in
-lemma countCubic_eq_cubic {R : Type*} [CommRing R] [IsDomain R] (x C : R) :
+def countCubic_eq_cubic {R : Type*} [CommRing R] [IsDomain R] (x C : R) :
  countCubic x C = cubic x C := by
  unfold countCubic cubic
  ring
