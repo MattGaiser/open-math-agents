@@ -1,5 +1,4 @@
 import OMAReductions.R_mo_295430_R1_H2_R1_H1_R1_H4_R1
-import Mathlib
 
 namespace OMA.P_mo_295430_R1_H2_R1_H1_R1_H4_R1_H2
 
@@ -214,77 +213,53 @@ private lemma stepBound {n a M x y t : ℤ} (hn : 2 ≤ n) (ha : 0 ≤ a) (ha' :
     |t| ≤ M ∧ (1 ≤ a → |y-t| ≤ M) ∧
       (|t| = M → a = n ∧ x = 0 ∧ t = y) := by
   rw [abs_le] at hx hy
-  by_cases he : a = n
-  · subst a
-    have h := abs_le.mp (hxy (by omega))
-    have h1 : n * (M-y) + x ≥ 0 := by
-      nlinarith
-    have h2 : n * (M+y) - x ≥ 0 := by
-      nlinarith
-    have h3 : n * (M-y) + x = 0 → x = 0 ∧ y = M := by
-      intro e
-      have : y = M := by nlinarith
-      subst y
-      simp at e
-      exact ⟨e,rfl⟩
-    have h4 : n * (M+y) - x = 0 → x = 0 ∧ y = -M := by
-      intro e
-      have : y = -M := by nlinarith
-      subst y
-      simp at e
-      exact ⟨e,rfl⟩
-    have h5 : -M ≤ t ∧ t ≤ M := by
-      rcases le_total 0 (n*y-x) with h|h
-      · obtain ⟨hl,hu⟩ := hp h
-        exact ⟨by omega, by nlinarith⟩
-      · obtain ⟨hl,hu⟩ := hm h
-        exact ⟨by nlinarith, by omega⟩
-    refine ⟨abs_le.mpr h5, fun _ => abs_le.mpr ?_, ?_⟩
-    · rcases le_total 0 (n*y-x) with h|h
-      · obtain ⟨hl,hu⟩ := hp h
-        constructor <;> nlinarith
-      · obtain ⟨hl,hu⟩ := hm h
-        constructor <;> nlinarith
-    · intro ht
-      refine ⟨rfl, ?_⟩
-      rw [abs_eq (by omega : 0 ≤ M)] at ht
-      rcases ht with rfl|rfl
-      · obtain ⟨_,hu⟩ := hp (by rcases le_total 0 (n*y-x) with h|h; exact h; have := hm h; omega)
-        obtain ⟨h1,h2⟩ := h3 (by nlinarith)
-        exact ⟨h1,h2.symm⟩
-      · obtain ⟨_,hu⟩ := hm (by rcases le_total 0 (n*y-x) with h|h; have := hp h; omega; exact h)
-        obtain ⟨h1,h2⟩ := h4 (by nlinarith)
-        exact ⟨h1,h2.symm⟩
-  · have gap : a + 1 ≤ n := by omega
-    have hg := mul_le_mul_of_nonneg_right gap hM.le
-    have b1 : a*y - x < n*M := by
-      by_cases ha1 : 1 ≤ a
-      · have h := abs_le.mp (hxy ha1)
-        nlinarith
-      · have : a = 0 := by omega
-        subst a
-        nlinarith
-    have b2 : -n*M < a*y - x := by
-      by_cases ha1 : 1 ≤ a
-      · have h := abs_le.mp (hxy ha1)
-        nlinarith
-      · have : a = 0 := by omega
-        subst a
-        nlinarith
-    have ht : |t| < M := by
-      rw [abs_lt]
-      rcases le_total 0 (a*y-x) with h|h
-      · obtain ⟨hl,hu⟩ := hp h
-        exact ⟨by omega, by nlinarith⟩
-      · obtain ⟨hl,hu⟩ := hm h
-        exact ⟨by nlinarith, by omega⟩
-    refine ⟨ht.le, fun h => abs_le.mpr ?_, fun h => (ht.ne h).elim⟩
-    rw [abs_lt] at ht
+  have upper : ∀ x y : ℤ, -M ≤ x → y ≤ M → (1 ≤ a → -M ≤ x-y) →
+      a*y - x ≤ n*M ∧ (a*y - x = n*M → a = n ∧ x = 0 ∧ y = M) := by
+    intro u v hx0 hy0 h
+    by_cases ha1 : 1 ≤ a
+    · have h' := h ha1
+      have hgap : 0 ≤ (n-a)*M := mul_nonneg (by omega) hM.le
+      have hgap' : 0 ≤ (a-1)*(M-v) := mul_nonneg (by omega) (by omega)
+      refine ⟨by linarith, fun he => ?_⟩
+      have ha0 : a = n := by
+        have : (n-a)*M = 0 := by linarith
+        exact (sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_right hM.ne')).symm
+      have hy1 : v = M := by
+        have : (a-1)*(M-v) = 0 := by linarith
+        exact (sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_left (by omega))).symm
+      exact ⟨ha0, by rw [hy1,ha0] at he; omega, hy1⟩
+    · have : a = 0 := by omega
+      subst a
+      have hlt : 0 * v - u < n*M := by nlinarith
+      exact ⟨hlt.le, fun he => (hlt.ne he).elim⟩
+  obtain ⟨h1,h1e⟩ := upper x y hx.1 hy.2 (fun h => (abs_le.mp (hxy h)).1)
+  obtain ⟨h2,h2e⟩ := upper (-x) (-y) (by omega) (by omega)
+    (fun h => by have := (abs_le.mp (hxy h)).2; omega)
+  have hlo : -M ≤ t ∧ t ≤ M := by
     rcases le_total 0 (a*y-x) with h|h
     · obtain ⟨hl,hu⟩ := hp h
-      constructor <;> nlinarith
+      exact ⟨by omega, by nlinarith only [hn,hu,h1]⟩
     · obtain ⟨hl,hu⟩ := hm h
-      constructor <;> nlinarith
+      exact ⟨by nlinarith only [hn,hu,h2], by omega⟩
+  refine ⟨abs_le.mpr hlo, fun h => abs_le.mpr ?_, ?_⟩
+  · rcases le_total 0 (a*y-x) with hs|hs
+    · obtain ⟨hl,hu⟩ := hp hs
+      constructor
+      · nlinarith
+      · omega
+    · obtain ⟨hl,hu⟩ := hm hs
+      constructor
+      · omega
+      · nlinarith
+  · intro ht
+    rw [abs_eq (by omega : 0 ≤ M)] at ht
+    rcases ht with rfl|rfl
+    · have h := hp (by rcases le_total 0 (a*y-x) with h|h; exact h; have := hm h; omega)
+      obtain ⟨he,hx',hy'⟩ := h1e (by linarith)
+      exact ⟨he,hx',hy'.symm⟩
+    · have h := hm (by rcases le_total 0 (a*y-x) with h|h; have := hp h; omega; exact h)
+      obtain ⟨he,hx',hy'⟩ := h2e (by linarith)
+      exact ⟨he,by omega,by omega⟩
 
 private lemma balanced {n a : ℤ} (hn : 2 ≤ n) (ha : 0 ≤ a) (ha' : a ≤ n)
     (P : ℤ → ℤ → Prop) (h0 : P 0 0)
