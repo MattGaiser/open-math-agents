@@ -6,6 +6,19 @@ one extra variable, as suggested by the implication discussed in Lin, arXiv:2611
 and the large-degree point bound uses explicit homogeneous interpolation. -/
 /- Adapted from Peiwei Wu and Qian Peng, The Eisenbud–Green–Harris conjecture for equal degrees in arbitrary characteristic, https://doi.org/10.5281/zenodo.25625325 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Combined, excerpted and ported to Lean 4.33.1. -/
 
+open MvPolynomial (monomial homogeneousComponent aeval_X rename_X ringHom_ext' eval_C eval_X map_C
+  map_X coeff_monomial isHomogeneous_X_pow coeff_sum coeff_map rename_C as_sum eval₂Hom_C smul_eq_C_mul
+  rename_rename)
+open Finset (sum_congr univ mem_univ sum_eq_zero mem_filter sum_eq_single sum_insert mul_sum mem_image
+  sum_mul prod_congr sum_comm sum_add_distrib sum_subset prod_insert sum_attach sum_range_succ sum_bij
+  single_le_sum)
+open Finsupp (finsetSum_apply single_eq_of_ne equivFunOnFinite single_apply single_eq_same
+  sum_single_index sum_add_index')
+open Ideal (ofList mem_map_of_mem mem_sup_right mem_sup_left)
+open Submodule (span_induction mem_iSup_of_mem mkQ_apply iSup_induction quotEquivOfEq)
+open PolynomialModule (monomial_smul_single coeffAddEquiv coeffEquiv)
+open AddMonoidAlgebra (mapDomainRingHom_apply single_mul_single)
+
 -- Box
 namespace EGH
 open Finset
@@ -29,14 +42,14 @@ lemma decCoord_ne {q : ℕ} (α : Fin q → ℕ) {i j : Fin q} (h : j ≠ i) :
 lemma incCoord_sum {q : ℕ} (α : Fin q → ℕ) (i : Fin q) :
     ∑ j, incCoord α i j = (∑ j, α j) + 1 := by
   unfold incCoord
-  rw [Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
-  have h := Finset.add_sum_erase Finset.univ α (Finset.mem_univ i)
+  rw [Finset.sum_update_of_mem (mem_univ i), Finset.sdiff_singleton_eq_erase]
+  have h := Finset.add_sum_erase univ α (mem_univ i)
   omega
 lemma decCoord_sum {q : ℕ} (α : Fin q → ℕ) (i : Fin q) (h : 0 < α i) :
     ∑ j, decCoord α i j + 1 = ∑ j, α j := by
   unfold decCoord
-  rw [Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
-  have hsum := Finset.add_sum_erase Finset.univ α (Finset.mem_univ i)
+  rw [Finset.sum_update_of_mem (mem_univ i), Finset.sdiff_singleton_eq_erase]
+  have hsum := Finset.add_sum_erase univ α (mem_univ i)
   omega
 lemma incCoord_decCoord {q : ℕ} (α : Fin q → ℕ) (i : Fin q) (h : 0 < α i) :
     incCoord (decCoord α i) i = α := by
@@ -71,7 +84,7 @@ lemma decCoord_mem_boxLayer {q : ℕ} {a : Fin q → ℕ} {t : ℕ} {β : Fin q 
     omega
 def shadow {q : ℕ} (a : Fin q → ℕ) (M : Finset (Fin q → ℕ)) : Finset (Fin q → ℕ) :=
   M.biUnion fun α =>
-    ((Finset.univ : Finset (Fin q)).filter fun i => α i < a i).image (incCoord α)
+    ((univ : Finset (Fin q)).filter fun i => α i < a i).image (incCoord α)
 lemma mem_shadow {q : ℕ} {a : Fin q → ℕ} {M : Finset (Fin q → ℕ)} {β : Fin q → ℕ} :
     β ∈ shadow a M ↔ ∃ α ∈ M, ∃ i : Fin q, α i < a i ∧ incCoord α i = β := by
   simp [shadow]
@@ -222,26 +235,26 @@ theorem shadow_isPrefix {q : ℕ} {a : Fin q → ℕ} {t : ℕ} {M : Finset (Fin
   rcases hβ with ⟨α, hαM, i, hi_lt, rfl⟩
   have hγ_mem := mem_boxLayer.mp hγ
   have hα_mem := mem_boxLayer.mp (hM.1 hαM)
-  have hpos_ne : ((Finset.univ : Finset (Fin q)).filter fun r => 0 < γ r).Nonempty := by
+  have hpos_ne : ((univ : Finset (Fin q)).filter fun r => 0 < γ r).Nonempty := by
     by_contra hemp
     rw [Finset.not_nonempty_iff_eq_empty] at hemp
     have hzero : ∀ r : Fin q, γ r = 0 := by
       intro r
-      have hr : r ∉ (Finset.univ : Finset (Fin q)).filter (fun r => 0 < γ r) := by
+      have hr : r ∉ (univ : Finset (Fin q)).filter (fun r => 0 < γ r) := by
         simp [hemp]
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Nat.le_zero] at hr
+      simp only [mem_filter, mem_univ, true_and, not_lt, Nat.le_zero] at hr
       exact hr
-    have hsum : ∑ r, γ r = 0 := Finset.sum_eq_zero fun r _ => hzero r
+    have hsum : ∑ r, γ r = 0 := sum_eq_zero fun r _ => hzero r
     omega
-  let j := ((Finset.univ : Finset (Fin q)).filter fun r => 0 < γ r).max' hpos_ne
-  have hj_mem : j ∈ (Finset.univ : Finset (Fin q)).filter fun r => 0 < γ r :=
+  let j := ((univ : Finset (Fin q)).filter fun r => 0 < γ r).max' hpos_ne
+  have hj_mem : j ∈ (univ : Finset (Fin q)).filter fun r => 0 < γ r :=
     Finset.max'_mem _ hpos_ne
-  have hj_pos : 0 < γ j := (Finset.mem_filter.mp hj_mem).2
+  have hj_pos : 0 < γ j := (mem_filter.mp hj_mem).2
   have hj_max : ∀ r : Fin q, j < r → γ r = 0 := by
     intro r hr
     by_contra hne
-    have hrmem : r ∈ (Finset.univ : Finset (Fin q)).filter fun r => 0 < γ r :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ r, Nat.pos_of_ne_zero hne⟩
+    have hrmem : r ∈ (univ : Finset (Fin q)).filter fun r => 0 < γ r :=
+      mem_filter.mpr ⟨mem_univ r, Nat.pos_of_ne_zero hne⟩
     have := Finset.le_max' _ r hrmem
     exact not_le_of_gt hr this
   let γ' := decCoord γ j
@@ -253,7 +266,7 @@ theorem shadow_isPrefix {q : ℕ} {a : Fin q → ℕ} {t : ℕ} {M : Finset (Fin
   have hα_le_γ' : toLex α ≤ toLex γ' := by
     rcases lex_lt_dest hlt with ⟨k, hkeq, hklt⟩
     have hk_pos : 0 < γ k := by omega
-    have hk_le_j : k ≤ j := Finset.le_max' _ k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk_pos⟩)
+    have hk_le_j : k ≤ j := Finset.le_max' _ k (mem_filter.mpr ⟨mem_univ k, hk_pos⟩)
     by_cases hik : i < k
     · refine le_of_lt (lex_lt_iff.mpr ⟨i, fun r hr => ?_, ?_⟩)
       · have hri : r ≠ i := ne_of_lt hr
@@ -307,27 +320,27 @@ theorem shadow_isPrefix {q : ℕ} {a : Fin q → ℕ} {t : ℕ} {M : Finset (Fin
               have hrj : r ≠ j := ne_of_gt hr
               simp only [γ', decCoord, Function.update_of_ne hrj]
               exact hj_max r hr
-            have hsum_le : ∑ r ∈ Finset.univ.filter (· ≤ j), α r =
-                ∑ r ∈ Finset.univ.filter (· ≤ j), γ' r := by
-              apply Finset.sum_congr rfl
+            have hsum_le : ∑ r ∈ univ.filter (· ≤ j), α r =
+                ∑ r ∈ univ.filter (· ≤ j), γ' r := by
+              apply sum_congr rfl
               intro r hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+              simp only [mem_filter, mem_univ, true_and] at hr
               rcases lt_or_eq_of_le hr with h | h
               · exact hlt_eq r h
               · rw [h]; exact heq'
-            have hsum_gt_γ' : ∑ r ∈ Finset.univ.filter (fun r => ¬ r ≤ j), γ' r = 0 := by
-              apply Finset.sum_eq_zero
+            have hsum_gt_γ' : ∑ r ∈ univ.filter (fun r => ¬ r ≤ j), γ' r = 0 := by
+              apply sum_eq_zero
               intro r hr
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hr
+              simp only [mem_filter, mem_univ, true_and, not_le] at hr
               exact hγ'_gt r hr
-            have htot_α := Finset.sum_filter_add_sum_filter_not Finset.univ (· ≤ j) α
-            have htot_γ' := Finset.sum_filter_add_sum_filter_not Finset.univ (· ≤ j) γ'
+            have htot_α := Finset.sum_filter_add_sum_filter_not univ (· ≤ j) α
+            have htot_γ' := Finset.sum_filter_add_sum_filter_not univ (· ≤ j) γ'
             have hγ'_sum : ∑ r, γ' r = t := (mem_boxLayer.mp hγ'_layer).2
-            have hsum_gt_α : ∑ r ∈ Finset.univ.filter (fun r => ¬ r ≤ j), α r = 0 := by
+            have hsum_gt_α : ∑ r ∈ univ.filter (fun r => ¬ r ≤ j), α r = 0 := by
               omega
             have hα_gt : ∀ r, j < r → α r = 0 := by
               intro r hr
-              have hrm : r ∈ Finset.univ.filter (fun r => ¬ r ≤ j) := by
+              have hrm : r ∈ univ.filter (fun r => ¬ r ≤ j) := by
                 simp; exact hr
               exact (Finset.sum_eq_zero_iff.mp hsum_gt_α) r hrm
             have hαγ' : α = γ' := by
@@ -369,7 +382,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
         ((S.image proj ∪ (S.image proj).image (· + 1)).filter fun x => l' ≤ x ∧ x ≤ h') := by
     intro S hS
     ext x
-    simp only [Finset.mem_image, mem_shadow, Finset.mem_filter, Finset.mem_union]
+    simp only [mem_image, mem_shadow, mem_filter, Finset.mem_union]
     constructor
     · rintro ⟨β, ⟨α, hαS, i, hi, rfl⟩, rfl⟩
       have hα := mem_boxLayer.mp (hS hαS)
@@ -412,14 +425,14 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
     simp only [l, h]; omega
   have hE_bounds : ∀ x ∈ E, l ≤ x ∧ x ≤ h := by
     intro x hx
-    rcases Finset.mem_image.mp hx with ⟨α, hα, rfl⟩
+    rcases mem_image.mp hx with ⟨α, hα, rfl⟩
     exact hlayer_mem α (hM hα)
   have hhl : l ≤ h := by
     rcases hEne with ⟨x, hx⟩
     have := hE_bounds x hx; omega
   have hbox_proj : (boxLayer a t).image proj = Finset.Icc l h := by
     ext x
-    simp only [Finset.mem_image, Finset.mem_Icc]
+    simp only [mem_image, Finset.mem_Icc]
     constructor
     · rintro ⟨α, hα, rfl⟩; exact hlayer_mem α hα
     · rintro ⟨hlx, hhx⟩
@@ -448,7 +461,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
     apply Finset.eq_of_subset_of_card_le _ (by rw [hPcard, hIcc_card])
     intro x hx
     have hxIcc : x ∈ Finset.Icc l h := by
-      rcases Finset.mem_image.mp hx with ⟨α, hαP, rfl⟩
+      rcases mem_image.mp hx with ⟨α, hαP, rfl⟩
       rw [← hbox_proj]; exact Finset.mem_image_of_mem proj (hPsub hαP)
     simp only [Finset.mem_Icc] at hxIcc ⊢
     refine ⟨?_, hxIcc.2⟩
@@ -459,8 +472,8 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
       simp only [Finset.mem_Icc] at hy
       have hy_box : y ∈ (boxLayer a t).image proj := by
         rw [hbox_proj]; simp only [Finset.mem_Icc]; omega
-      rcases Finset.mem_image.mp hx with ⟨α, hαP, rfl⟩
-      rcases Finset.mem_image.mp hy_box with ⟨β, hβB, rfl⟩
+      rcases mem_image.mp hx with ⟨α, hαP, rfl⟩
+      rcases mem_image.mp hy_box with ⟨β, hβB, rfl⟩
       have hα_le_β : toLex α ≤ toLex β := by
         rcases eq_or_lt_of_le hy.1 with heq | hlt'
         · have : α = β := hproj_inj (hPsub hαP) hβB heq
@@ -473,7 +486,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
   have hP_union : (Finset.Icc (h + 1 - M.card) h) ∪
       (Finset.Icc (h + 1 - M.card) h).image (· + 1) = Finset.Icc (h + 1 - M.card) (h + 1) := by
     ext x
-    simp only [Finset.mem_union, Finset.mem_Icc, Finset.mem_image]
+    simp only [Finset.mem_union, Finset.mem_Icc, mem_image]
     have hMpos : 1 ≤ M.card := Finset.Nonempty.card_pos hMne
     constructor
     · rintro (⟨h1, h2⟩ | ⟨y, ⟨h1, h2⟩, rfl⟩) <;> omega
@@ -491,7 +504,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
     rw [hL_eq]
     have hfilt : ((Finset.Icc (h + 1 - M.card) (h + 1)).filter fun x => l' ≤ x ∧ x ≤ h') =
         Finset.Icc (h + 1 - M.card) (min (h + 1) h') := by
-      ext x; simp only [Finset.mem_filter, Finset.mem_Icc, le_min_iff]; omega
+      ext x; simp only [mem_filter, Finset.mem_Icc, le_min_iff]; omega
     rw [hfilt, Nat.card_Icc]
     have hMpos : 1 ≤ M.card := Finset.Nonempty.card_pos hMne
     by_cases ht : t < a 0
@@ -501,7 +514,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
   set U := E ∪ E.image (· + 1)
   have hU_card : U.card = E.card + (E.filter fun x => x + 1 ∉ E).card := by
     have hU_eq : U = E ∪ (E.filter fun x => x + 1 ∉ E).image (· + 1) := by
-      ext x; simp only [U, Finset.mem_union, Finset.mem_image, Finset.mem_filter]
+      ext x; simp only [U, Finset.mem_union, mem_image, mem_filter]
       constructor
       · rintro (hx | ⟨y, hy, rfl⟩)
         · exact Or.inl hx
@@ -514,20 +527,20 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
     have hdisj : Disjoint E ((E.filter fun x => x + 1 ∉ E).image (· + 1)) := by
       rw [Finset.disjoint_left]
       intro x hxE hxI
-      rcases Finset.mem_image.mp hxI with ⟨y, hy, rfl⟩
-      exact (Finset.mem_filter.mp hy).2 hxE
+      rcases mem_image.mp hxI with ⟨y, hy, rfl⟩
+      exact (mem_filter.mp hy).2 hxE
     rw [hU_eq, Finset.card_union_of_disjoint hdisj,
         Finset.card_image_of_injective _ (fun _ _ h => Nat.succ.inj h)]
   have hruns_pos : 1 ≤ (E.filter fun x => x + 1 ∉ E).card := by
     have hm : E.max' hEne ∈ E.filter fun x => x + 1 ∉ E := by
-      refine Finset.mem_filter.mpr ⟨Finset.max'_mem E hEne, fun hmem => ?_⟩
+      refine mem_filter.mpr ⟨Finset.max'_mem E hEne, fun hmem => ?_⟩
       have := Finset.le_max' E (E.max' hEne + 1) hmem; omega
     exact Finset.card_pos.mpr ⟨_, hm⟩
   have hU_bounds : ∀ x ∈ U, l ≤ x ∧ x ≤ h + 1 := by
     intro x hx
     rcases Finset.mem_union.mp hx with hxE | hxI
     · have := hE_bounds x hxE; omega
-    · rcases Finset.mem_image.mp hxI with ⟨y, hy, rfl⟩
+    · rcases mem_image.mp hxI with ⟨y, hy, rfl⟩
       have := hE_bounds y hy; omega
   by_cases ht0 : t < a 0
   · simp only [ht0, ↓reduceIte]
@@ -544,7 +557,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
         intro x hx
         rw [Finset.mem_erase] at hx
         have := hU_bounds x hx.2
-        refine Finset.mem_filter.mpr ⟨hx.2, ?_, ?_⟩
+        refine mem_filter.mpr ⟨hx.2, ?_, ?_⟩
         · simp only [l']; omega
         · omega
       have hcard := Finset.card_le_card hsub
@@ -555,19 +568,19 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
         intro x hx
         rw [Finset.mem_erase, Finset.mem_erase] at hx
         have := hU_bounds x hx.2.2
-        refine Finset.mem_filter.mpr ⟨hx.2.2, ?_, ?_⟩
+        refine mem_filter.mpr ⟨hx.2.2, ?_, ?_⟩
         · simp only [l', l] at *; omega
         · omega
       by_cases hboth : l ∈ U ∧ a 0 + 1 ∈ U
       · have hlE : l ∈ E := by
           rcases Finset.mem_union.mp hboth.1 with h1 | h2
           · exact h1
-          · rcases Finset.mem_image.mp h2 with ⟨y, hy, hy1⟩
+          · rcases mem_image.mp h2 with ⟨y, hy, hy1⟩
             have := hE_bounds y hy; omega
         have ha0E : a 0 ∈ E := by
           rcases Finset.mem_union.mp hboth.2 with h1 | h2
           · have := hE_bounds (a 0 + 1) h1; omega
-          · rcases Finset.mem_image.mp h2 with ⟨y, hy, hy1⟩
+          · rcases mem_image.mp h2 with ⟨y, hy, hy1⟩
             have : y = a 0 := by omega
             rwa [← this]
         have hgap : ∃ g ∈ Finset.Icc l (a 0), g ∉ E := by
@@ -580,21 +593,21 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
         rcases hgap with ⟨g, hgIcc, hgE⟩
         simp only [Finset.mem_Icc] at hgIcc
         have hbelow_ne : (E.filter (· < g)).Nonempty :=
-          ⟨l, Finset.mem_filter.mpr ⟨hlE, by
+          ⟨l, mem_filter.mpr ⟨hlE, by
             rcases eq_or_lt_of_le hgIcc.1 with rfl | hlt'
             · exact absurd hlE hgE
             · exact hlt'⟩⟩
         let m₁ := (E.filter (· < g)).max' hbelow_ne
-        have hm₁_mem : m₁ ∈ E ∧ m₁ < g := Finset.mem_filter.mp (Finset.max'_mem _ hbelow_ne)
+        have hm₁_mem : m₁ ∈ E ∧ m₁ < g := mem_filter.mp (Finset.max'_mem _ hbelow_ne)
         have hm₁_run : m₁ ∈ E.filter fun x => x + 1 ∉ E := by
-          refine Finset.mem_filter.mpr ⟨hm₁_mem.1, fun h1 => ?_⟩
+          refine mem_filter.mpr ⟨hm₁_mem.1, fun h1 => ?_⟩
           by_cases hlt' : m₁ + 1 < g
-          · have hmem' : m₁ + 1 ∈ E.filter (· < g) := Finset.mem_filter.mpr ⟨h1, hlt'⟩
+          · have hmem' : m₁ + 1 ∈ E.filter (· < g) := mem_filter.mpr ⟨h1, hlt'⟩
             have := Finset.le_max' (E.filter (· < g)) (m₁ + 1) hmem'; omega
           · have : m₁ + 1 = g := by omega
             rw [this] at h1; exact hgE h1
         have ha0_run : a 0 ∈ E.filter fun x => x + 1 ∉ E := by
-          refine Finset.mem_filter.mpr ⟨ha0E, fun h1 => ?_⟩
+          refine mem_filter.mpr ⟨ha0E, fun h1 => ?_⟩
           have := hE_bounds (a 0 + 1) h1; omega
         have hne_runs : m₁ ≠ a 0 := by omega
         have hruns2 : 2 ≤ (E.filter fun x => x + 1 ∉ E).card := by
@@ -616,7 +629,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
             rw [Finset.mem_erase] at hx
             have := hU_bounds x hx.2
             have hxl : x ≠ l := fun h => hlU (h ▸ hx.2)
-            refine Finset.mem_filter.mpr ⟨hx.2, ?_, ?_⟩
+            refine mem_filter.mpr ⟨hx.2, ?_, ?_⟩
             · simp only [l', l] at *; omega
             · omega
           have hcard := Finset.card_le_card hsub1
@@ -628,7 +641,7 @@ private lemma cl_two {a : Fin 2 → ℕ} (ha : Monotone a) {t : ℕ}
             rw [Finset.mem_erase] at hx
             have := hU_bounds x hx.2
             have hxa : x ≠ a 0 + 1 := fun h => ha0U (h ▸ hx.2)
-            refine Finset.mem_filter.mpr ⟨hx.2, ?_, ?_⟩
+            refine mem_filter.mpr ⟨hx.2, ?_, ?_⟩
             · simp only [l', l] at *; omega
             · omega
           have hcard := Finset.card_le_card hsub1
@@ -703,7 +716,7 @@ def slice {q : ℕ} (c : Fin (q + 1)) (j : ℕ) (M : Finset (Fin (q + 1) → ℕ
 lemma mem_slice {q : ℕ} {c : Fin (q + 1)} {j : ℕ} {M : Finset (Fin (q + 1) → ℕ)}
     {β : Fin q → ℕ} :
     β ∈ slice c j M ↔ insCoord c j β ∈ M := by
-  simp only [slice, Finset.mem_image, Finset.mem_filter]
+  simp only [slice, mem_image, mem_filter]
   constructor
   · rintro ⟨α, ⟨hαM, hαc⟩, rfl⟩
     rwa [← hαc, insCoord_delCoord]
@@ -789,12 +802,12 @@ lemma lexRank_strictMono {q : ℕ} {a : Fin q → ℕ} {t : ℕ} {α β : Fin q 
   apply Finset.card_lt_card
   rw [Finset.ssubset_iff_subset_ne]
   refine ⟨fun γ hγ => ?_, fun heq => ?_⟩
-  · simp only [Finset.mem_filter] at hγ ⊢
+  · simp only [mem_filter] at hγ ⊢
     exact ⟨hγ.1, lt_trans hγ.2 hlt⟩
   · have hαmem : α ∈ (boxLayer a t).filter fun γ => toLex γ < toLex β :=
-      Finset.mem_filter.mpr ⟨hα, hlt⟩
+      mem_filter.mpr ⟨hα, hlt⟩
     rw [← heq] at hαmem
-    exact lt_irrefl _ (Finset.mem_filter.mp hαmem).2
+    exact lt_irrefl _ (mem_filter.mp hαmem).2
 noncomputable def lexPotential {q : ℕ} (a : Fin q → ℕ) (t : ℕ) (M : Finset (Fin q → ℕ)) : ℕ :=
   ∑ α ∈ M, lexRank a t α
 private lemma sum_lt_sum_prefix {q : ℕ} {a : Fin q → ℕ} {t : ℕ}
@@ -852,7 +865,7 @@ lemma slice_compressCoord {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fin
     slice c j (compressCoord a t c M) =
       prefixSet (delCoord c a) (t - j) (slice c j M).card := by
   ext β
-  simp only [mem_slice, compressCoord, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
+  simp only [mem_slice, compressCoord, Finset.mem_biUnion, Finset.mem_range, mem_image]
   constructor
   · rintro ⟨j', _, γ, hγ, heq⟩
     have hjj : j' = j := by
@@ -867,7 +880,7 @@ lemma compressCoord_subset {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fi
     {M : Finset (Fin (q + 1) → ℕ)} (hM : M ⊆ boxLayer a t) :
     compressCoord a t c M ⊆ boxLayer a t := by
   intro α hα
-  simp only [compressCoord, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image] at hα
+  simp only [compressCoord, Finset.mem_biUnion, Finset.mem_range, mem_image] at hα
   rcases hα with ⟨j, hj, β, hβ, rfl⟩
   have hβ_sub := prefixSet_subset (delCoord c a) (t - j) (slice c j M).card hβ
   have hβ_mem := mem_boxLayer.mp hβ_sub
@@ -895,7 +908,7 @@ lemma card_eq_sum_slice {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fin (
     M.card = ∑ j ∈ Finset.range (a c + 1), (slice c j M).card := by
   have hM_eq : M = (Finset.range (a c + 1)).biUnion fun j => (slice c j M).image (insCoord c j) := by
     ext α
-    simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, mem_slice]
+    simp only [Finset.mem_biUnion, Finset.mem_range, mem_image, mem_slice]
     constructor
     · intro hα
       have hαc : α c ≤ a c := (mem_boxLayer.mp (hM hα)).1 c
@@ -904,15 +917,15 @@ lemma card_eq_sum_slice {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fin (
     · rintro ⟨j, _, β, hβ, rfl⟩; exact hβ
   conv_lhs => rw [hM_eq]
   rw [Finset.card_biUnion]
-  · refine Finset.sum_congr rfl fun j _ => ?_
+  · refine sum_congr rfl fun j _ => ?_
     exact Finset.card_image_of_injective _ fun β₁ β₂ h => by
       have := congrArg (delCoord c) h; simpa [delCoord_insCoord] using this
   · intro j₁ _ j₂ _ hne
     change Disjoint _ _
     rw [Finset.disjoint_left]
     intro α h1 h2
-    rcases Finset.mem_image.mp h1 with ⟨β₁, _, rfl⟩
-    rcases Finset.mem_image.mp h2 with ⟨β₂, _, heq⟩
+    rcases mem_image.mp h1 with ⟨β₁, _, rfl⟩
+    rcases mem_image.mp h2 with ⟨β₂, _, heq⟩
     have := congrFun heq c
     simp only [insCoord_self] at this
     exact hne this.symm
@@ -920,7 +933,7 @@ lemma compressCoord_card {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fin 
     {M : Finset (Fin (q + 1) → ℕ)} (hM : M ⊆ boxLayer a t) :
     (compressCoord a t c M).card = M.card := by
   rw [card_eq_sum_slice (compressCoord_subset hM), card_eq_sum_slice hM]
-  refine Finset.sum_congr rfl fun j hj => ?_
+  refine sum_congr rfl fun j hj => ?_
   have hjle : j ≤ a c := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
   rw [slice_compressCoord hjle, prefixSet_card,
       min_eq_left (Finset.card_le_card (slice_subset_boxLayer hM c j))]
@@ -929,7 +942,7 @@ lemma sum_eq_sum_slice {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fin (q
     ∑ α ∈ M, w α = ∑ j ∈ Finset.range (a c + 1), ∑ β ∈ slice c j M, w (insCoord c j β) := by
   have hM_eq : M = (Finset.range (a c + 1)).biUnion fun j => (slice c j M).image (insCoord c j) := by
     ext α
-    simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, mem_slice]
+    simp only [Finset.mem_biUnion, Finset.mem_range, mem_image, mem_slice]
     constructor
     · intro hα
       have hαc : α c ≤ a c := (mem_boxLayer.mp (hM hα)).1 c
@@ -938,15 +951,15 @@ lemma sum_eq_sum_slice {q : ℕ} {a : Fin (q + 1) → ℕ} {t : ℕ} {c : Fin (q
     · rintro ⟨j, _, β, hβ, rfl⟩; exact hβ
   conv_lhs => rw [hM_eq]
   rw [Finset.sum_biUnion]
-  · refine Finset.sum_congr rfl fun j _ => ?_
+  · refine sum_congr rfl fun j _ => ?_
     exact Finset.sum_image fun β₁ _ β₂ _ h => by
       have := congrArg (delCoord c) h; simpa [delCoord_insCoord] using this
   · intro j₁ _ j₂ _ hne
     change Disjoint _ _
     rw [Finset.disjoint_left]
     intro α h1 h2
-    rcases Finset.mem_image.mp h1 with ⟨β₁, _, rfl⟩
-    rcases Finset.mem_image.mp h2 with ⟨β₂, _, heq⟩
+    rcases mem_image.mp h1 with ⟨β₁, _, rfl⟩
+    rcases mem_image.mp h2 with ⟨β₂, _, heq⟩
     have := congrFun heq c; simp only [insCoord_self] at this
     exact hne this.symm
 private lemma last_coord_missing_pos {q : ℕ} (hq : 3 ≤ q) {a : Fin q → ℕ} {t : ℕ}
@@ -972,15 +985,15 @@ private lemma last_coord_missing_pos {q : ℕ} (hq : 3 ≤ q) {a : Fin q → ℕ
       incCoord (decCoord α j) i ∈ M := by
     intro α hα i j hij hi hj
     have hthird : ∃ r : Fin q, r ≠ i ∧ r ≠ j := by
-      have hcard : (Finset.univ \ ({i, j} : Finset (Fin q))).card ≥ 1 := by
+      have hcard : (univ \ ({i, j} : Finset (Fin q))).card ≥ 1 := by
         have h1 : ({i, j} : Finset (Fin q)).card ≤ 2 := Finset.card_le_two
-        have h2 : (Finset.univ : Finset (Fin q)).card = q := Fintype.card_fin q
-        have h3 := Finset.card_sdiff_add_card_inter (Finset.univ : Finset (Fin q)) {i, j}
-        have h4 : (Finset.univ ∩ ({i, j} : Finset (Fin q))).card ≤ 2 := by simpa using h1
+        have h2 : (univ : Finset (Fin q)).card = q := Fintype.card_fin q
+        have h3 := Finset.card_sdiff_add_card_inter (univ : Finset (Fin q)) {i, j}
+        have h4 : (univ ∩ ({i, j} : Finset (Fin q))).card ≤ 2 := by simpa using h1
         omega
-      rcases Finset.card_pos.mp (by omega : 0 < (Finset.univ \ ({i, j} : Finset (Fin q))).card)
+      rcases Finset.card_pos.mp (by omega : 0 < (univ \ ({i, j} : Finset (Fin q))).card)
         with ⟨r, hr⟩
-      simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton,
+      simp only [Finset.mem_sdiff, mem_univ, Finset.mem_insert, Finset.mem_singleton,
         true_and, not_or] at hr
       exact ⟨r, hr.1, hr.2⟩
     rcases hthird with ⟨r, hri, hrj⟩
@@ -1045,13 +1058,13 @@ private lemma last_coord_missing_pos {q : ℕ} (hq : 3 ≤ q) {a : Fin q → ℕ
             · subst hfi; have := huB_mem.1 first; omega
             · have hgt : first < i := Fin.pos_iff_ne_zero.mpr hfi
               rw [hfull i hgt hil]; exact huB_mem.1 i
-          have hsum_lt : ∑ i ∈ Finset.univ.erase last, u i ≤
-              ∑ i ∈ Finset.univ.erase last, w i := by
+          have hsum_lt : ∑ i ∈ univ.erase last, u i ≤
+              ∑ i ∈ univ.erase last, w i := by
             refine Finset.sum_le_sum fun i hi => hw_ge_u i ?_
             have hne := (Finset.mem_erase.mp hi).1
             exact lt_of_le_of_ne (Nat.le_sub_one_of_lt i.isLt) hne
-          have hsu := Finset.add_sum_erase Finset.univ u (Finset.mem_univ last)
-          have hsw := Finset.add_sum_erase Finset.univ w (Finset.mem_univ last)
+          have hsu := Finset.add_sum_erase univ u (mem_univ last)
+          have hsw := Finset.add_sum_erase univ w (mem_univ last)
           omega
         let w₁ := incCoord (decCoord w last) first
         have hfl : first < last := by simp only [first, last, Fin.lt_def]; omega
@@ -1073,32 +1086,32 @@ private lemma last_coord_missing_pos {q : ℕ} (hq : 3 ≤ q) {a : Fin q → ℕ
     · rw [h1]; exact hv0_lt_u0
     · have hmid_le : ∀ i : Fin q, first < i → i < last → u i ≤ w i := fun i hfi hil => by
         rw [hfull i hfi hil]; exact huB_mem.1 i
-      have hsum_mid : ∑ i ∈ (Finset.univ.erase first).erase last, u i ≤
-          ∑ i ∈ (Finset.univ.erase first).erase last, w i := by
+      have hsum_mid : ∑ i ∈ (univ.erase first).erase last, u i ≤
+          ∑ i ∈ (univ.erase first).erase last, w i := by
         refine Finset.sum_le_sum fun i hi => ?_
         rw [Finset.mem_erase, Finset.mem_erase] at hi
         exact hmid_le i (Fin.pos_iff_ne_zero.mpr hi.2.1)
           (lt_of_le_of_ne (Nat.le_sub_one_of_lt i.isLt) hi.1)
       have hfl : first ≠ last := by
         intro h; have := congrArg Fin.val h; dsimp only [first, last] at this; omega
-      have hu_decomp : u first + (u last + ∑ i ∈ (Finset.univ.erase first).erase last, u i) = t := by
-        have h1 := Finset.add_sum_erase Finset.univ u (Finset.mem_univ first)
-        have h2 := Finset.add_sum_erase (Finset.univ.erase first) u
-          (Finset.mem_erase.mpr ⟨Ne.symm hfl, Finset.mem_univ last⟩)
+      have hu_decomp : u first + (u last + ∑ i ∈ (univ.erase first).erase last, u i) = t := by
+        have h1 := Finset.add_sum_erase univ u (mem_univ first)
+        have h2 := Finset.add_sum_erase (univ.erase first) u
+          (Finset.mem_erase.mpr ⟨Ne.symm hfl, mem_univ last⟩)
         omega
-      have hw_decomp : w first + (w last + ∑ i ∈ (Finset.univ.erase first).erase last, w i) = t := by
-        have h1 := Finset.add_sum_erase Finset.univ w (Finset.mem_univ first)
-        have h2 := Finset.add_sum_erase (Finset.univ.erase first) w
-          (Finset.mem_erase.mpr ⟨Ne.symm hfl, Finset.mem_univ last⟩)
+      have hw_decomp : w first + (w last + ∑ i ∈ (univ.erase first).erase last, w i) = t := by
+        have h1 := Finset.add_sum_erase univ w (mem_univ first)
+        have h2 := Finset.add_sum_erase (univ.erase first) w
+          (Finset.mem_erase.mpr ⟨Ne.symm hfl, mem_univ last⟩)
         omega
       have hle : w first ≤ u first := by omega
       rcases lt_or_eq_of_le hle with hlt | heq
       · exact hlt
-      · have hsum_eq : ∑ i ∈ (Finset.univ.erase first).erase last, u i =
-            ∑ i ∈ (Finset.univ.erase first).erase last, w i := by omega
-        have heq_mid : ∀ i ∈ (Finset.univ.erase first).erase last, u i = w i := by
+      · have hsum_eq : ∑ i ∈ (univ.erase first).erase last, u i =
+            ∑ i ∈ (univ.erase first).erase last, w i := by omega
+        have heq_mid : ∀ i ∈ (univ.erase first).erase last, u i = w i := by
           intro i hi
-          have hle_all : ∀ k ∈ (Finset.univ.erase first).erase last, u k ≤ w k := by
+          have hle_all : ∀ k ∈ (univ.erase first).erase last, u k ≤ w k := by
             intro k hk
             rw [Finset.mem_erase, Finset.mem_erase] at hk
             exact hmid_le k (Fin.pos_iff_ne_zero.mpr hk.2.1)
@@ -1113,7 +1126,7 @@ private lemma last_coord_missing_pos {q : ℕ} (hq : 3 ≤ q) {a : Fin q → ℕ
           · subst h1; exact heq
           · by_cases h2 : i = last
             · subst h2; rw [hw_last0, hu_last0]
-            · exact (heq_mid i (Finset.mem_erase.mpr ⟨h2, Finset.mem_erase.mpr ⟨h1, Finset.mem_univ i⟩⟩)).symm
+            · exact (heq_mid i (Finset.mem_erase.mpr ⟨h2, Finset.mem_erase.mpr ⟨h1, mem_univ i⟩⟩)).symm
         exact absurd (hwu ▸ hwM) huM
   have hw_lt_u : toLex w < toLex u :=
     lex_lt_iff.mpr ⟨first, fun r hr => absurd hr (Fin.not_lt_zero r), hw0_lt_u0⟩
@@ -1129,8 +1142,8 @@ lemma boxComp_mem_boxLayer {q : ℕ} {a : Fin q → ℕ} {t : ℕ} {α : Fin q �
   rw [mem_boxLayer] at hα ⊢
   refine ⟨fun i => Nat.sub_le _ _, ?_⟩
   have hsum : ∑ i, (a i - α i) + ∑ i, α i = ∑ i, a i := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => Nat.sub_add_cancel (hα.1 i)
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun i _ => Nat.sub_add_cancel (hα.1 i)
   have ht := hα.2
   simp only [boxComp]
   omega
@@ -1202,12 +1215,12 @@ theorem clements_lindstrom :
         let mins := family.filter fun S => (shadow a S).card = minSh
         have hmins_ne : mins.Nonempty := by
           rcases Finset.exists_mem_eq_inf' hfam_ne (fun S => (shadow a S).card) with ⟨S, hS, hEq⟩
-          exact ⟨S, Finset.mem_filter.mpr ⟨hS, hEq.symm⟩⟩
+          exact ⟨S, mem_filter.mpr ⟨hS, hEq.symm⟩⟩
         rcases Finset.exists_mem_eq_sup' hmins_ne (lexPotential a t) with ⟨M, hM_mins, hM_max⟩
-        have hM_fam : M ∈ family := (Finset.mem_filter.mp hM_mins).1
+        have hM_fam : M ∈ family := (mem_filter.mp hM_mins).1
         have hM_sub : M ⊆ boxLayer a t := (Finset.mem_powersetCard.mp hM_fam).1
         have hM_card : M.card = k := (Finset.mem_powersetCard.mp hM_fam).2
-        have hM_min : (shadow a M).card = minSh := (Finset.mem_filter.mp hM_mins).2
+        have hM_min : (shadow a M).card = minSh := (mem_filter.mp hM_mins).2
         have hM_le_M₀ : (shadow a M).card ≤ (shadow a M₀).card := by
           rw [hM_min]; exact Finset.inf'_le (fun S => (shadow a S).card) hM₀_mem
         suffices hpre : IsPrefix a t M by
@@ -1271,7 +1284,7 @@ theorem clements_lindstrom :
                 exact Finset.card_le_card Finset.subset_union_right
           have hM'_min : (shadow a M').card = minSh :=
             le_antisymm (hM_min ▸ hsh_le) (Finset.inf'_le (fun S => (shadow a S).card) hM'_fam)
-          have hM'_mins : M' ∈ mins := Finset.mem_filter.mpr ⟨hM'_fam, hM'_min⟩
+          have hM'_mins : M' ∈ mins := mem_filter.mpr ⟨hM'_fam, hM'_min⟩
           have hpot_lt : lexPotential a t M < lexPotential a t M' := by
             unfold lexPotential
             rw [sum_eq_sum_slice hM_sub, sum_eq_sum_slice hM'_sub]
@@ -1384,12 +1397,12 @@ theorem clements_lindstrom :
           let s := ∑ i, a i
           have hMc_sub : Mcomp ⊆ boxLayer a (s - t) := by
             intro α hα
-            rcases Finset.mem_image.mp hα with ⟨γ, hγ, rfl⟩
+            rcases mem_image.mp hα with ⟨γ, hγ, rfl⟩
             exact boxComp_mem_boxLayer (Finset.mem_sdiff.mp hγ).1
           have hMc_slice : ∀ (c : Fin qf), ∀ α ∈ Mcomp, ∀ β ∈ boxLayer a (s - t),
               α c = β c → toLex α ≤ toLex β → β ∈ Mcomp := by
             intro c α hα β hβ heq hle
-            rcases Finset.mem_image.mp hα with ⟨γ, hγ, rfl⟩
+            rcases mem_image.mp hα with ⟨γ, hγ, rfl⟩
             have hγB : γ ∈ boxLayer a t := (Finset.mem_sdiff.mp hγ).1
             have hγM : γ ∉ M := (Finset.mem_sdiff.mp hγ).2
             have hβB_comp : boxComp a β ∈ boxLayer a t := by
@@ -1421,7 +1434,7 @@ theorem clements_lindstrom :
           have hcvB : boxComp a v ∈ boxLayer a (s - t) := boxComp_mem_boxLayer hvB
           have hcv_not : boxComp a v ∉ Mcomp := by
             intro hmem
-            rcases Finset.mem_image.mp hmem with ⟨γ, hγ, heq⟩
+            rcases mem_image.mp hmem with ⟨γ, hγ, heq⟩
             have hγB := (Finset.mem_sdiff.mp hγ).1
             have hγeq : γ = v := by
               have := congrArg (boxComp a) heq
@@ -1470,14 +1483,14 @@ theorem clements_lindstrom :
                 have := congrArg (fun x => decCoord x last) hinc
                 simpa [decCoord_incCoord] using this
               exact huM (this ▸ hvM)
-            · have hcard : 0 < (Finset.univ \ ({i, last} : Finset (Fin qf))).card := by
+            · have hcard : 0 < (univ \ ({i, last} : Finset (Fin qf))).card := by
                 have h1 : ({i, last} : Finset (Fin qf)).card ≤ 2 := Finset.card_le_two
-                have h2 : (Finset.univ : Finset (Fin qf)).card = qf := Fintype.card_fin qf
-                have h3 := Finset.card_sdiff_add_card_inter (Finset.univ : Finset (Fin qf)) {i, last}
-                have h4 : (Finset.univ ∩ ({i, last} : Finset (Fin qf))).card ≤ 2 := by simpa using h1
+                have h2 : (univ : Finset (Fin qf)).card = qf := Fintype.card_fin qf
+                have h3 := Finset.card_sdiff_add_card_inter (univ : Finset (Fin qf)) {i, last}
+                have h4 : (univ ∩ ({i, last} : Finset (Fin qf))).card ≤ 2 := by simpa using h1
                 omega
               rcases Finset.card_pos.mp hcard with ⟨r, hr⟩
-              simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_insert,
+              simp only [Finset.mem_sdiff, mem_univ, Finset.mem_insert,
                 Finset.mem_singleton, true_and, not_or] at hr
               have := congrFun hinc r
               simp only [incCoord_ne _ hr.1, incCoord_ne _ hr.2] at this
@@ -1553,10 +1566,10 @@ theorem clements_lindstrom :
           omega
         have hM'_min : (shadow a M').card = minSh :=
           le_antisymm (hM_min ▸ hsh_card) (Finset.inf'_le (fun S => (shadow a S).card) hM'_fam)
-        have hM'_mins : M' ∈ mins := Finset.mem_filter.mpr ⟨hM'_fam, hM'_min⟩
+        have hM'_mins : M' ∈ mins := mem_filter.mpr ⟨hM'_fam, hM'_min⟩
         have hpot_lt : lexPotential a t M < lexPotential a t M' := by
           unfold lexPotential
-          rw [Finset.sum_insert hu_not_erase]
+          rw [sum_insert hu_not_erase]
           have hsum_er := Finset.add_sum_erase M (lexRank a t) hvM
           have hrank_lt : lexRank a t v < lexRank a t u := lexRank_strictMono hvB hvu
           omega
@@ -1581,8 +1594,8 @@ lemma truncBounds_monotone {q : ℕ} {a : Fin q → WithTop ℕ} (ha : Monotone 
       rw [hai, haj']
       change ni ≤ M
       have hle_sum : ni ≤ ∑ k : Fin q, (a k).untopD 0 := by
-        have h1 := Finset.single_le_sum (f := fun k => (a k).untopD 0)
-          (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+        have h1 := single_le_sum (f := fun k => (a k).untopD 0)
+          (fun _ _ => Nat.zero_le _) (mem_univ i)
         rw [hai] at h1
         exact h1
       omega
@@ -1617,7 +1630,7 @@ lemma mem_topBoxLayer {q : ℕ} {a : Fin q → WithTop ℕ} {t : ℕ} {α : Fin 
       rw [hai', WithTop.untopD_top]
       have hle_t : α i ≤ t := by
         rw [← hsum]
-        exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+        exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)
       omega
     · rw [hai]
       change α i ≤ n
@@ -1626,7 +1639,7 @@ lemma mem_topBoxLayer {q : ℕ} {a : Fin q → WithTop ℕ} {t : ℕ} {α : Fin 
       exact WithTop.coe_le_coe.mp hi
 def topShadow {q : ℕ} (a : Fin q → WithTop ℕ) (M : Finset (Fin q → ℕ)) : Finset (Fin q → ℕ) :=
   M.biUnion fun α =>
-    ((Finset.univ : Finset (Fin q)).filter fun i => (α i : WithTop ℕ) < a i).image (incCoord α)
+    ((univ : Finset (Fin q)).filter fun i => (α i : WithTop ℕ) < a i).image (incCoord α)
 lemma mem_topShadow {q : ℕ} {a : Fin q → WithTop ℕ} {M : Finset (Fin q → ℕ)} {β : Fin q → ℕ} :
     β ∈ topShadow a M ↔ ∃ α ∈ M, ∃ i : Fin q, (α i : WithTop ℕ) < a i ∧ incCoord α i = β := by
   simp [topShadow]
@@ -1643,7 +1656,7 @@ lemma topShadow_eq_trunc {q : ℕ} {a : Fin q → WithTop ℕ} {t : ℕ} {M : Fi
       rw [hai', WithTop.untopD_top]
       have hsum := (mem_topBoxLayer.mp (hM hα)).2
       have hle_t : α i ≤ t := by
-        rw [← hsum]; exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+        rw [← hsum]; exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)
       omega
     · rw [hai]
       change α i < n
@@ -1688,7 +1701,7 @@ lemma boxLayer_trunc_succ {q : ℕ} (a : Fin q → WithTop ℕ) (t : ℕ) :
     · have hai' : a i = ⊤ := hai
       rw [hai', WithTop.untopD_top]
       have hle_t : α i ≤ t + 1 := by
-        rw [← hsum]; exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+        rw [← hsum]; exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)
       omega
     · rw [hai]
       change α i ≤ n
@@ -1712,7 +1725,7 @@ lemma mem_coe_homogPiece {q : ℕ} {K : Type*} [Field K] {p : MvPolynomial (Fin 
   MvPolynomial.mem_homogeneousSubmodule t p
 lemma homogeneousComponent_self {q : ℕ} {K : Type*} [Field K] {p : MvPolynomial (Fin q) K}
     {t : ℕ} (hp : p.IsHomogeneous t) :
-    MvPolynomial.homogeneousComponent t p = p := by
+    homogeneousComponent t p = p := by
   ext d
   rw [MvPolynomial.coeff_homogeneousComponent]
   split_ifs with hd
@@ -1720,15 +1733,15 @@ lemma homogeneousComponent_self {q : ℕ} {K : Type*} [Field K] {p : MvPolynomia
   · exact (hp.coeff_eq_zero hd).symm
 lemma degree_eq_sum {q : ℕ} (d : Fin q →₀ ℕ) : d.degree = ∑ i : Fin q, d i := by
   change ∑ i ∈ d.support, d i = ∑ i : Fin q, d i
-  exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi => Finsupp.notMem_support_iff.mp hi
+  exact sum_subset (Finset.subset_univ _) fun i _ hi => Finsupp.notMem_support_iff.mp hi
 lemma degree_equivFunOnFinite_symm {q : ℕ} (α : Fin q → ℕ) :
-    (Finsupp.equivFunOnFinite.symm α).degree = ∑ i : Fin q, α i := by
+    (equivFunOnFinite.symm α).degree = ∑ i : Fin q, α i := by
   rw [degree_eq_sum]; rfl
 lemma homogeneousComponent_mul {q : ℕ} {K : Type*} [Field K] (t : ℕ)
     (r x : MvPolynomial (Fin q) K) :
-    MvPolynomial.homogeneousComponent t (r * x) =
+    homogeneousComponent t (r * x) =
       ∑ a ∈ Finset.range (t + 1),
-        MvPolynomial.homogeneousComponent a r * MvPolynomial.homogeneousComponent (t - a) x := by
+        homogeneousComponent a r * homogeneousComponent (t - a) x := by
   ext d
   rw [MvPolynomial.coeff_homogeneousComponent]
   change _ = (MvPolynomial.coeffAddMonoidHom d) _
@@ -1736,11 +1749,11 @@ lemma homogeneousComponent_mul {q : ℕ} {K : Type*} [Field K] (t : ℕ)
   by_cases hd : d.degree = t
   · simp only [hd, ↓reduceIte]
     simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun xy hxy => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun xy hxy => ?_
     have hsum_deg : xy.1.degree + xy.2.degree = t := by
       rw [← map_add, Finset.HasAntidiagonal.mem_antidiagonal.mp hxy, hd]
-    rw [Finset.sum_eq_single xy.1.degree]
+    rw [sum_eq_single xy.1.degree]
     · have h2 : xy.2.degree = t - xy.1.degree := by omega
       rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
       simp [h2]
@@ -1750,7 +1763,7 @@ lemma homogeneousComponent_mul {q : ℕ} {K : Type*} [Field K] (t : ℕ)
     · intro hnot
       exfalso; apply hnot; rw [Finset.mem_range]; omega
   · simp only [hd, ↓reduceIte]; symm
-    refine Finset.sum_eq_zero fun a ha => ?_
+    refine sum_eq_zero fun a ha => ?_
     have ha_le : a ≤ t := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
     have hhom := (MvPolynomial.homogeneousComponent_isHomogeneous a r).mul
       (MvPolynomial.homogeneousComponent_isHomogeneous (t - a) x)
@@ -1784,17 +1797,17 @@ lemma finrank_map_of_injective {K V W : Type*} [DivisionRing K] [AddCommGroup V]
   rw [LinearMap.range_comp, Submodule.range_subtype] at h1
   exact h1.symm
 def IsHomogIdeal (I : Ideal (MvPolynomial (Fin q) K)) : Prop :=
-  ∀ p ∈ I, ∀ t : ℕ, MvPolynomial.homogeneousComponent t p ∈ I
+  ∀ p ∈ I, ∀ t : ℕ, homogeneousComponent t p ∈ I
 lemma isHomogIdeal_of_span {s : Set (MvPolynomial (Fin q) K)}
     (hs : ∀ f ∈ s, ∃ d : ℕ, f.IsHomogeneous d) :
     IsHomogIdeal q K (Ideal.span s) := by
   intro p hp
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
+  refine span_induction ?_ ?_ ?_ ?_ hp
   · intro f hf t
     rcases hs f hf with ⟨d, hd⟩
     by_cases htd : t = d
     · subst htd; rw [homogeneousComponent_self hd]; exact Ideal.subset_span hf
-    · have h0 : MvPolynomial.homogeneousComponent t f = 0 := by
+    · have h0 : homogeneousComponent t f = 0 := by
         ext m; rw [MvPolynomial.coeff_homogeneousComponent]
         split_ifs with hm
         · exact hd.coeff_eq_zero (by omega)
@@ -1807,7 +1820,7 @@ lemma isHomogIdeal_of_span {s : Set (MvPolynomial (Fin q) K)}
     exact Ideal.sum_mem _ fun a _ => Ideal.mul_mem_left _ _ (hx (t - a))
 lemma isHomogIdeal_ofList {fs : List (MvPolynomial (Fin q) K)}
     (hfs : ∀ f ∈ fs, ∃ d : ℕ, f.IsHomogeneous d) :
-    IsHomogIdeal q K (Ideal.ofList fs) :=
+    IsHomogIdeal q K (ofList fs) :=
   isHomogIdeal_of_span q K hfs
 noncomputable def quotHomogPiece (I : Ideal (MvPolynomial (Fin q) K)) (t : ℕ) :
     Submodule K (MvPolynomial (Fin q) K ⧸ I) :=
@@ -1843,7 +1856,7 @@ noncomputable def homogBasis (t : ℕ) :
     Module.Basis { α : Fin q → ℕ // ∑ i, α i = t } K (homogPiece q K t) := by
   classical
   let e : { α : Fin q → ℕ // ∑ i, α i = t } ≃ { d : Fin q →₀ ℕ // d.degree = t } :=
-    { toFun := fun α => ⟨Finsupp.equivFunOnFinite.symm α.1, by
+    { toFun := fun α => ⟨equivFunOnFinite.symm α.1, by
         rw [degree_equivFunOnFinite_symm]; exact α.2⟩
       invFun := fun d => ⟨d.1, by
         rw [← degree_eq_sum]; exact d.2⟩
@@ -1852,14 +1865,14 @@ noncomputable def homogBasis (t : ℕ) :
   let b_all : Module.Basis (Fin q →₀ ℕ) K (MvPolynomial (Fin q) K) :=
     MvPolynomial.basisMonomials (Fin q) K
   have hspan : Submodule.span K (Set.range fun d : { d : Fin q →₀ ℕ // d.degree = t } =>
-      (⟨MvPolynomial.monomial d.1 1,
+      (⟨monomial d.1 1,
         mem_homogPiece.mpr (MvPolynomial.isHomogeneous_monomial 1 d.2)⟩ : homogPiece q K t)) = ⊤ := by
     rw [eq_top_iff]
     rintro ⟨p, hp⟩ _
     rw [mem_homogPiece] at hp
-    have hp_eq : p = ∑ d ∈ p.support, p.coeff d • MvPolynomial.monomial d 1 := by
+    have hp_eq : p = ∑ d ∈ p.support, p.coeff d • monomial d 1 := by
       conv_lhs => rw [p.as_sum]
-      refine Finset.sum_congr rfl fun d _ => ?_
+      refine sum_congr rfl fun d _ => ?_
       simp [MvPolynomial.smul_monomial]
     have hmem : ∀ d ∈ p.support, d.degree = t := fun d hd => by
       by_contra hne
@@ -1867,17 +1880,17 @@ noncomputable def homogBasis (t : ℕ) :
     have hsub_eq : (⟨p, mem_homogPiece.mpr hp⟩ : homogPiece q K t) =
         ∑ d ∈ p.support.attach,
           p.coeff d.1 •
-            (⟨MvPolynomial.monomial d.1 1,
+            (⟨monomial d.1 1,
               mem_homogPiece.mpr
                 (MvPolynomial.isHomogeneous_monomial 1 (hmem d.1 d.2))⟩ : homogPiece q K t) := by
       apply Subtype.ext
       simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul]
-      conv_lhs => rw [hp_eq, ← Finset.sum_attach p.support (fun d => p.coeff d • MvPolynomial.monomial d 1)]
+      conv_lhs => rw [hp_eq, ← sum_attach p.support (fun d => p.coeff d • monomial d 1)]
     rw [hsub_eq]
     refine Submodule.sum_mem _ fun d _ => Submodule.smul_mem _ _ ?_
     exact Submodule.subset_span ⟨⟨d.1, hmem d.1 d.2⟩, rfl⟩
   have hind : LinearIndependent K (fun d : { d : Fin q →₀ ℕ // d.degree = t } =>
-      (⟨MvPolynomial.monomial d.1 1,
+      (⟨monomial d.1 1,
         mem_homogPiece.mpr
           (MvPolynomial.isHomogeneous_monomial 1 d.2)⟩ : homogPiece q K t)) := by
     have h1 := b_all.linearIndependent.comp (Subtype.val : { d : Fin q →₀ ℕ // d.degree = t } → _)
@@ -1965,7 +1978,7 @@ lemma finrank_quot_sup_span_singleton
       apply Subtype.ext
       change Ideal.Quotient.mk (I ⊔ Ideal.span {g}) (g * p) = 0
       rw [Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mem_sup_right (Ideal.mul_mem_right p _ (Ideal.subset_span rfl))
+      exact mem_sup_right (Ideal.mul_mem_right p _ (Ideal.subset_span rfl))
     let μ : quotHomogPiece q K I (t - e) →ₗ[K] LinearMap.ker π :=
       { toFun := fun x => ⟨⟨μ_raw x.1, hμ_maps x.1 x.2⟩, hμ_ker x⟩
         map_add' := fun x y => by apply Subtype.ext; apply Subtype.ext; simp [μ_raw, mul_add]
@@ -1987,34 +2000,34 @@ lemma finrank_quot_sup_span_singleton
         rcases Submodule.mem_sup.mp hp_sup with ⟨a, haI, b, hbG, hab⟩
         rcases Ideal.mem_span_singleton.mp hbG with ⟨qpoly, rfl⟩
         have hp_hom := mem_homogPiece.mp hp
-        have hp_comp : MvPolynomial.homogeneousComponent t p = p :=
+        have hp_comp : homogeneousComponent t p = p :=
           homogeneousComponent_self hp_hom
-        have ha_comp : MvPolynomial.homogeneousComponent t a ∈ I := hI a haI t
-        have hgq_comp : MvPolynomial.homogeneousComponent t (g * qpoly) =
-            g * MvPolynomial.homogeneousComponent (t - e) qpoly := by
-          rw [homogeneousComponent_mul, Finset.sum_eq_single e]
+        have ha_comp : homogeneousComponent t a ∈ I := hI a haI t
+        have hgq_comp : homogeneousComponent t (g * qpoly) =
+            g * homogeneousComponent (t - e) qpoly := by
+          rw [homogeneousComponent_mul, sum_eq_single e]
           · rw [homogeneousComponent_self hg]
           · intro a' _ hne
-            have h0 : MvPolynomial.homogeneousComponent a' g = 0 := by
+            have h0 : homogeneousComponent a' g = 0 := by
               ext d; rw [MvPolynomial.coeff_homogeneousComponent]
               split_ifs with hd
               · exact hg.coeff_eq_zero (by omega)
               · rfl
             rw [h0, zero_mul]
           · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-        have heq_t : MvPolynomial.homogeneousComponent t a +
-            g * MvPolynomial.homogeneousComponent (t - e) qpoly = p := by
+        have heq_t : homogeneousComponent t a +
+            g * homogeneousComponent (t - e) qpoly = p := by
           rw [← hgq_comp, ← map_add, hab, hp_comp]
-        refine ⟨⟨Ideal.Quotient.mk I (MvPolynomial.homogeneousComponent (t - e) qpoly),
-            MvPolynomial.homogeneousComponent (t - e) qpoly,
+        refine ⟨⟨Ideal.Quotient.mk I (homogeneousComponent (t - e) qpoly),
+            homogeneousComponent (t - e) qpoly,
             mem_homogPiece.mpr
               (MvPolynomial.homogeneousComponent_isHomogeneous _ _), rfl⟩, ?_⟩
         apply Subtype.ext; apply Subtype.ext
-        change Ideal.Quotient.mk I (g * MvPolynomial.homogeneousComponent (t - e) qpoly) =
+        change Ideal.Quotient.mk I (g * homogeneousComponent (t - e) qpoly) =
           Ideal.Quotient.mk I p
         rw [Ideal.Quotient.eq]
-        have hdiff : g * MvPolynomial.homogeneousComponent (t - e) qpoly - p =
-            -(MvPolynomial.homogeneousComponent t a) := by
+        have hdiff : g * homogeneousComponent (t - e) qpoly - p =
+            -(homogeneousComponent t a) := by
           linear_combination heq_t
         rw [hdiff]
         exact I.neg_mem ha_comp
@@ -2029,18 +2042,18 @@ lemma finrank_quot_sup_span_singleton
         Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val hmem_ker)
       rcases Submodule.mem_sup.mp hp_sup with ⟨a, haI, b, hbG, hab⟩
       rcases Ideal.mem_span_singleton.mp hbG with ⟨qpoly, rfl⟩
-      have hgq_zero : MvPolynomial.homogeneousComponent t (g * qpoly) = 0 := by
+      have hgq_zero : homogeneousComponent t (g * qpoly) = 0 := by
         rw [homogeneousComponent_mul]
-        refine Finset.sum_eq_zero fun a' ha' => ?_
+        refine sum_eq_zero fun a' ha' => ?_
         have ha_lt : a' < e := by have := Finset.mem_range.mp ha'; omega
-        have h0 : MvPolynomial.homogeneousComponent a' g = 0 := by
+        have h0 : homogeneousComponent a' g = 0 := by
           ext d; rw [MvPolynomial.coeff_homogeneousComponent]
           split_ifs with hd
           · exact hg.coeff_eq_zero (by omega)
           · rfl
         rw [h0, zero_mul]
       have hp_mem_I : p ∈ I := by
-        have hp_comp : MvPolynomial.homogeneousComponent t p = p :=
+        have hp_comp : homogeneousComponent t p = p :=
           homogeneousComponent_self (mem_homogPiece.mp hp)
         rw [← hp_comp, ← hab, map_add, hgq_zero, add_zero]
         exact hI a haI t
@@ -2065,7 +2078,7 @@ lemma degBounds_monotone {q : ℕ} {d : List ℕ} (hd : d.Pairwise (· ≤ ·)) 
     simp only [hi, hj, ↓reduceDIte, le_rfl]
 noncomputable def powerIdeal (q : ℕ) (K : Type*) [Field K] (d : List ℕ) (hn : d.length ≤ q) :
     Ideal (MvPolynomial (Fin q) K) :=
-  Ideal.ofList ((List.finRange d.length).map fun i =>
+  ofList ((List.finRange d.length).map fun i =>
     (MvPolynomial.X (Fin.castLE hn i) : MvPolynomial (Fin q) K) ^ d[i.val])
 lemma topBoxLayer_card_recurrence {q : ℕ} (a : Fin q → WithTop ℕ) (idx : Fin q)
     (hinf : a idx = ⊤) {e : ℕ} (he : 1 ≤ e) (t : ℕ) :
@@ -2075,7 +2088,7 @@ lemma topBoxLayer_card_recurrence {q : ℕ} (a : Fin q → WithTop ℕ) (idx : F
   let a' := Function.update a idx ((e - 1 : ℕ) : WithTop ℕ)
   have hpart1 : (topBoxLayer a t).filter (fun α => α idx ≤ e - 1) = topBoxLayer a' t := by
     ext α
-    simp only [Finset.mem_filter, mem_topBoxLayer]
+    simp only [mem_filter, mem_topBoxLayer]
     constructor
     · rintro ⟨⟨hle, hsum⟩, hidx⟩
       refine ⟨fun i => ?_, hsum⟩
@@ -2099,17 +2112,17 @@ lemma topBoxLayer_card_recurrence {q : ℕ} (a : Fin q → WithTop ℕ) (idx : F
   ·
     apply Finset.card_bij (fun α _ => Function.update α idx (α idx - e))
     · intro α hα
-      rw [Finset.mem_filter, mem_topBoxLayer] at hα
+      rw [mem_filter, mem_topBoxLayer] at hα
       rw [mem_topBoxLayer]
       refine ⟨fun i => ?_, ?_⟩
       · by_cases hi : i = idx
         · subst hi; rw [hinf]; exact le_top
         · simp only [Function.update_of_ne hi]; exact hα.1.1 i
-      · rw [Finset.sum_update_of_mem (Finset.mem_univ idx), Finset.sdiff_singleton_eq_erase]
-        have hsum := Finset.add_sum_erase Finset.univ α (Finset.mem_univ idx)
+      · rw [Finset.sum_update_of_mem (mem_univ idx), Finset.sdiff_singleton_eq_erase]
+        have hsum := Finset.add_sum_erase univ α (mem_univ idx)
         omega
     · intro α₁ hα₁ α₂ hα₂ heq
-      rw [Finset.mem_filter] at hα₁ hα₂
+      rw [mem_filter] at hα₁ hα₂
       ext i
       have hi := congrFun heq i
       by_cases hidx : i = idx
@@ -2119,13 +2132,13 @@ lemma topBoxLayer_card_recurrence {q : ℕ} (a : Fin q → WithTop ℕ) (idx : F
       rw [mem_topBoxLayer] at hβ
       let α := Function.update β idx (β idx + e)
       refine ⟨α, ?_, ?_⟩
-      · rw [Finset.mem_filter, mem_topBoxLayer]
+      · rw [mem_filter, mem_topBoxLayer]
         refine ⟨⟨fun i => ?_, ?_⟩, ?_⟩
         · by_cases hi : i = idx
           · subst hi; rw [hinf]; exact le_top
           · simp only [α, Function.update_of_ne hi]; exact hβ.1 i
-        · rw [Finset.sum_update_of_mem (Finset.mem_univ idx), Finset.sdiff_singleton_eq_erase]
-          have hsum := Finset.add_sum_erase Finset.univ β (Finset.mem_univ idx)
+        · rw [Finset.sum_update_of_mem (mem_univ idx), Finset.sdiff_singleton_eq_erase]
+          have hsum := Finset.add_sum_erase univ β (mem_univ idx)
           omega
         · simp only [α, Function.update_self]; omega
       · ext i
@@ -2134,10 +2147,10 @@ lemma topBoxLayer_card_recurrence {q : ℕ} (a : Fin q → WithTop ℕ) (idx : F
         · simp [α, Function.update_of_ne hi]
   · rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
     intro α hα
-    rw [Finset.mem_filter, mem_topBoxLayer] at hα
+    rw [mem_filter, mem_topBoxLayer] at hα
     have hle : α idx ≤ t := by
       rw [← hα.1.2]
-      exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ idx)
+      exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ idx)
     omega
 theorem hilbert_regular_sequence {q : ℕ} {K : Type*} [Field K]
     {fs : List (MvPolynomial (Fin q) K)} {ds : List ℕ}
@@ -2145,10 +2158,10 @@ theorem hilbert_regular_sequence {q : ℕ} {K : Type*} [Field K]
     (hpos : ∀ d ∈ ds, 1 ≤ d)
     (hhom : ∀ (i : Fin fs.length), (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs) :
-    ∀ t : ℕ, Module.finrank K (quotHomogPiece q K (Ideal.ofList fs) t) =
+    ∀ t : ℕ, Module.finrank K (quotHomogPiece q K (ofList fs) t) =
       (topBoxLayer (degBounds q ds) t).card := by
   suffices ∀ k : ℕ, (hk : k ≤ ds.length) → ∀ t : ℕ,
-      Module.finrank K (quotHomogPiece q K (Ideal.ofList (fs.take k)) t) =
+      Module.finrank K (quotHomogPiece q K (ofList (fs.take k)) t) =
       (topBoxLayer (degBounds q (ds.take k)) t).card by
     intro t
     have h1 := this ds.length le_rfl t
@@ -2158,7 +2171,7 @@ theorem hilbert_regular_sequence {q : ℕ} {K : Type*} [Field K]
   induction k with
   | zero =>
     intro _ t
-    have h0I : Ideal.ofList (fs.take 0) = ⊥ := by simp
+    have h0I : ofList (fs.take 0) = ⊥ := by simp
     rw [h0I, List.take_zero]
     have heq_quot : Module.finrank K (quotHomogPiece q K (⊥ : Ideal (MvPolynomial (Fin q) K)) t) =
         Module.finrank K (homogPiece q K t) := by
@@ -2183,7 +2196,7 @@ theorem hilbert_regular_sequence {q : ℕ} {K : Type*} [Field K]
     have hk_ds : k < ds.length := by omega
     have htake_fs : fs.take (k + 1) = fs.take k ++ [fs[k]] := List.take_succ_eq_append_getElem hk_fs
     have htake_ds : ds.take (k + 1) = ds.take k ++ [ds[k]] := List.take_succ_eq_append_getElem hk_ds
-    have hreg_step : IsSMulRegular (MvPolynomial (Fin q) K ⧸ Ideal.ofList (fs.take k)) fs[k] := by
+    have hreg_step : IsSMulRegular (MvPolynomial (Fin q) K ⧸ ofList (fs.take k)) fs[k] := by
       have hsplit : fs = fs.take k ++ fs[k] :: fs.drop (k + 1) := by
         conv_lhs => rw [← List.take_append_drop k fs]
         rw [List.drop_eq_getElem_cons hk_fs]
@@ -2192,11 +2205,11 @@ theorem hilbert_regular_sequence {q : ℕ} {K : Type*} [Field K]
       have hw2 := (RingTheory.Sequence.isWeaklyRegular_append_iff (MvPolynomial (Fin q) K)
         (fs.take k) (fs[k] :: fs.drop (k + 1))).mp hw |>.2
       have hsmul := (RingTheory.Sequence.isWeaklyRegular_cons_iff _ fs[k] (fs.drop (k + 1))).mp hw2 |>.1
-      have htop : (Ideal.ofList (fs.take k) • (⊤ : Submodule (MvPolynomial (Fin q) K)
-          (MvPolynomial (Fin q) K))) = Ideal.ofList (fs.take k) := by
+      have htop : (ofList (fs.take k) • (⊤ : Submodule (MvPolynomial (Fin q) K)
+          (MvPolynomial (Fin q) K))) = ofList (fs.take k) := by
         simp
       rwa [htop] at hsmul
-    have hI_hom : IsHomogIdeal q K (Ideal.ofList (fs.take k)) := by
+    have hI_hom : IsHomogIdeal q K (ofList (fs.take k)) := by
       apply isHomogIdeal_ofList
       intro f hf
       rw [List.mem_iff_getElem] at hf
@@ -2206,8 +2219,8 @@ theorem hilbert_regular_sequence {q : ℕ} {K : Type*} [Field K]
       refine ⟨ds[j]'(by omega), ?_⟩
       simpa [List.getElem_take] using hhom ⟨j, hj_fs⟩
     have hfk_hom : fs[k].IsHomogeneous ds[k] := hhom ⟨k, hk_fs⟩
-    have hofList : Ideal.ofList (fs.take (k + 1)) =
-        Ideal.ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
+    have hofList : ofList (fs.take (k + 1)) =
+        ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
       rw [htake_fs, Ideal.ofList_append, Ideal.ofList_singleton]
     have hstep := finrank_quot_sup_span_singleton q K hI_hom hfk_hom hreg_step t
     rw [← hofList] at hstep
@@ -2250,7 +2263,7 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
     (hlen : fs.length = ds.length) (hn : ds.length ≤ q)
     (hpos : ∀ d ∈ ds, 1 ≤ d)
     (hhom : ∀ (i : Fin fs.length), (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
-    (hhilb : ∀ t : ℕ, Module.finrank K (quotHomogPiece q K (Ideal.ofList fs) t) =
+    (hhilb : ∀ t : ℕ, Module.finrank K (quotHomogPiece q K (ofList fs) t) =
       (topBoxLayer (degBounds q ds) t).card) :
     RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs := by
   have hstep_ineq : ∀ (I : Ideal (MvPolynomial (Fin q) K)), IsHomogIdeal q K I →
@@ -2296,7 +2309,7 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
         rw [LinearMap.mem_ker]; apply Subtype.ext
         change Ideal.Quotient.mk (I ⊔ Ideal.span {g}) (g * p) = 0
         rw [Ideal.Quotient.eq_zero_iff_mem]
-        exact Ideal.mem_sup_right (Ideal.mul_mem_right p _ (Ideal.subset_span rfl))
+        exact mem_sup_right (Ideal.mul_mem_right p _ (Ideal.subset_span rfl))
       let μ : quotHomogPiece q K I (t - e) →ₗ[K] quotHomogPiece q K I t :=
         LinearMap.codRestrict (quotHomogPiece q K I t)
           (μ_raw.comp (quotHomogPiece q K I (t - e)).subtype) (fun x => hμ_maps x.1 x.2)
@@ -2310,34 +2323,34 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
             Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val hmem_ker)
           rcases Submodule.mem_sup.mp hp_sup with ⟨a, haI, b, hbG, hab⟩
           rcases Ideal.mem_span_singleton.mp hbG with ⟨qpoly, rfl⟩
-          have hp_comp : MvPolynomial.homogeneousComponent t p = p :=
+          have hp_comp : homogeneousComponent t p = p :=
             homogeneousComponent_self (mem_coe_homogPiece.mp hp)
-          have ha_comp : MvPolynomial.homogeneousComponent t a ∈ I := hI a haI t
-          have hgq_comp : MvPolynomial.homogeneousComponent t (g * qpoly) =
-              g * MvPolynomial.homogeneousComponent (t - e) qpoly := by
-            rw [homogeneousComponent_mul, Finset.sum_eq_single e]
+          have ha_comp : homogeneousComponent t a ∈ I := hI a haI t
+          have hgq_comp : homogeneousComponent t (g * qpoly) =
+              g * homogeneousComponent (t - e) qpoly := by
+            rw [homogeneousComponent_mul, sum_eq_single e]
             · rw [homogeneousComponent_self hg]
             · intro a' _ hne
-              have h0 : MvPolynomial.homogeneousComponent a' g = 0 := by
+              have h0 : homogeneousComponent a' g = 0 := by
                 ext d; rw [MvPolynomial.coeff_homogeneousComponent]
                 split_ifs with hd
                 · exact hg.coeff_eq_zero (by omega)
                 · rfl
               rw [h0, zero_mul]
             · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-          have heq_t : MvPolynomial.homogeneousComponent t a +
-              g * MvPolynomial.homogeneousComponent (t - e) qpoly = p := by
+          have heq_t : homogeneousComponent t a +
+              g * homogeneousComponent (t - e) qpoly = p := by
             rw [← hgq_comp, ← map_add, hab, hp_comp]
-          refine ⟨⟨Ideal.Quotient.mk I (MvPolynomial.homogeneousComponent (t - e) qpoly),
-              MvPolynomial.homogeneousComponent (t - e) qpoly,
+          refine ⟨⟨Ideal.Quotient.mk I (homogeneousComponent (t - e) qpoly),
+              homogeneousComponent (t - e) qpoly,
               mem_coe_homogPiece.mpr
                 (MvPolynomial.homogeneousComponent_isHomogeneous _ _), rfl⟩, ?_⟩
           apply Subtype.ext
-          change Ideal.Quotient.mk I (g * MvPolynomial.homogeneousComponent (t - e) qpoly) =
+          change Ideal.Quotient.mk I (g * homogeneousComponent (t - e) qpoly) =
             Ideal.Quotient.mk I p
           rw [Ideal.Quotient.eq]
-          have hdiff : g * MvPolynomial.homogeneousComponent (t - e) qpoly - p =
-              -(MvPolynomial.homogeneousComponent t a) := by linear_combination heq_t
+          have hdiff : g * homogeneousComponent (t - e) qpoly - p =
+              -(homogeneousComponent t a) := by linear_combination heq_t
           rw [hdiff]; exact I.neg_mem ha_comp
       have hrn_μ := LinearMap.finrank_range_add_finrank_ker μ
       rw [hμ_range] at hrn_μ
@@ -2356,35 +2369,35 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
           Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val hmem_ker)
         rcases Submodule.mem_sup.mp hp_sup with ⟨a, haI, b, hbG, hab⟩
         rcases Ideal.mem_span_singleton.mp hbG with ⟨qpoly, rfl⟩
-        have hgq_zero : MvPolynomial.homogeneousComponent t (g * qpoly) = 0 := by
+        have hgq_zero : homogeneousComponent t (g * qpoly) = 0 := by
           rw [homogeneousComponent_mul]
-          refine Finset.sum_eq_zero fun a' ha' => ?_
+          refine sum_eq_zero fun a' ha' => ?_
           have ha_lt : a' < e := by have := Finset.mem_range.mp ha'; omega
-          have h0 : MvPolynomial.homogeneousComponent a' g = 0 := by
+          have h0 : homogeneousComponent a' g = 0 := by
             ext d; rw [MvPolynomial.coeff_homogeneousComponent]
             split_ifs with hd
             · exact hg.coeff_eq_zero (by omega)
             · rfl
           rw [h0, zero_mul]
         have hp_mem_I : p ∈ I := by
-          have hp_comp : MvPolynomial.homogeneousComponent t p = p :=
+          have hp_comp : homogeneousComponent t p = p :=
             homogeneousComponent_self (mem_homogPiece.mp hp)
           rw [← hp_comp, ← hab, map_add, hgq_zero, add_zero]
           exact hI a haI t
         apply Subtype.ext; exact Ideal.Quotient.eq_zero_iff_mem.mpr hp_mem_I
       rw [hbot, finrank_bot] at hrn_π
       exact ⟨by omega, fun _ hle => absurd hle het⟩
-  let H : ℕ → ℕ → ℕ := fun k t => Module.finrank K (quotHomogPiece q K (Ideal.ofList (fs.take k)) t)
+  let H : ℕ → ℕ → ℕ := fun k t => Module.finrank K (quotHomogPiece q K (ofList (fs.take k)) t)
   let B : ℕ → ℕ → ℕ := fun k t => (topBoxLayer (degBounds q (ds.take k)) t).card
   have hH_rec : ∀ (k : ℕ) (hk : k < ds.length) (t : ℕ),
       H k t ≤ H (k + 1) t + (if ds[k] ≤ t then H k (t - ds[k]) else 0) := by
     intro k hk t
     have hk_fs : k < fs.length := by omega
     have htake : fs.take (k + 1) = fs.take k ++ [fs[k]] := List.take_succ_eq_append_getElem hk_fs
-    have hofList : Ideal.ofList (fs.take (k + 1)) =
-        Ideal.ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
+    have hofList : ofList (fs.take (k + 1)) =
+        ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
       rw [htake, Ideal.ofList_append, Ideal.ofList_singleton]
-    have hI_hom : IsHomogIdeal q K (Ideal.ofList (fs.take k)) := by
+    have hI_hom : IsHomogIdeal q K (ofList (fs.take k)) := by
       apply isHomogIdeal_ofList
       intro f hf; rw [List.mem_iff_getElem] at hf
       rcases hf with ⟨j, hj, rfl⟩
@@ -2435,7 +2448,7 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
       rw [hdiv, Finset.sum_range_succ']
       simp only [zero_mul, tsub_zero, add_comm]
       congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       have heq : t - (j + 1) * e = t - e - j * e := by
         rw [add_mul, one_mul, Nat.sub_sub, add_comm]
       rw [heq]
@@ -2572,10 +2585,10 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
     · rw [← hEq_inv (t - ds[k])] at h1; exact h1
     · exact h1
   have hreg_each : ∀ (k : ℕ) (hk : k < fs.length),
-      IsSMulRegular (MvPolynomial (Fin q) K ⧸ Ideal.ofList (fs.take k)) fs[k] := by
+      IsSMulRegular (MvPolynomial (Fin q) K ⧸ ofList (fs.take k)) fs[k] := by
     intro k hk
     have hk_ds : k < ds.length := by omega
-    have hI_hom : IsHomogIdeal q K (Ideal.ofList (fs.take k)) := by
+    have hI_hom : IsHomogIdeal q K (ofList (fs.take k)) := by
       apply isHomogIdeal_ofList
       intro f hf; rw [List.mem_iff_getElem] at hf
       rcases hf with ⟨j, hj, rfl⟩
@@ -2583,11 +2596,11 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
       exact ⟨ds[j]'(by omega), by simpa [List.getElem_take] using hhom ⟨j, hj_fs⟩⟩
     have hfk_hom : fs[k].IsHomogeneous ds[k] := hhom ⟨k, hk⟩
     have htake : fs.take (k + 1) = fs.take k ++ [fs[k]] := List.take_succ_eq_append_getElem hk
-    have hofList : Ideal.ofList (fs.take (k + 1)) =
-        Ideal.ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
+    have hofList : ofList (fs.take (k + 1)) =
+        ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
       rw [htake, Ideal.ofList_append, Ideal.ofList_singleton]
     have hinj_deg : ∀ s : ℕ, ∀ p : MvPolynomial (Fin q) K, p.IsHomogeneous s →
-        fs[k] * p ∈ Ideal.ofList (fs.take k) → p ∈ Ideal.ofList (fs.take k) := by
+        fs[k] * p ∈ ofList (fs.take k) → p ∈ ofList (fs.take k) := by
       intro s p hp hmul
       have heq_s := hstep_eq k hk_ds (s + ds[k])
       have h2 := (hstep_ineq _ hI_hom fs[k] ds[k] hfk_hom (s + ds[k])).2
@@ -2595,11 +2608,11 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
       rw [hofList] at heq_s
       have hinj := h2 heq_s (Nat.le_add_left _ _)
       have hs_sub : s + ds[k] - ds[k] = s := Nat.add_sub_cancel s ds[k]
-      let x : quotHomogPiece q K (Ideal.ofList (fs.take k)) (s + ds[k] - ds[k]) :=
+      let x : quotHomogPiece q K (ofList (fs.take k)) (s + ds[k] - ds[k]) :=
         ⟨Ideal.Quotient.mk _ p, p, by rw [hs_sub, mem_coe_homogPiece]; exact hp, rfl⟩
-      have hx0 : Ideal.Quotient.mk (Ideal.ofList (fs.take k)) fs[k] * x.1 =
-          Ideal.Quotient.mk (Ideal.ofList (fs.take k)) fs[k] *
-            (0 : quotHomogPiece q K (Ideal.ofList (fs.take k)) (s + ds[k] - ds[k])).1 := by
+      have hx0 : Ideal.Quotient.mk (ofList (fs.take k)) fs[k] * x.1 =
+          Ideal.Quotient.mk (ofList (fs.take k)) fs[k] *
+            (0 : quotHomogPiece q K (ofList (fs.take k)) (s + ds[k] - ds[k])).1 := by
         simp only [x, ZeroMemClass.coe_zero, mul_zero]
         change Ideal.Quotient.mk _ (fs[k] * p) = 0
         exact Ideal.Quotient.eq_zero_iff_mem.mpr hmul
@@ -2609,23 +2622,23 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
     obtain ⟨pa, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨pb, rfl⟩ := Ideal.Quotient.mk_surjective b
     rw [Ideal.Quotient.eq]
-    have hmul : fs[k] * (pa - pb) ∈ Ideal.ofList (fs.take k) := by
+    have hmul : fs[k] * (pa - pb) ∈ ofList (fs.take k) := by
       rw [← Ideal.Quotient.eq_zero_iff_mem]
       change Ideal.Quotient.mk _ fs[k] * (Ideal.Quotient.mk _ pa - Ideal.Quotient.mk _ pb) = 0
       rw [mul_sub, sub_eq_zero]
       dsimp only at hab
       rw [ideal_quotient_smul_eq_mul, ideal_quotient_smul_eq_mul] at hab
       exact hab
-    have hcomp_mem : ∀ t : ℕ, MvPolynomial.homogeneousComponent t (pa - pb) ∈ Ideal.ofList (fs.take k) := by
+    have hcomp_mem : ∀ t : ℕ, homogeneousComponent t (pa - pb) ∈ ofList (fs.take k) := by
       intro t
       apply hinj_deg t _ (MvPolynomial.homogeneousComponent_isHomogeneous t (pa - pb))
       have hmul_comp := hI_hom (fs[k] * (pa - pb)) hmul (t + ds[k])
-      have hEq_comp : MvPolynomial.homogeneousComponent (t + ds[k]) (fs[k] * (pa - pb)) =
-          fs[k] * MvPolynomial.homogeneousComponent t (pa - pb) := by
-        rw [homogeneousComponent_mul, Finset.sum_eq_single ds[k]]
+      have hEq_comp : homogeneousComponent (t + ds[k]) (fs[k] * (pa - pb)) =
+          fs[k] * homogeneousComponent t (pa - pb) := by
+        rw [homogeneousComponent_mul, sum_eq_single ds[k]]
         · rw [homogeneousComponent_self hfk_hom, Nat.add_sub_cancel]
         · intro a' _ hne
-          have h0 : MvPolynomial.homogeneousComponent a' fs[k] = 0 := by
+          have h0 : homogeneousComponent a' fs[k] = 0 := by
             ext d; rw [MvPolynomial.coeff_homogeneousComponent]
             split_ifs with hd
             · exact hfk_hom.coeff_eq_zero (by omega)
@@ -2636,26 +2649,26 @@ theorem isRegular_of_hilbert_eq {q : ℕ} {K : Type*} [Field K]
     rw [← MvPolynomial.sum_homogeneousComponent (pa - pb)]
     exact Ideal.sum_mem _ fun t _ => hcomp_mem t
   refine ⟨⟨fun i hi => ?_⟩, ?_⟩
-  · have htop : (Ideal.ofList (fs.take i) • (⊤ : Submodule (MvPolynomial (Fin q) K)
-        (MvPolynomial (Fin q) K))) = Ideal.ofList (fs.take i) := by
+  · have htop : (ofList (fs.take i) • (⊤ : Submodule (MvPolynomial (Fin q) K)
+        (MvPolynomial (Fin q) K))) = ofList (fs.take i) := by
       simp
     rw [htop]
     exact hreg_each i hi
   ·
     intro htop
-    have h1 : Module.finrank K (quotHomogPiece q K (Ideal.ofList fs) 0) = 1 := by
+    have h1 : Module.finrank K (quotHomogPiece q K (ofList fs) 0) = 1 := by
       rw [hhilb 0]
       have h0 : topBoxLayer (degBounds q ds) 0 = {0} := by
         ext α
         simp only [mem_topBoxLayer, Finset.mem_singleton]
         constructor
         · rintro ⟨_, hsum⟩; ext i
-          exact (Finset.sum_eq_zero_iff.mp hsum) i (Finset.mem_univ i)
+          exact (Finset.sum_eq_zero_iff.mp hsum) i (mem_univ i)
         · rintro rfl; exact ⟨fun _ => by simp, by simp⟩
       rw [h0, Finset.card_singleton]
-    have hI_top : Ideal.ofList fs = ⊤ := by
+    have hI_top : ofList fs = ⊤ := by
       simpa using htop.symm
-    have hzero : Module.finrank K (quotHomogPiece q K (Ideal.ofList fs) 0) = 0 := by
+    have hzero : Module.finrank K (quotHomogPiece q K (ofList fs) 0) = 0 := by
       rw [hI_top]
       have : Subsingleton (MvPolynomial (Fin q) K ⧸ (⊤ : Ideal (MvPolynomial (Fin q) K))) :=
         Submodule.Quotient.subsingleton_iff.mpr rfl
@@ -2768,7 +2781,7 @@ theorem isRegular_of_perm {q : ℕ} {K : Type*} [Field K]
   have hperm_d : ds.Perm es := by
     have h1 := hperm.map Prod.snd
     rwa [List.map_snd_zip (le_of_eq hlen_f.symm), List.map_snd_zip (le_of_eq hlen_g.symm)] at h1
-  have hIdeal_eq : Ideal.ofList gs = Ideal.ofList fs := by
+  have hIdeal_eq : ofList gs = ofList fs := by
     apply le_antisymm <;> rw [Ideal.span_le] <;> intro x hx <;> apply Ideal.subset_span
     · exact hperm_f.symm.subset hx
     · exact hperm_f.subset hx
@@ -2783,7 +2796,7 @@ theorem isRegular_of_same_ideal {q : ℕ} {K : Type*} [Field K]
     (hn : ds.length ≤ q) (hpos : ∀ d ∈ ds, 1 ≤ d)
     (hhom_f : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen_f ▸ i.isLt)))
     (hhom_g : ∀ i : Fin gs.length, (gs[i.val]).IsHomogeneous (ds[i.val]'(hlen_g ▸ i.isLt)))
-    (hideal : Ideal.ofList gs = Ideal.ofList fs)
+    (hideal : ofList gs = ofList fs)
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs) :
     RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) gs := by
   apply isRegular_of_hilbert_eq hlen_g hn hpos hhom_g
@@ -2819,21 +2832,21 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
     intro c hc
     by_contra hne_all
     push Not at hne_all
-    let S : Finset ι := Finset.univ.filter fun j => c j ≠ 0
+    let S : Finset ι := univ.filter fun j => c j ≠ 0
     have hS_ne : S.Nonempty := by
       rcases hne_all with ⟨j, hj⟩
-      exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
+      exact ⟨j, mem_filter.mpr ⟨mem_univ j, hj⟩⟩
     rcases Finset.exists_mem_eq_sup' hS_ne (fun j => toLex (leadMon (vs j) (hvs_ne j)))
       with ⟨j₀, hj₀S, hj₀_max⟩
-    have hj₀_c : c j₀ ≠ 0 := (Finset.mem_filter.mp hj₀S).2
+    have hj₀_c : c j₀ ≠ 0 := (mem_filter.mp hj₀S).2
     let α₀ := leadMon (vs j₀) (hvs_ne j₀)
     have h0 : (∑ j : ι, c j • vs j) α₀ = 0 := by rw [hc]; rfl
-    rw [Finsupp.finsetSum_apply] at h0
-    have hother : ∀ j ∈ Finset.univ, j ≠ j₀ → (c j • vs j) α₀ = 0 := by
+    rw [finsetSum_apply] at h0
+    have hother : ∀ j ∈ univ, j ≠ j₀ → (c j • vs j) α₀ = 0 := by
       intro j _ hjne
       by_cases hcj : c j = 0
       · simp [hcj]
-      · have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hcj⟩
+      · have hjS : j ∈ S := mem_filter.mpr ⟨mem_univ j, hcj⟩
         have hle : toLex (leadMon (vs j) (hvs_ne j)) ≤ toLex α₀ := by
           dsimp only [α₀]; rw [← hj₀_max]
           exact Finset.le_sup' (f := fun k => toLex (leadMon (vs k) (hvs_ne k))) hjS
@@ -2842,7 +2855,7 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
         have hnot_supp : α₀ ∉ (vs j).support := fun hmem =>
           not_lt_of_ge (hlead_max (vs j) (hvs_ne j) α₀ hmem) hlt
         simp [Finsupp.notMem_support_iff.mp hnot_supp]
-    rw [Finset.sum_eq_single j₀ hother (fun h => absurd (Finset.mem_univ j₀) h)] at h0
+    rw [sum_eq_single j₀ hother (fun h => absurd (mem_univ j₀) h)] at h0
     simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at h0
     have hvs_j₀ : vs j₀ α₀ ≠ 0 := Finsupp.mem_support_iff.mp (hlead_mem (vs j₀) (hvs_ne j₀))
     exact mul_ne_zero hj₀_c hvs_j₀ h0
@@ -2850,7 +2863,7 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
     (topBoxLayer a t).filter fun α => ∃ (v : (Fin q → ℕ) →₀ D) (hv : v ≠ 0), v ∈ U ∧ leadMon v hv = α
   have hM_sub : M ⊆ topBoxLayer a t := Finset.filter_subset _ _
   have hchoose : ∀ α : M, ∃ (v : (Fin q → ℕ) →₀ D) (hv : v ≠ 0), v ∈ U ∧ leadMon v hv = α.1 :=
-    fun α => (Finset.mem_filter.mp α.2).2
+    fun α => (mem_filter.mp α.2).2
   let pivot : M → U := fun α => ⟨(hchoose α).choose, (hchoose α).choose_spec.choose_spec.1⟩
   have hpivot_ne : ∀ α : M, (pivot α).1 ≠ 0 := fun α => (hchoose α).choose_spec.choose
   have hpivot_lead : ∀ α : M, leadMon (pivot α).1 (hpivot_ne α) = α.1 :=
@@ -2881,7 +2894,7 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
         rw [this]; exact Submodule.zero_mem _
       · let α := leadMon u.1 hu0
         have hα_layer : α ∈ topBoxLayer a t := hU_supp u.1 u.2 α (hlead_mem u.1 hu0)
-        have hαM : α ∈ M := Finset.mem_filter.mpr ⟨hα_layer, u.1, hu0, u.2, rfl⟩
+        have hαM : α ∈ M := mem_filter.mpr ⟨hα_layer, u.1, hu0, u.2, rfl⟩
         let p := pivot ⟨α, hαM⟩
         have hp_lead : leadMon p.1 (hpivot_ne ⟨α, hαM⟩) = α := hpivot_lead ⟨α, hαM⟩
         have hp_coeff : p.1 α ≠ 0 :=
@@ -2922,13 +2935,13 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
         exact Submodule.add_mem _ hu'_span
           (Submodule.smul_mem _ c (Submodule.subset_span ⟨⟨α, hαM⟩, rfl⟩))
   have hU_fin : Module.Finite D U :=
-    Module.Finite.of_fg_top ⟨Finset.univ.image pivot, by simpa [Finset.coe_image] using hspan_U⟩
+    Module.Finite.of_fg_top ⟨univ.image pivot, by simpa [Finset.coe_image] using hspan_U⟩
   have hfinrank_le_M : Module.finrank D U ≤ M.card := by
     have hcard := finrank_span_le_card (R := D) (Set.range pivot)
     rw [hspan_U, finrank_top] at hcard
     exact le_trans hcard (by
       calc (Set.range pivot).toFinset.card ≤ Fintype.card M := by
-            simpa using Finset.card_image_le (f := pivot) (s := Finset.univ)
+            simpa using Finset.card_image_le (f := pivot) (s := univ)
         _ = M.card := Fintype.card_coe M)
   have hinc_lex_mono : ∀ {γ α : Fin q → ℕ} (i : Fin q), toLex γ < toLex α →
       toLex (incCoord γ i) < toLex (incCoord α i) := by
@@ -2949,10 +2962,10 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
     have hv_sum : v = ∑ γ ∈ v.support, v γ • Finsupp.single γ 1 := by
       conv_lhs => rw [← Finsupp.sum_single v]
       rw [Finsupp.sum]
-      refine Finset.sum_congr rfl fun γ _ => by simp [Finsupp.smul_single]
+      refine sum_congr rfl fun γ _ => by simp [Finsupp.smul_single]
     have hyv_eq : y i v = ∑ γ ∈ v.support, v γ • y i (Finsupp.single γ 1) := by
       conv_lhs => rw [hv_sum, map_sum]
-      exact Finset.sum_congr rfl fun γ _ => map_smul (y i) (v γ) _
+      exact sum_congr rfl fun γ _ => map_smul (y i) (v γ) _
     have hother_lt : ∀ γ ∈ v.support, γ ≠ α →
         ∀ β ∈ (y i (Finsupp.single γ 1)).support, toLex β < toLex (incCoord α i) := by
       intro γ hγ hne β hβ
@@ -2967,10 +2980,10 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
         rwa [hβα]
       · exact lt_trans (hy_out γ (hU_supp v hvU γ hγ) i hγi β hβ) hγ_inc_lt
     have hcoeff_ne : (y i v) (incCoord α i) ≠ 0 := by
-      rw [hyv_eq, Finsupp.finsetSum_apply]
-      rw [Finset.sum_eq_single α]
+      rw [hyv_eq, finsetSum_apply]
+      rw [sum_eq_single α]
       · rw [hy_in α (hU_supp v hvU α (hlead_mem v hv)) i hi]
-        simp only [Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_eq_same]
+        simp only [Finsupp.smul_single, smul_eq_mul, mul_one, single_eq_same]
         exact Finsupp.mem_support_iff.mp (hlead_mem v hv)
       · intro γ hγ hne
         have hnot : incCoord α i ∉ (y i (Finsupp.single γ 1)).support := fun hmem =>
@@ -2983,14 +2996,14 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
       intro β hβ
       by_contra hgt; push Not at hgt
       have h0 : (y i v) β = 0 := by
-        rw [hyv_eq, Finsupp.finsetSum_apply]
-        refine Finset.sum_eq_zero fun γ hγ => ?_
+        rw [hyv_eq, finsetSum_apply]
+        refine sum_eq_zero fun γ hγ => ?_
         by_cases hγα : γ = α
         · subst hγα
           rw [hy_in α (hU_supp v hvU α (hlead_mem v hv)) i hi]
           have hne : incCoord α i ≠ β := fun h => ne_of_lt hgt (by rw [h])
           simp only [Finsupp.smul_single, smul_eq_mul, mul_one]
-          exact Finsupp.single_eq_of_ne hne.symm
+          exact single_eq_of_ne hne.symm
         · have hnot : β ∉ (y i (Finsupp.single γ 1)).support := fun hmem =>
             lt_asymm hgt (hother_lt γ hγ hγα β hmem)
           simp [Finsupp.notMem_support_iff.mp hnot]
@@ -3002,9 +3015,9 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
   have hW_fin : Module.Finite D W := by
     let sumMap : (Fin q → U) →ₗ[D] W :=
       { toFun := fun f => ⟨∑ i : Fin q, y i (f i).1,
-          Submodule.sum_mem W fun i _ => Submodule.mem_iSup_of_mem i ⟨(f i).1, (f i).2, rfl⟩⟩
+          Submodule.sum_mem W fun i _ => mem_iSup_of_mem i ⟨(f i).1, (f i).2, rfl⟩⟩
         map_add' := fun f g => Subtype.ext (by
-          simp only [Pi.add_apply, Submodule.coe_add, map_add, Finset.sum_add_distrib])
+          simp only [Pi.add_apply, Submodule.coe_add, map_add, sum_add_distrib])
         map_smul' := fun c f => Subtype.ext (by
           simp only [Pi.smul_apply, SetLike.val_smul, map_smul, Finset.smul_sum, RingHom.id_apply]) }
     have hsurj : Function.Surjective sumMap := by
@@ -3016,10 +3029,10 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
           refine ⟨fun j => if h : j = i then ⟨v, hvU⟩ else 0, ?_⟩
           simp only [LinearMap.comp_apply, Submodule.coe_subtype, sumMap, LinearMap.coe_mk,
             AddHom.coe_mk]
-          rw [Finset.sum_eq_single i]
+          rw [sum_eq_single i]
           · simp
           · intro j _ hji; simp [hji]
-          · intro h; exact absurd (Finset.mem_univ i) h
+          · intro h; exact absurd (mem_univ i) h
         exact hle hz
       rcases hmem with ⟨f, hf⟩
       exact ⟨f, Subtype.ext hf⟩
@@ -3027,10 +3040,10 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
   have hex_w : ∀ β : topShadow a M, ∃ (w : W) (hw : w.1 ≠ 0), leadMon w.1 hw = β.1 := by
     intro β
     rcases mem_topShadow.mp β.2 with ⟨α, hαM, i, hi, hβeq⟩
-    rcases (Finset.mem_filter.mp hαM).2 with ⟨v, hv, hvU, hlead_v⟩
+    rcases (mem_filter.mp hαM).2 with ⟨v, hv, hvU, hlead_v⟩
     have hi' : ((leadMon v hv) i : WithTop ℕ) < a i := by rwa [hlead_v]
     rcases hy_lead v hv hvU i hi' with ⟨hyv, hlead_yv⟩
-    have hyW : y i v ∈ W := Submodule.mem_iSup_of_mem i ⟨v, hvU, rfl⟩
+    have hyW : y i v ∈ W := mem_iSup_of_mem i ⟨v, hvU, rfl⟩
     exact ⟨⟨y i v, hyW⟩, hyv, by rw [hlead_yv, hlead_v, hβeq]⟩
   let ws : topShadow a M → W := fun β => (hex_w β).choose
   have hws_ne : ∀ β : topShadow a M, (ws β).1 ≠ 0 := fun β => (hex_w β).choose_spec.choose
@@ -3051,7 +3064,7 @@ theorem lem_pivots {q : ℕ} {D : Type*} [DivisionRing D]
     _ ≤ Module.finrank D W := hcard_le_W
 noncomputable def monomialOfExp {q : ℕ} {K : Type*} [Field K] (α : Fin q → ℕ) :
     MvPolynomial (Fin q) K :=
-  MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm α) 1
+  monomial (equivFunOnFinite.symm α) 1
 lemma isHomogeneous_monomialOfExp {q : ℕ} {K : Type*} [Field K] (α : Fin q → ℕ) :
     (monomialOfExp (K := K) α).IsHomogeneous (∑ i, α i) := by
   unfold monomialOfExp
@@ -3061,7 +3074,7 @@ lemma X_mul_monomialOfExp {q : ℕ} {K : Type*} [Field K] (i : Fin q) (α : Fin 
     MvPolynomial.X i * monomialOfExp (K := K) α = monomialOfExp (K := K) (incCoord α i) := by
   unfold monomialOfExp incCoord
   rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
-  refine congrArg (fun d => MvPolynomial.monomial d (1 : K)) ?_
+  refine congrArg (fun d => monomial d (1 : K)) ?_
   ext j
   by_cases hj : j = i
   · subst hj; simp [add_comm]
@@ -3078,12 +3091,12 @@ lemma monomialOfExp_mem_powerIdeal_iff {q : ℕ} {K : Type*} [Field K]
         ∀ d : Fin q →₀ ℕ, (∀ i : Fin ds.length, d (Fin.castLE hn i) < ds[i.val]) →
         p.coeff d = 0 := by
       intro p hp
-      unfold powerIdeal Ideal.ofList at hp
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
+      unfold powerIdeal ofList at hp
+      refine span_induction ?_ ?_ ?_ ?_ hp
       · intro g hg d hd
         simp only [Set.mem_ofPred_eq, List.mem_map, List.mem_finRange, true_and] at hg
         rcases hg with ⟨j, rfl⟩
-        rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+        rw [MvPolynomial.X_pow_eq_monomial, coeff_monomial]
         split_ifs with hdeq
         · exfalso
           have hdj := hd j
@@ -3094,7 +3107,7 @@ lemma monomialOfExp_mem_powerIdeal_iff {q : ℕ} {K : Type*} [Field K]
       · intro x y _ _ hx hy d hd; simp [hx d hd, hy d hd]
       · intro r x _ hx d hd
         rw [smul_eq_mul, MvPolynomial.coeff_mul]
-        refine Finset.sum_eq_zero fun xy hxy => ?_
+        refine sum_eq_zero fun xy hxy => ?_
         have hle : ∀ i : Fin ds.length, xy.2 (Fin.castLE hn i) < ds[i.val] := fun i => by
           have hsum := congrArg (fun f : Fin q →₀ ℕ => f (Fin.castLE hn i))
             (Finset.HasAntidiagonal.mem_antidiagonal.mp hxy)
@@ -3103,7 +3116,7 @@ lemma monomialOfExp_mem_powerIdeal_iff {q : ℕ} {K : Type*} [Field K]
           omega
         rw [hx xy.2 hle, mul_zero]
     have hbound : ∀ i : Fin ds.length,
-        (Finsupp.equivFunOnFinite.symm α) (Fin.castLE hn i) < ds[i.val] := by
+        (equivFunOnFinite.symm α) (Fin.castLE hn i) < ds[i.val] := by
       intro i
       have h1 := hall (Fin.castLE hn i)
       unfold degBounds at h1
@@ -3133,18 +3146,18 @@ lemma monomialOfExp_mem_powerIdeal_iff {q : ℕ} {K : Type*} [Field K]
             ((MvPolynomial.X (Fin.castLE hn i') : MvPolynomial (Fin q) K) ^ ds[i'.val]) := by
         unfold monomialOfExp
         rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul, one_mul]
-        refine congrArg (fun d => MvPolynomial.monomial d (1 : K)) ?_
+        refine congrArg (fun d => monomial d (1 : K)) ?_
         ext j
         by_cases hji : j = i
         · subst hji
           have hcast : Fin.castLE hn i' = j := Fin.ext rfl
           change α j = β j + (Finsupp.single (Fin.castLE hn i') ds[i'.val]) j
-          rw [hcast, Finsupp.single_eq_same]
+          rw [hcast, single_eq_same]
           simp only [β, Function.update_self]
           dsimp only [i']; omega
         · have hcast : Fin.castLE hn i' ≠ j := fun h => hji h.symm
           change α j = β j + (Finsupp.single (Fin.castLE hn i') ds[i'.val]) j
-          rw [Finsupp.single_eq_of_ne hcast.symm]
+          rw [single_eq_of_ne hcast.symm]
           simp [β, hji]
       rw [hmul]
       exact Ideal.mul_mem_left _ _ hgen
@@ -3160,7 +3173,7 @@ def IsLexPlusPowers (q : ℕ) (K : Type*) [Field K] (ds : List ℕ) (hn : ds.len
 def EGHForSeq (q : ℕ) (K : Type*) [Field K]
     (fs : List (MvPolynomial (Fin q) K)) (ds : List ℕ) (hn : ds.length ≤ q) : Prop :=
   ∀ I : Ideal (MvPolynomial (Fin q) K),
-    IsHomogIdeal q K I → Ideal.ofList fs ≤ I →
+    IsHomogIdeal q K I → ofList fs ≤ I →
     ∃ J : Ideal (MvPolynomial (Fin q) K),
       IsLexPlusPowers q K ds hn J ∧
       ∀ t : ℕ, Module.finrank K (quotHomogPiece q K I t) =
@@ -3190,7 +3203,7 @@ noncomputable def powerQuotBasis {q : ℕ} {K : Type*} [Field K]
     rw [mem_coe_homogPiece] at hp
     have hp_eq : p = ∑ d ∈ p.support, p.coeff d • monomialOfExp (K := K) d := by
       conv_lhs => rw [p.as_sum]
-      refine Finset.sum_congr rfl fun d _ => ?_
+      refine sum_congr rfl fun d _ => ?_
       simp [monomialOfExp, MvPolynomial.smul_monomial]
     have hdeg_supp : ∀ d ∈ p.support, ∑ i : Fin q, d i = t := fun d hd => by
       have h1 : d.degree = t := by
@@ -3206,7 +3219,7 @@ noncomputable def powerQuotBasis {q : ℕ} {K : Type*} [Field K]
       simp only [AddSubmonoidClass.coe_finsetSum]
       change Ideal.Quotient.mk B p = _
       conv_lhs => rw [hp_eq, map_sum]
-      refine Finset.sum_congr rfl fun d hd => ?_
+      refine sum_congr rfl fun d hd => ?_
       split_ifs with hbox
       · rw [quotient_mk_smul]; rfl
       · have hmem_B : monomialOfExp (K := K) d ∈ B := by
@@ -3235,12 +3248,12 @@ noncomputable def powerQuotBasis {q : ℕ} {K : Type*} [Field K]
         ∀ d : Fin q →₀ ℕ, (∀ i : Fin ds.length, d (Fin.castLE hn i) < ds[i.val]) →
         p.coeff d = 0 := by
       intro p hp
-      unfold B powerIdeal Ideal.ofList at hp
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
+      unfold B powerIdeal ofList at hp
+      refine span_induction ?_ ?_ ?_ ?_ hp
       · intro g hg d hd
         simp only [Set.mem_ofPred_eq, List.mem_map, List.mem_finRange, true_and] at hg
         rcases hg with ⟨j, rfl⟩
-        rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+        rw [MvPolynomial.X_pow_eq_monomial, coeff_monomial]
         split_ifs with hdeq
         · exfalso; have hdj := hd j; rw [← hdeq] at hdj; simp at hdj
         · rfl
@@ -3248,14 +3261,14 @@ noncomputable def powerQuotBasis {q : ℕ} {K : Type*} [Field K]
       · intro x y _ _ hx hy d hd; simp [hx d hd, hy d hd]
       · intro r x _ hx d hd
         rw [smul_eq_mul, MvPolynomial.coeff_mul]
-        refine Finset.sum_eq_zero fun xy hxy => ?_
+        refine sum_eq_zero fun xy hxy => ?_
         have hle : ∀ i : Fin ds.length, xy.2 (Fin.castLE hn i) < ds[i.val] := fun i => by
           have hsum := congrArg (fun f : Fin q →₀ ℕ => f (Fin.castLE hn i))
             (Finset.HasAntidiagonal.mem_antidiagonal.mp hxy)
           have := hd i; simp only [Finsupp.coe_add, Pi.add_apply] at hsum; omega
         rw [hx xy.2 hle, mul_zero]
     intro α₀
-    let d₀ : Fin q →₀ ℕ := Finsupp.equivFunOnFinite.symm α₀.1
+    let d₀ : Fin q →₀ ℕ := equivFunOnFinite.symm α₀.1
     have hd₀_lt : ∀ i : Fin ds.length, d₀ (Fin.castLE hn i) < ds[i.val] := by
       intro i
       have h1 := (mem_topBoxLayer.mp α₀.2).1 (Fin.castLE hn i)
@@ -3268,15 +3281,15 @@ noncomputable def powerQuotBasis {q : ℕ} {K : Type*} [Field K]
     have h0 := hcoeff_zero _ hpoly_mem d₀ hd₀_lt
     change (MvPolynomial.coeffAddMonoidHom d₀) _ = 0 at h0
     rw [map_sum] at h0
-    rw [Finset.sum_eq_single α₀] at h0
+    rw [sum_eq_single α₀] at h0
     · simpa [monomialOfExp, d₀] using h0
     · intro α _ hne
       simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_smul, smul_eq_mul,
-        monomialOfExp, MvPolynomial.coeff_monomial]
-      have hne_d : Finsupp.equivFunOnFinite.symm α.1 ≠ d₀ := fun h =>
-        hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))
+        monomialOfExp, coeff_monomial]
+      have hne_d : equivFunOnFinite.symm α.1 ≠ d₀ := fun h =>
+        hne (Subtype.ext (equivFunOnFinite.symm.injective h))
       simp [hne_d]
-    · intro hnot; exact absurd (Finset.mem_univ α₀) hnot
+    · intro hnot; exact absurd (mem_univ α₀) hnot
   exact Module.Basis.mk hind hspan.ge
 lemma powerQuotBasis_apply {q : ℕ} {K : Type*} [Field K]
     (ds : List ℕ) (hn : ds.length ≤ q) (hpos : ∀ d ∈ ds, 1 ≤ d) (t : ℕ)
@@ -3319,24 +3332,24 @@ lemma finrank_idealQuot_add_quot {q : ℕ} {K : Type*} [Field K]
   omega
 lemma ideal_span_homog_deg {q : ℕ} {K : Type*} [Field K] {t : ℕ}
     {S : Set (MvPolynomial (Fin q) K)} (hS : ∀ p ∈ S, p ∈ homogPiece q K t) :
-    (∀ z ∈ Ideal.span S, MvPolynomial.homogeneousComponent t z ∈ Submodule.span K S) ∧
-    (∀ z ∈ Ideal.span S, MvPolynomial.homogeneousComponent (t + 1) z ∈
+    (∀ z ∈ Ideal.span S, homogeneousComponent t z ∈ Submodule.span K S) ∧
+    (∀ z ∈ Ideal.span S, homogeneousComponent (t + 1) z ∈
       Submodule.span K { p | ∃ i : Fin q, ∃ w ∈ S, p = MvPolynomial.X i * w }) := by
   have hspanK : ∀ z ∈ Ideal.span S,
-      z ∈ Submodule.span K { qpoly | ∃ d : Fin q →₀ ℕ, ∃ w ∈ S, qpoly = MvPolynomial.monomial d 1 * w } := by
+      z ∈ Submodule.span K { qpoly | ∃ d : Fin q →₀ ℕ, ∃ w ∈ S, qpoly = monomial d 1 * w } := by
     intro z hz
-    refine Submodule.span_induction ?_ (Submodule.zero_mem _)
+    refine span_induction ?_ (Submodule.zero_mem _)
       (fun _ _ _ _ h1 h2 => Submodule.add_mem _ h1 h2) ?_ hz
     · intro w hw; exact Submodule.subset_span ⟨0, w, hw, by simp⟩
     · intro r' z' _ hz'
       rw [smul_eq_mul]
-      have hr' : r' = ∑ d ∈ r'.support, r'.coeff d • MvPolynomial.monomial d 1 := by
+      have hr' : r' = ∑ d ∈ r'.support, r'.coeff d • monomial d 1 := by
         conv_lhs => rw [r'.as_sum]
-        exact Finset.sum_congr rfl fun d _ => by simp [MvPolynomial.smul_monomial]
-      rw [hr', Finset.sum_mul]
+        exact sum_congr rfl fun d _ => by simp [MvPolynomial.smul_monomial]
+      rw [hr', sum_mul]
       refine Submodule.sum_mem _ fun d _ => ?_
       rw [smul_mul_assoc]; refine Submodule.smul_mem _ _ ?_
-      refine Submodule.span_induction ?_ (by simp)
+      refine span_induction ?_ (by simp)
         (fun u v _ _ hu hv => by rw [mul_add]; exact Submodule.add_mem _ hu hv)
         (fun c u _ hu => by rw [mul_smul_comm]; exact Submodule.smul_mem _ c hu) hz'
       rintro _ ⟨d', w, hw, rfl⟩
@@ -3344,60 +3357,60 @@ lemma ideal_span_homog_deg {q : ℕ} {K : Type*} [Field K] {t : ℕ}
       exact Submodule.subset_span ⟨d + d', w, hw, rfl⟩
   constructor
   · intro z hz
-    refine Submodule.span_induction ?_ (by simp)
+    refine span_induction ?_ (by simp)
       (fun _ _ _ _ h1 h2 => by rw [map_add]; exact Submodule.add_mem _ h1 h2)
       (fun c _ _ h1 => by rw [map_smul]; exact Submodule.smul_mem _ c h1) (hspanK z hz)
     rintro _ ⟨d, w, hw, rfl⟩
     have hwh := mem_homogPiece.mp (hS w hw)
-    have hmw : (MvPolynomial.monomial d 1 * w).IsHomogeneous (d.degree + t) :=
+    have hmw : (monomial d 1 * w).IsHomogeneous (d.degree + t) :=
       (MvPolynomial.isHomogeneous_monomial 1 rfl).mul hwh
     by_cases hd0 : d.degree = 0
     · have hd_eq : d = 0 := by
         ext i
         have hsum : ∑ j : Fin q, d j = 0 := by rw [← degree_eq_sum]; exact hd0
-        exact (Finset.sum_eq_zero_iff.mp hsum) i (Finset.mem_univ i)
+        exact (Finset.sum_eq_zero_iff.mp hsum) i (mem_univ i)
       subst hd_eq
       simp only [MvPolynomial.monomial_zero', map_one, one_mul, homogeneousComponent_self hwh]
       exact Submodule.subset_span hw
-    · have h0 : MvPolynomial.homogeneousComponent t (MvPolynomial.monomial d 1 * w) = 0 := by
+    · have h0 : homogeneousComponent t (monomial d 1 * w) = 0 := by
         ext e; rw [MvPolynomial.coeff_homogeneousComponent]
         split_ifs with he
         · exact hmw.coeff_eq_zero (by omega)
         · rfl
       rw [h0]; exact Submodule.zero_mem _
   · intro z hz
-    refine Submodule.span_induction ?_ (by simp)
+    refine span_induction ?_ (by simp)
       (fun _ _ _ _ h1 h2 => by rw [map_add]; exact Submodule.add_mem _ h1 h2)
       (fun c _ _ h1 => by rw [map_smul]; exact Submodule.smul_mem _ c h1) (hspanK z hz)
     rintro _ ⟨d, w, hw, rfl⟩
     have hwh := mem_homogPiece.mp (hS w hw)
-    have hmw : (MvPolynomial.monomial d 1 * w).IsHomogeneous (d.degree + t) :=
+    have hmw : (monomial d 1 * w).IsHomogeneous (d.degree + t) :=
       (MvPolynomial.isHomogeneous_monomial 1 rfl).mul hwh
     by_cases hd1 : d.degree = 1
-    · have hcomp_eq : MvPolynomial.homogeneousComponent (t + 1) (MvPolynomial.monomial d 1 * w) =
-          MvPolynomial.monomial d 1 * w :=
+    · have hcomp_eq : homogeneousComponent (t + 1) (monomial d 1 * w) =
+          monomial d 1 * w :=
         homogeneousComponent_self (by rw [hd1, add_comm] at hmw; exact hmw)
       rw [hcomp_eq]
       have hex : ∃ i : Fin q, d = Finsupp.single i 1 := by
         have hsum1 : ∑ i : Fin q, d i = 1 := by rw [← degree_eq_sum]; exact hd1
         have hex_pos : ∃ i : Fin q, 0 < d i := by
           by_contra hall; push Not at hall
-          have h0 : ∑ i : Fin q, d i = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+          have h0 : ∑ i : Fin q, d i = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
           omega
         rcases hex_pos with ⟨i, hi⟩
         refine ⟨i, ?_⟩; ext j
-        have hsum_er := Finset.add_sum_erase Finset.univ (fun k => d k) (Finset.mem_univ i)
+        have hsum_er := Finset.add_sum_erase univ (fun k => d k) (mem_univ i)
         by_cases hji : j = i
-        · subst hji; simp only [Finsupp.single_eq_same]; omega
-        · rw [Finsupp.single_eq_of_ne hji]
-          have hle : d j ≤ ∑ k ∈ Finset.univ.erase i, d k :=
-            Finset.single_le_sum (fun _ _ => Nat.zero_le _)
-              (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)
+        · subst hji; simp only [single_eq_same]; omega
+        · rw [single_eq_of_ne hji]
+          have hle : d j ≤ ∑ k ∈ univ.erase i, d k :=
+            single_le_sum (fun _ _ => Nat.zero_le _)
+              (Finset.mem_erase.mpr ⟨hji, mem_univ j⟩)
           omega
       rcases hex with ⟨i, rfl⟩
       rw [← MvPolynomial.X]
       exact Submodule.subset_span ⟨i, w, hw, rfl⟩
-    · have h0 : MvPolynomial.homogeneousComponent (t + 1) (MvPolynomial.monomial d 1 * w) = 0 := by
+    · have h0 : homogeneousComponent (t + 1) (monomial d 1 * w) = 0 := by
         ext e; rw [MvPolynomial.coeff_homogeneousComponent]
         split_ifs with he
         · exact hmw.coeff_eq_zero (by omega)
@@ -3410,19 +3423,19 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
     (hhom : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs) :
     EGHForSeq q K fs ds hn ↔
-      ∀ (t : ℕ) (U : Submodule K (MvPolynomial (Fin q) K ⧸ Ideal.ofList fs)),
-        U ≤ quotHomogPiece q K (Ideal.ofList fs) t →
+      ∀ (t : ℕ) (U : Submodule K (MvPolynomial (Fin q) K ⧸ ofList fs)),
+        U ≤ quotHomogPiece q K (ofList fs) t →
         topBoxShadowFn (degBounds q ds) t (Module.finrank K U) ≤
-          Module.finrank K (linShadow (Ideal.ofList fs) U) := by
+          Module.finrank K (linShadow (ofList fs) U) := by
   classical
-  let A_id := Ideal.ofList fs
+  let A_id := ofList fs
   let B_id := powerIdeal q K ds hn
   have hB_hom : IsHomogIdeal q K B_id := by
     apply isHomogIdeal_ofList
     intro g hg
     simp only [List.mem_map, List.mem_finRange, true_and] at hg
     rcases hg with ⟨i, rfl⟩
-    exact ⟨ds[i.val], MvPolynomial.isHomogeneous_X_pow (Fin.castLE hn i) ds[i.val]⟩
+    exact ⟨ds[i.val], isHomogeneous_X_pow (Fin.castLE hn i) ds[i.val]⟩
   have hB_finrank : ∀ t, Module.finrank K (quotHomogPiece q K B_id t) =
       (topBoxLayer (degBounds q ds) t).card := fun t => by
     rw [Module.finrank_eq_card_basis (powerQuotBasis ds hn hpos t), Fintype.card_coe]
@@ -3445,8 +3458,8 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       intro p hp s
       rcases Submodule.mem_sup.mp hp with ⟨a, ha, b, hb, rfl⟩
       rw [map_add]
-      exact Ideal.add_mem _ (Ideal.mem_sup_left (hA_hom a ha s))
-        (Ideal.mem_sup_right (hpre_hom b hb s))
+      exact Ideal.add_mem _ (mem_sup_left (hA_hom a ha s))
+        (mem_sup_right (hpre_hom b hb s))
     have hdeg_span := ideal_span_homog_deg (S := preU) (fun p hp => hp.1)
     have hIt : (idealHomogPiece q K I t).map (Ideal.Quotient.mkₐ K A_id).toLinearMap = U := by
       ext y
@@ -3455,23 +3468,23 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       constructor
       · rintro ⟨p, ⟨hpI, hp⟩, rfl⟩
         rcases Submodule.mem_sup.mp hpI with ⟨a, haA, b, hbU, hab⟩
-        have hcomp_b : MvPolynomial.homogeneousComponent t b ∈ Submodule.span K preU :=
+        have hcomp_b : homogeneousComponent t b ∈ Submodule.span K preU :=
           hdeg_span.1 b hbU
         have hp_eq : Ideal.Quotient.mk A_id p =
-            Ideal.Quotient.mk A_id (MvPolynomial.homogeneousComponent t b) := by
+            Ideal.Quotient.mk A_id (homogeneousComponent t b) := by
           rw [← homogeneousComponent_self (mem_homogPiece.mp hp), ← hab, map_add, map_add]
-          have ha0 : Ideal.Quotient.mk A_id (MvPolynomial.homogeneousComponent t a) = 0 :=
+          have ha0 : Ideal.Quotient.mk A_id (homogeneousComponent t a) = 0 :=
             Ideal.Quotient.eq_zero_iff_mem.mpr (hA_hom a haA t)
           rw [ha0, zero_add]
         change Ideal.Quotient.mk A_id p ∈ U
         rw [hp_eq]
-        refine Submodule.span_induction ?_ (by simp)
+        refine span_induction ?_ (by simp)
           (fun _ _ _ _ hx hy => by rw [map_add]; exact Submodule.add_mem U hx hy)
           (fun c _ _ hx => by rw [quotient_mk_smul]; exact Submodule.smul_mem U c hx) hcomp_b
         intro w hw; exact hw.2
       · intro hyU
         rcases hU hyU with ⟨p, hp, rfl⟩
-        exact ⟨p, ⟨Ideal.mem_sup_right (Ideal.subset_span ⟨hp, hyU⟩), hp⟩, rfl⟩
+        exact ⟨p, ⟨mem_sup_right (Ideal.subset_span ⟨hp, hyU⟩), hp⟩, rfl⟩
     have hIt1 : (idealHomogPiece q K I (t + 1)).map (Ideal.Quotient.mkₐ K A_id).toLinearMap =
         linShadow A_id U := by
       ext y
@@ -3481,20 +3494,20 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       · rintro ⟨p, ⟨hpI, hp⟩, rfl⟩
         rcases Submodule.mem_sup.mp hpI with ⟨a, haA, b, hbU, hab⟩
         have hp_eq : Ideal.Quotient.mk A_id p =
-            Ideal.Quotient.mk A_id (MvPolynomial.homogeneousComponent (t + 1) b) := by
+            Ideal.Quotient.mk A_id (homogeneousComponent (t + 1) b) := by
           rw [← homogeneousComponent_self (mem_homogPiece.mp hp), ← hab, map_add, map_add]
-          have ha0 : Ideal.Quotient.mk A_id (MvPolynomial.homogeneousComponent (t + 1) a) = 0 :=
+          have ha0 : Ideal.Quotient.mk A_id (homogeneousComponent (t + 1) a) = 0 :=
             Ideal.Quotient.eq_zero_iff_mem.mpr (hA_hom a haA (t + 1))
           rw [ha0, zero_add]
         change Ideal.Quotient.mk A_id p ∈ linShadow A_id U
         rw [hp_eq]
-        refine Submodule.span_induction ?_ (by simp)
+        refine span_induction ?_ (by simp)
           (fun _ _ _ _ hx hy => by rw [map_add]; exact Submodule.add_mem _ hx hy)
           (fun c _ _ hx => by rw [quotient_mk_smul]; exact Submodule.smul_mem _ c hx)
           (hdeg_span.2 b hbU)
         rintro _ ⟨i, w, hw, rfl⟩
         rw [map_mul]
-        exact Submodule.mem_iSup_of_mem i ⟨Ideal.Quotient.mk A_id w, hw.2, rfl⟩
+        exact mem_iSup_of_mem i ⟨Ideal.Quotient.mk A_id w, hw.2, rfl⟩
       · intro hy_lin
         have hle_img : linShadow A_id U ≤ (idealHomogPiece q K I (t + 1)).map
             (Ideal.Quotient.mkₐ K A_id).toLinearMap := by
@@ -3507,7 +3520,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
             rw [mem_homogPiece]
             simpa [add_comm] using (MvPolynomial.isHomogeneous_X K i).mul hp
           have hxp_I : MvPolynomial.X i * p ∈ I :=
-            Ideal.mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span hp_pre))
+            mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span hp_pre))
           exact ⟨MvPolynomial.X i * p, ⟨hxp_I, hxp_hom⟩, by dsimp only [A_id]; simp⟩
         exact hle_img hy_lin
     rcases hegh I hI_hom hI_ge with ⟨J, ⟨hJ_hom, hJ_ge, _⟩, hJ_hilb⟩
@@ -3571,7 +3584,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       rintro _ ⟨x, _, rfl⟩ α hα
       have h1 : α ∈ (Finsupp.mapDomain Subtype.val (b_t.repr x)).support := hα
       have h2 := Finsupp.mapDomain_support h1
-      rcases Finset.mem_image.mp h2 with ⟨γ, _, rfl⟩
+      rcases mem_image.mp h2 with ⟨γ, _, rfl⟩
       exact γ.2
     have hU_vec_dim : Module.finrank K U_vec = Module.finrank K U := by
       rw [← hJt_dim, finrank_map_of_injective emb_t hemb_t_inj Jt_sub]
@@ -3583,7 +3596,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
         ((LinearMap.mulLeft K (Ideal.Quotient.mk B_id (MvPolynomial.X i))).comp
           (quotHomogPiece q K B_id t).subtype)
         (fun x => linShadow_le_quotHomogPiece (U := quotHomogPiece q K B_id t) le_rfl
-          (Submodule.mem_iSup_of_mem i ⟨x.1, x.2, rfl⟩))
+          (mem_iSup_of_mem i ⟨x.1, x.2, rfl⟩))
     have hintertwine : ∀ (i : Fin q) (x : quotHomogPiece q K B_id t),
         y_op i (emb_t x) = emb_t1 (mulX_map i x) := by
       intro i
@@ -3607,7 +3620,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
                 rw [hai', WithTop.untopD_top]
                 have hle_t : α.1 i ≤ t :=
                   calc α.1 i ≤ ∑ j, α.1 j :=
-                        Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+                        single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)
                     _ = t := (mem_topBoxLayer.mp α.2).2
                 omega
               · rw [hai]; change α.1 i < n
@@ -3643,7 +3656,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
       rw [hintertwine i x]
       refine ⟨mulX_map i x, ?_, rfl⟩
-      exact hlin_le_Jt1 (Submodule.mem_iSup_of_mem i ⟨x.1, hx, rfl⟩)
+      exact hlin_le_Jt1 (mem_iSup_of_mem i ⟨x.1, hx, rfl⟩)
     have hJt1_vec_dim : Module.finrank K (Jt1_sub.map emb_t1) = Module.finrank K (linShadow A_id U) := by
       rw [← hJt1_dim, finrank_map_of_injective emb_t1 hemb_t1_inj Jt1_sub]
       have hmap : Jt1_sub.map (quotHomogPiece q K B_id (t + 1)).subtype = Jt1 :=
@@ -3689,8 +3702,8 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       intro p hp s
       rcases Submodule.mem_sup.mp hp with ⟨a, ha, b, hb, rfl⟩
       rw [map_add]
-      exact Ideal.add_mem _ (Ideal.mem_sup_left (hB_hom a ha s))
-        (Ideal.mem_sup_right (hpre_hom b hb s))
+      exact Ideal.add_mem _ (mem_sup_left (hB_hom a ha s))
+        (mem_sup_right (hpre_hom b hb s))
     have hJ_ge : B_id ≤ J := le_sup_left
     have hprefix_closed : ∀ (t : ℕ) (α : Fin q → ℕ),
         α ∈ prefixSet (truncBounds (degBounds q ds) t) t (u t) →
@@ -3736,7 +3749,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
         rcases Submodule.mem_sup.mp hp with ⟨a, haB, b, hbP, rfl⟩
         rw [mul_add]
         refine Submodule.add_mem M_sub (Submodule.mem_sup_left (Ideal.mul_mem_left B_id (MvPolynomial.X i) haB)) ?_
-        refine Submodule.span_induction ?_ (by simp)
+        refine span_induction ?_ (by simp)
           (fun x y _ _ hx hy => by rw [mul_add]; exact Submodule.add_mem M_sub hx hy)
           (fun c x _ hx => by rw [mul_smul_comm]; exact Submodule.smul_mem M_sub c hx) hbP
         rintro _ ⟨s, α, hα, rfl⟩
@@ -3747,7 +3760,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
       have hM_mul : ∀ r : MvPolynomial (Fin q) K, ∀ p ∈ M_sub, r * p ∈ M_sub := by
         intro r
         induction r using MvPolynomial.induction_on with
-        | C a => intro p hp; rw [← MvPolynomial.smul_eq_C_mul]; exact Submodule.smul_mem M_sub a hp
+        | C a => intro p hp; rw [← smul_eq_C_mul]; exact Submodule.smul_mem M_sub a hp
         | add f g hf hg => intro p hp; rw [add_mul]; exact Submodule.add_mem M_sub (hf p hp) (hg p hp)
         | mul_X f i hf => intro p hp; rw [mul_assoc]; exact hf _ (hM_mul_X i p hp)
       let J_ideal : Ideal (MvPolynomial (Fin q) K) :=
@@ -3761,24 +3774,24 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
         · intro p hp
           rcases Submodule.mem_sup.mp hp with ⟨a, haB, b, hbP, rfl⟩
           have hbI : b ∈ Ideal.span preSet :=
-            Submodule.span_induction (fun x hx => Ideal.subset_span hx) (Ideal.zero_mem _)
+            span_induction (fun x hx => Ideal.subset_span hx) (Ideal.zero_mem _)
               (fun _ _ _ _ h1 h2 => Ideal.add_mem _ h1 h2)
-              (fun c _ _ h => by rw [MvPolynomial.smul_eq_C_mul]; exact Ideal.mul_mem_left _ _ h) hbP
-          exact Ideal.add_mem J (Ideal.mem_sup_left haB) (Ideal.mem_sup_right hbI)
+              (fun c _ _ h => by rw [smul_eq_C_mul]; exact Ideal.mul_mem_left _ _ h) hbP
+          exact Ideal.add_mem J (mem_sup_left haB) (mem_sup_right hbI)
       intro t
       apply le_antisymm
       · rintro _ ⟨p, ⟨hpJ, hp⟩, rfl⟩
         rw [hJ_eq_Jideal] at hpJ
         rcases Submodule.mem_sup.mp hpJ with ⟨a, haB, b, hbP, hab⟩
         have hp_eq : Ideal.Quotient.mk B_id p =
-            Ideal.Quotient.mk B_id (MvPolynomial.homogeneousComponent t b) := by
+            Ideal.Quotient.mk B_id (homogeneousComponent t b) := by
           rw [← homogeneousComponent_self (mem_homogPiece.mp hp), ← hab, map_add, map_add]
-          have ha0 : Ideal.Quotient.mk B_id (MvPolynomial.homogeneousComponent t a) = 0 :=
+          have ha0 : Ideal.Quotient.mk B_id (homogeneousComponent t a) = 0 :=
             Ideal.Quotient.eq_zero_iff_mem.mpr (hB_hom a haB t)
           rw [ha0, zero_add]
         change Ideal.Quotient.mk B_id p ∈ spanPref t
         rw [hp_eq]
-        refine Submodule.span_induction ?_ (by simp)
+        refine span_induction ?_ (by simp)
           (fun x y _ _ hx hy => by rw [map_add, map_add]; exact Submodule.add_mem _ hx hy)
           (fun c x _ hx => by rw [map_smul, quotient_mk_smul]; exact Submodule.smul_mem _ c hx) hbP
         rintro _ ⟨s, α, hα, rfl⟩
@@ -3789,7 +3802,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
         · subst hst
           rw [homogeneousComponent_self hα_hom]
           exact Submodule.subset_span ⟨α, hα, rfl⟩
-        · have h0 : MvPolynomial.homogeneousComponent t (monomialOfExp (K := K) α) = 0 := by
+        · have h0 : homogeneousComponent t (monomialOfExp (K := K) α) = 0 := by
             ext d; rw [MvPolynomial.coeff_homogeneousComponent]
             split_ifs with hd
             · exact hα_hom.coeff_eq_zero (by omega)
@@ -3802,7 +3815,7 @@ theorem prop_shadow {q : ℕ} {K : Type*} [Field K]
             rw [← (mem_boxLayer.mp (prefixSet_subset _ _ _ hα)).2]
             exact isHomogeneous_monomialOfExp α)
         exact ⟨monomialOfExp (K := K) α,
-          ⟨Ideal.mem_sup_right (Ideal.subset_span ⟨t, α, hα, rfl⟩), hα_hom⟩, rfl⟩
+          ⟨mem_sup_right (Ideal.subset_span ⟨t, α, hα, rfl⟩), hα_hom⟩, rfl⟩
     have hspanPref_dim : ∀ t, Module.finrank K (spanPref t) = u t := by
       intro t
       let P := prefixSet (truncBounds (degBounds q ds) t) t (u t)
@@ -3841,7 +3854,7 @@ lemma finrank_idealHomogPiece_map_field {q : ℕ} {K L : Type*} [Field K] [Field
   let b := Module.finBasis K (idealHomogPiece q K I t)
   let img : Fin (Module.finrank K (idealHomogPiece q K I t)) → idealHomogPiece q L I_L t :=
     fun j =>
-      ⟨φ (b j).1, Ideal.mem_map_of_mem φ (b j).2.1,
+      ⟨φ (b j).1, mem_map_of_mem φ (b j).2.1,
         mem_homogPiece.mpr ((mem_homogPiece.mp (b j).2.2).map (algebraMap K L))⟩
   have hind : LinearIndependent L img := by
     rw [Fintype.linearIndependent_iff]
@@ -3862,12 +3875,12 @@ lemma finrank_idealHomogPiece_map_field {q : ℕ} {K L : Type*} [Field K] [Field
       rw [map_sum] at h0
       have hlin : (∑ j, bL.repr ((MvPolynomial.coeffAddMonoidHom d) (c j • φ (b j).1)) e) = 0 := by
         have h1 := congrArg (fun x => (bL.repr x) e) h0
-        rw [map_zero, map_sum, Finsupp.finsetSum_apply] at h1
+        rw [map_zero, map_sum, finsetSum_apply] at h1
         exact h1
       rw [← hlin]
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_smul, smul_eq_mul, φ,
-        MvPolynomial.coeff_map]
+        coeff_map]
       rw [mul_comm (c j), ← Algebra.smul_def, map_smul, Finsupp.coe_smul, Pi.smul_apply,
         smul_eq_mul, mul_comm]
     have hzero_e : ∀ (e : Module.Basis.ofVectorSpaceIndex K L) j, bL.repr (c j) e = 0 := by
@@ -3885,64 +3898,64 @@ lemma finrank_idealHomogPiece_map_field {q : ℕ} {K L : Type*} [Field K] [Field
     have hIL_eq_spanL : (I_L : Set (MvPolynomial (Fin q) L)) ⊆ (Submodule.span L (φ '' (I : Set _))) := by
       intro qpoly hqpoly
       unfold I_L at hqpoly
-      refine Submodule.span_induction ?_ (Submodule.zero_mem _)
+      refine span_induction ?_ (Submodule.zero_mem _)
         (fun _ _ _ _ hx hy => Submodule.add_mem _ hx hy) ?_ hqpoly
       · rintro _ ⟨a, haI, rfl⟩
         exact Submodule.subset_span ⟨a, haI, rfl⟩
       · intro r x _ hx
         rw [smul_eq_mul]
-        have hr_sum : r = ∑ d ∈ r.support, r.coeff d • φ (MvPolynomial.monomial d 1) := by
+        have hr_sum : r = ∑ d ∈ r.support, r.coeff d • φ (monomial d 1) := by
           conv_lhs => rw [r.as_sum]
-          refine Finset.sum_congr rfl fun d _ => ?_
+          refine sum_congr rfl fun d _ => ?_
           simp [φ, MvPolynomial.map_monomial, MvPolynomial.smul_monomial]
-        rw [hr_sum, Finset.sum_mul]
+        rw [hr_sum, sum_mul]
         refine Submodule.sum_mem _ fun d _ => ?_
         rw [smul_mul_assoc]
         refine Submodule.smul_mem _ _ ?_
-        refine Submodule.span_induction ?_ (by simp)
+        refine span_induction ?_ (by simp)
           (fun u v _ _ hu hv => by rw [mul_add]; exact Submodule.add_mem _ hu hv)
           (fun c u _ hu => by rw [mul_smul_comm]; exact Submodule.smul_mem _ c hu) hx
         rintro _ ⟨a, haI, rfl⟩
         rw [← map_mul]
-        exact Submodule.subset_span ⟨MvPolynomial.monomial d 1 * a, Ideal.mul_mem_left I _ haI, rfl⟩
+        exact Submodule.subset_span ⟨monomial d 1 * a, Ideal.mul_mem_left I _ haI, rfl⟩
     have hcomp_span : ∀ qpoly ∈ Submodule.span L (φ '' (I : Set _)),
-        (∃ hmem : MvPolynomial.homogeneousComponent t qpoly ∈ I_L,
-          (⟨MvPolynomial.homogeneousComponent t qpoly, hmem,
+        (∃ hmem : homogeneousComponent t qpoly ∈ I_L,
+          (⟨homogeneousComponent t qpoly, hmem,
             mem_homogPiece.mpr
               (MvPolynomial.homogeneousComponent_isHomogeneous t qpoly)⟩ :
             idealHomogPiece q L I_L t) ∈ Submodule.span L (Set.range img)) := by
       intro qpoly hqpoly
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hqpoly
+      refine span_induction ?_ ?_ ?_ ?_ hqpoly
       · rintro _ ⟨a, haI, rfl⟩
-        have hcomp_eq : MvPolynomial.homogeneousComponent t (φ a) =
-            φ (MvPolynomial.homogeneousComponent t a) := by
+        have hcomp_eq : homogeneousComponent t (φ a) =
+            φ (homogeneousComponent t a) := by
           ext d
           dsimp only [φ]
-          rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_map,
-            MvPolynomial.coeff_map, MvPolynomial.coeff_homogeneousComponent]
+          rw [MvPolynomial.coeff_homogeneousComponent, coeff_map,
+            coeff_map, MvPolynomial.coeff_homogeneousComponent]
           split_ifs <;> simp
-        have hmem : MvPolynomial.homogeneousComponent t (φ a) ∈ I_L := by
-          rw [hcomp_eq]; exact Ideal.mem_map_of_mem φ (hI a haI t)
+        have hmem : homogeneousComponent t (φ a) ∈ I_L := by
+          rw [hcomp_eq]; exact mem_map_of_mem φ (hI a haI t)
         refine ⟨hmem, ?_⟩
         let a_t : idealHomogPiece q K I t :=
-          ⟨MvPolynomial.homogeneousComponent t a, hI a haI t,
+          ⟨homogeneousComponent t a, hI a haI t,
             mem_homogPiece.mpr (MvPolynomial.homogeneousComponent_isHomogeneous t a)⟩
         have ha_repr : a_t = ∑ j, b.repr a_t j • b j := (b.sum_repr a_t).symm
-        have htarget : (⟨MvPolynomial.homogeneousComponent t (φ a), hmem,
+        have htarget : (⟨homogeneousComponent t (φ a), hmem,
             mem_homogPiece.mpr (MvPolynomial.homogeneousComponent_isHomogeneous t (φ a))⟩ :
             idealHomogPiece q L I_L t) =
             ∑ j, algebraMap K L (b.repr a_t j) • img j := by
           apply Subtype.ext
           simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, img]
           rw [hcomp_eq]
-          have h1 : MvPolynomial.homogeneousComponent t a = ∑ j, b.repr a_t j • (b j).1 := by
+          have h1 : homogeneousComponent t a = ∑ j, b.repr a_t j • (b j).1 := by
             have hval := congrArg (fun x : idealHomogPiece q K I t => x.1) ha_repr
             simp only [a_t, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul] at hval
             exact hval
           rw [h1, map_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          refine sum_congr rfl fun j _ => ?_
           dsimp only [φ]
-          rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C, ← MvPolynomial.smul_eq_C_mul]
+          rw [smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul]
         rw [htarget]
         exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
       · refine ⟨by simp, ?_⟩
@@ -3951,13 +3964,13 @@ lemma finrank_idealHomogPiece_map_field {q : ℕ} {K L : Type*} [Field K] [Field
         refine ⟨by rw [map_add]; exact I_L.add_mem hx1 hy1, ?_⟩
         convert Submodule.add_mem _ hx2 hy2 using 1; apply Subtype.ext; simp [map_add]
       · rintro c x _ ⟨hx1, hx2⟩
-        have hmem_c : MvPolynomial.homogeneousComponent t (c • x) ∈ I_L := by
-          rw [map_smul, MvPolynomial.smul_eq_C_mul]
+        have hmem_c : homogeneousComponent t (c • x) ∈ I_L := by
+          rw [map_smul, smul_eq_C_mul]
           exact Ideal.mul_mem_left I_L (MvPolynomial.C c) hx1
         refine ⟨hmem_c, ?_⟩
         convert Submodule.smul_mem _ c hx2 using 1; apply Subtype.ext; simp [map_smul]
     rcases hcomp_span p (hIL_eq_spanL hpIL) with ⟨_, hspan_p⟩
-    have hp_comp : MvPolynomial.homogeneousComponent t p = p :=
+    have hp_comp : homogeneousComponent t p = p :=
       homogeneousComponent_self (mem_homogPiece.mp hp)
     convert hspan_p using 1; apply Subtype.ext; exact hp_comp.symm
   let bL_img := Module.Basis.mk hind hspan.ge
@@ -3990,12 +4003,12 @@ theorem isRegular_map_field {q : ℕ} {K L : Type*} [Field K] [Field L] [Algebra
     simpa [List.getElem_map] using (hhom ⟨i.val, hi⟩).map (algebraMap K L)
   apply isRegular_of_hilbert_eq hlen' hn hpos hhom'
   intro t
-  have hmap_id : Ideal.ofList (fs.map φ) = (Ideal.ofList fs).map φ := (Ideal.map_ofList φ fs).symm
+  have hmap_id : ofList (fs.map φ) = (ofList fs).map φ := (Ideal.map_ofList φ fs).symm
   rw [hmap_id]
-  have hA_hom : IsHomogIdeal q K (Ideal.ofList fs) := isHomogIdeal_ofList q K fun f hf => by
+  have hA_hom : IsHomogIdeal q K (ofList fs) := isHomogIdeal_ofList q K fun f hf => by
     rw [List.mem_iff_getElem] at hf; rcases hf with ⟨i, hi, rfl⟩
     exact ⟨ds[i]'(by omega), hhom ⟨i, hi⟩⟩
-  rw [finrank_quotHomogPiece_map_field (L := L) (Ideal.ofList fs) hA_hom t]
+  rw [finrank_quotHomogPiece_map_field (L := L) (ofList fs) hA_hom t]
   exact hilbert_regular_sequence hlen hn hpos hhom hreg t
 theorem eghForSeq_of_field_extension {q : ℕ} {K L : Type*} [Field K] [Field L] [Algebra K L]
     {fs : List (MvPolynomial (Fin q) K)} {ds : List ℕ}
@@ -4015,8 +4028,8 @@ theorem eghForSeq_of_field_extension {q : ℕ} {K L : Type*} [Field K] [Field L]
   have hshL := (prop_shadow hlen' hn hpos hmono hhom' hregL).mp heghL
   rw [prop_shadow hlen hn hpos hmono hhom hreg]
   intro t U hU
-  let A_id := Ideal.ofList fs
-  let AL_id := Ideal.ofList (fs.map φ)
+  let A_id := ofList fs
+  let AL_id := ofList (fs.map φ)
   have hAL_eq : AL_id = A_id.map φ := (Ideal.map_ofList φ fs).symm
   let preU : Set (MvPolynomial (Fin q) K) :=
     { p | p ∈ homogPiece q K t ∧ Ideal.Quotient.mk A_id p ∈ U }
@@ -4030,8 +4043,8 @@ theorem eghForSeq_of_field_extension {q : ℕ} {K L : Type*} [Field K] [Field L]
     intro p hp s
     rcases Submodule.mem_sup.mp hp with ⟨a, ha, b, hb, rfl⟩
     rw [map_add]
-    exact Ideal.add_mem _ (Ideal.mem_sup_left (hA_hom a ha s))
-      (Ideal.mem_sup_right (hpre_hom b hb s))
+    exact Ideal.add_mem _ (mem_sup_left (hA_hom a ha s))
+      (mem_sup_right (hpre_hom b hb s))
   let I_L := I.map φ
   have hIL_ge : AL_id ≤ I_L := by rw [hAL_eq]; exact Ideal.map_mono le_sup_left
   let U_L : Submodule L (MvPolynomial (Fin q) L ⧸ AL_id) :=
@@ -4072,27 +4085,27 @@ theorem eghForSeq_of_field_extension {q : ℕ} {K L : Type*} [Field K] [Field L]
   have hU_le_It : U ≤ (idealHomogPiece q K I t).map (Ideal.Quotient.mkₐ K A_id).toLinearMap := by
     intro y hyU
     rcases hU hyU with ⟨p, hp, rfl⟩
-    exact ⟨p, ⟨Ideal.mem_sup_right (Ideal.subset_span ⟨hp, hyU⟩), hp⟩, rfl⟩
+    exact ⟨p, ⟨mem_sup_right (Ideal.subset_span ⟨hp, hyU⟩), hp⟩, rfl⟩
   have hdeg_span := ideal_span_homog_deg (S := preU) (fun p hp => hp.1)
   have hIt1_le_lin : (idealHomogPiece q K I (t + 1)).map (Ideal.Quotient.mkₐ K A_id).toLinearMap ≤
       linShadow A_id U := by
     rintro _ ⟨p, ⟨hpI, hp⟩, rfl⟩
     rcases Submodule.mem_sup.mp hpI with ⟨a, haA, b, hbU, hab⟩
     have hp_eq : Ideal.Quotient.mk A_id p =
-        Ideal.Quotient.mk A_id (MvPolynomial.homogeneousComponent (t + 1) b) := by
+        Ideal.Quotient.mk A_id (homogeneousComponent (t + 1) b) := by
       rw [← homogeneousComponent_self (mem_homogPiece.mp hp), ← hab, map_add, map_add]
-      have ha0 : Ideal.Quotient.mk A_id (MvPolynomial.homogeneousComponent (t + 1) a) = 0 :=
+      have ha0 : Ideal.Quotient.mk A_id (homogeneousComponent (t + 1) a) = 0 :=
         Ideal.Quotient.eq_zero_iff_mem.mpr (hA_hom a haA (t + 1))
       rw [ha0, zero_add]
     change Ideal.Quotient.mk A_id p ∈ linShadow A_id U
     rw [hp_eq]
-    refine Submodule.span_induction ?_ (by simp)
+    refine span_induction ?_ (by simp)
       (fun _ _ _ _ hx hy => by rw [map_add]; exact Submodule.add_mem _ hx hy)
       (fun c _ _ hx => by rw [quotient_mk_smul]; exact Submodule.smul_mem _ c hx)
       (hdeg_span.2 b hbU)
     rintro _ ⟨i, w, hw, rfl⟩
     rw [map_mul]
-    exact Submodule.mem_iSup_of_mem i ⟨Ideal.Quotient.mk A_id w, hw.2, rfl⟩
+    exact mem_iSup_of_mem i ⟨Ideal.Quotient.mk A_id w, hw.2, rfl⟩
   have hU_le_UL : Module.finrank K U ≤ Module.finrank L U_L := by
     rw [hdim_UL]
     have : Module.Finite K ((idealHomogPiece q K I t).map (Ideal.Quotient.mkₐ K A_id).toLinearMap) :=
@@ -4173,11 +4186,11 @@ lemma coeff_zero_eq_zero_of_mem_irrelIdeal {q : ℕ} {K : Type*} [Field K]
     {p : MvPolynomial (Fin q) K} (hp : p ∈ irrelIdeal q K) :
     p.coeff 0 = 0 := by
   unfold irrelIdeal at hp
-  refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hx hy => by simp [hx, hy]) ?_ hp
+  refine span_induction ?_ (by simp) (fun _ _ _ _ hx hy => by simp [hx, hy]) ?_ hp
   · rintro _ ⟨i, rfl⟩; simp
   · intro r x _ hx
     rw [smul_eq_mul, MvPolynomial.coeff_mul]
-    refine Finset.sum_eq_zero fun xy hxy => ?_
+    refine sum_eq_zero fun xy hxy => ?_
     have hxy0 : xy.2 = 0 := by
       have h := Finset.HasAntidiagonal.mem_antidiagonal.mp hxy
       exact (add_eq_zero.mp h).2
@@ -4200,7 +4213,7 @@ lemma irrelIdeal_smul_top_lt_top {q : ℕ} {K : Type*} [Field K]
       rw [Submodule.smul_le]
       intro r hr x _
       obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-      refine ⟨r * p, Ideal.mem_sup_left (Ideal.mul_mem_right p _ hr), rfl⟩
+      refine ⟨r * p, mem_sup_left (Ideal.mul_mem_right p _ hr), rfl⟩
     rcases hle h1 with ⟨g, hg, hgeq⟩
     have hdiff : (1 : MvPolynomial (Fin q) K) - g ∈ I := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one]
@@ -4208,7 +4221,7 @@ lemma irrelIdeal_smul_top_lt_top {q : ℕ} {K : Type*} [Field K]
       rw [hgeq', sub_self]
     have h1eq : (1 : MvPolynomial (Fin q) K) = g + (1 - g) := by ring
     rw [h1eq]
-    exact Ideal.add_mem _ hg (Ideal.mem_sup_right hdiff)
+    exact Ideal.add_mem _ hg (mem_sup_right hdiff)
   rcases Submodule.mem_sup.mp hmem_sup with ⟨a, ha, b, hb, hab⟩
   have h0 : (a + b).coeff 0 = 0 := by
     simp [coeff_zero_eq_zero_of_mem_irrelIdeal ha, hI0 b hb]
@@ -4228,8 +4241,8 @@ lemma isRegular_vars (q : ℕ) (K : Type*) [Field K] :
     exact MvPolynomial.isHomogeneous_X K _
   apply isRegular_of_hilbert_eq hlen hn hpos hhom
   intro t
-  have hI_eq : Ideal.ofList xs = irrelIdeal q K := by
-    unfold Ideal.ofList irrelIdeal
+  have hI_eq : ofList xs = irrelIdeal q K := by
+    unfold ofList irrelIdeal
     congr 1; ext p
     simp [xs]
   rw [hI_eq]
@@ -4240,7 +4253,7 @@ lemma isRegular_vars (q : ℕ) (K : Type*) [Field K] :
         ext α; simp only [mem_topBoxLayer, Finset.mem_singleton]
         constructor
         · rintro ⟨_, hsum⟩; ext i
-          exact (Finset.sum_eq_zero_iff.mp hsum) i (Finset.mem_univ i)
+          exact (Finset.sum_eq_zero_iff.mp hsum) i (mem_univ i)
         · rintro rfl; exact ⟨fun _ => by simp, by simp⟩
       rw [h0, Finset.card_singleton]
     rw [hcard]
@@ -4255,7 +4268,7 @@ lemma isRegular_vars (q : ℕ) (K : Type*) [Field K] :
       · have hdeg_pos : d.degree ≠ 0 := by
           intro h0; apply hd0; ext i
           have hsum : ∑ j : Fin q, d j = 0 := by rw [← degree_eq_sum]; exact h0
-          exact (Finset.sum_eq_zero_iff.mp hsum) i (Finset.mem_univ i)
+          exact (Finset.sum_eq_zero_iff.mp hsum) i (mem_univ i)
         simp [hph.coeff_eq_zero hdeg_pos]
     have hS0 : Module.finrank K (homogPiece q K 0) = 1 := by
       rw [Module.finrank_eq_card_basis (homogBasis q K 0)]
@@ -4264,7 +4277,7 @@ lemma isRegular_vars (q : ℕ) (K : Type*) [Field K] :
           ext α; simp only [mem_topBoxLayer, Finset.mem_singleton]
           constructor
           · rintro ⟨_, hsum⟩; ext i
-            exact (Finset.sum_eq_zero_iff.mp hsum) i (Finset.mem_univ i)
+            exact (Finset.sum_eq_zero_iff.mp hsum) i (mem_univ i)
           · rintro rfl; exact ⟨fun _ => le_top, by simp⟩
         rw [hset, Finset.card_singleton]
       rw [← h0, ← Fintype.card_coe]
@@ -4287,7 +4300,7 @@ lemma isRegular_vars (q : ℕ) (K : Type*) [Field K] :
         simp only [hilt, ↓reduceDIte, ds, List.getElem_replicate, tsub_self] at hi
         have hi' : α i ≤ 0 := WithTop.coe_le_coe.mp hi
         omega
-      have : ∑ i : Fin q, α i = 0 := Finset.sum_eq_zero fun i _ => h0 i
+      have : ∑ i : Fin q, α i = 0 := sum_eq_zero fun i _ => h0 i
       omega
     rw [hcard]
     have hbot : quotHomogPiece q K (irrelIdeal q K) (t + 1) = ⊥ := by
@@ -4303,18 +4316,18 @@ lemma isRegular_vars (q : ℕ) (K : Type*) [Field K] :
       have hsum_pos : 0 < ∑ i : Fin q, d i := by rw [← degree_eq_sum, hdeg]; omega
       have hex_i : ∃ i : Fin q, 0 < d i := by
         by_contra hall; push Not at hall
-        have h0 : ∑ i : Fin q, d i = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+        have h0 : ∑ i : Fin q, d i = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
         omega
       rcases hex_i with ⟨i, hi⟩
-      have hmul : MvPolynomial.monomial d (p.coeff d) =
-          MvPolynomial.X i * MvPolynomial.monomial (d - Finsupp.single i 1) (p.coeff d) := by
+      have hmul : monomial d (p.coeff d) =
+          MvPolynomial.X i * monomial (d - Finsupp.single i 1) (p.coeff d) := by
         rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
-        refine congrArg (fun e => MvPolynomial.monomial e (p.coeff d)) ?_
+        refine congrArg (fun e => monomial e (p.coeff d)) ?_
         ext j
         by_cases hji : j = i
         · subst hji; simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
-            Finsupp.single_eq_same]; omega
-        · simp [Finsupp.single_eq_of_ne hji]
+            single_eq_same]; omega
+        · simp [single_eq_of_ne hji]
       rw [hmul]
       exact Ideal.mul_mem_right _ _ (Ideal.subset_span ⟨i, rfl⟩)
     rw [hbot, finrank_bot]
@@ -4326,7 +4339,7 @@ theorem exists_regular_linear_form {q : ℕ} {K : Type*} [Field K] [Infinite K]
     (hhom : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs) :
     ∃ z : MvPolynomial (Fin q) K,
-      z.IsHomogeneous 1 ∧ z ≠ 0 ∧ IsSMulRegular (MvPolynomial (Fin q) K ⧸ Ideal.ofList fs) z := by
+      z.IsHomogeneous 1 ∧ z ≠ 0 ∧ IsSMulRegular (MvPolynomial (Fin q) K ⧸ ofList fs) z := by
   classical
   let S := MvPolynomial (Fin q) K
   let m : Ideal S := irrelIdeal q K
@@ -4353,31 +4366,31 @@ theorem exists_regular_linear_form {q : ℕ} {K : Type*} [Field K] [Infinite K]
     rcases List.mem_map.mp hr with ⟨i, _, rfl⟩
     exact Ideal.subset_span ⟨i, rfl⟩
   have hdepth_take : ∀ k : ℕ, k ≤ fs.length → ∀ i < q - k,
-      Subsingleton (Ext N (ModuleCat.of S (S ⧸ Ideal.ofList (fs.take k))) i) := by
+      Subsingleton (Ext N (ModuleCat.of S (S ⧸ ofList (fs.take k))) i) := by
     intro k
     induction k with
     | zero =>
       intro _
-      have hbot : Ideal.ofList (fs.take 0) = ⊥ := by simp
-      let e : (S ⧸ Ideal.ofList (fs.take 0)) ≃ₗ[S] S :=
-        (Submodule.quotEquivOfEq _ _ hbot).trans (Submodule.quotEquivOfEqBot ⊥ rfl)
+      have hbot : ofList (fs.take 0) = ⊥ := by simp
+      let e : (S ⧸ ofList (fs.take 0)) ≃ₗ[S] S :=
+        (quotEquivOfEq _ _ hbot).trans (Submodule.quotEquivOfEqBot ⊥ rfl)
       intro i hi
       exact htransfer e.symm.toModuleIso i (hdepth_S i (by omega))
     | succ k ih =>
       intro hk
       have hk_lt : k < fs.length := by omega
-      have hreg_k : IsSMulRegular (S ⧸ Ideal.ofList (fs.take k)) fs[k] := by
+      have hreg_k : IsSMulRegular (S ⧸ ofList (fs.take k)) fs[k] := by
         have h := hreg.toIsWeaklyRegular.regular_mod_prev k hk_lt
-        have htop : (Ideal.ofList (fs.take k) • (⊤ : Submodule S S)) = Ideal.ofList (fs.take k) := by
+        have htop : (ofList (fs.take k) • (⊤ : Submodule S S)) = ofList (fs.take k) := by
           simp
         rwa [htop] at h
-      let Mk : ModuleCat S := ModuleCat.of S (S ⧸ Ideal.ofList (fs.take k))
+      let Mk : ModuleCat S := ModuleCat.of S (S ⧸ ofList (fs.take k))
       have hse := IsSMulRegular.smulShortComplex_shortExact (M := Mk) hreg_k
-      have htake_eq : Ideal.ofList (fs.take (k + 1)) =
-          Ideal.ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
+      have htake_eq : ofList (fs.take (k + 1)) =
+          ofList (fs.take k) ⊔ Ideal.span {fs[k]} := by
         rw [List.take_succ_eq_append_getElem hk_lt, Ideal.ofList_append, Ideal.ofList_singleton]
-      have hsmul_eq : (fs[k] • (⊤ : Submodule S (S ⧸ Ideal.ofList (fs.take k)))) =
-          Submodule.map (Ideal.ofList (fs.take k)).mkQ (Ideal.span {fs[k]}) := by
+      have hsmul_eq : (fs[k] • (⊤ : Submodule S (S ⧸ ofList (fs.take k)))) =
+          Submodule.map (ofList (fs.take k)).mkQ (Ideal.span {fs[k]}) := by
         ext x
         simp only [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_map, Ideal.mem_span_singleton]
         constructor
@@ -4386,11 +4399,11 @@ theorem exists_regular_linear_form {q : ℕ} {K : Type*} [Field K] [Infinite K]
           exact ⟨fs[k] * p, ⟨p, rfl⟩, rfl⟩
         · rintro ⟨_, ⟨p, rfl⟩, rfl⟩
           exact ⟨Ideal.Quotient.mk _ p, Submodule.mem_top, rfl⟩
-      let e_iso : QuotSMulTop fs[k] (S ⧸ Ideal.ofList (fs.take k)) ≃ₗ[S]
-          (S ⧸ Ideal.ofList (fs.take (k + 1))) :=
-        (Submodule.quotEquivOfEq _ _ hsmul_eq).trans
-          ((Submodule.quotientQuotientEquivQuotientSup (Ideal.ofList (fs.take k)) (Ideal.span {fs[k]})).trans
-            (Submodule.quotEquivOfEq _ _ htake_eq.symm))
+      let e_iso : QuotSMulTop fs[k] (S ⧸ ofList (fs.take k)) ≃ₗ[S]
+          (S ⧸ ofList (fs.take (k + 1))) :=
+        (quotEquivOfEq _ _ hsmul_eq).trans
+          ((Submodule.quotientQuotientEquivQuotientSup (ofList (fs.take k)) (Ideal.span {fs[k]})).trans
+            (quotEquivOfEq _ _ htake_eq.symm))
       intro i hi
       apply htransfer e_iso.toModuleIso i
       have zero1 := AddCommGrpCat.isZero_of_iff_subsingleton.mpr (ih (by omega) i (by omega))
@@ -4398,18 +4411,18 @@ theorem exists_regular_linear_form {q : ℕ} {K : Type*} [Field K] [Infinite K]
       exact AddCommGrpCat.subsingleton_of_isZero <| ShortComplex.Exact.isZero_of_both_zeros
         ((Ext.covariant_sequence_exact₃' N hse) i (i + 1) rfl)
         (zero1.eq_zero_of_src _) (zero2.eq_zero_of_tgt _)
-  let A_id := Ideal.ofList fs
+  let A_id := ofList fs
   have hA0 : ∀ p ∈ A_id, p.coeff 0 = 0 := by
     intro p hp
-    unfold A_id Ideal.ofList at hp
-    refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hx hy => by simp [hx, hy]) ?_ hp
+    unfold A_id ofList at hp
+    refine span_induction ?_ (by simp) (fun _ _ _ _ hx hy => by simp [hx, hy]) ?_ hp
     · intro g hg
       rw [Set.mem_ofPred_eq, List.mem_iff_getElem] at hg
       rcases hg with ⟨i, hi, rfl⟩
       exact coeff_zero_eq_zero_of_isHomogeneous_pos (hpos _ (List.getElem_mem (by omega))) (hhom ⟨i, hi⟩)
     · intro r x _ hx
       rw [smul_eq_mul, MvPolynomial.coeff_mul]
-      refine Finset.sum_eq_zero fun xy hxy => ?_
+      refine sum_eq_zero fun xy hxy => ?_
       have hxy0 : xy.2 = 0 := (add_eq_zero.mp (Finset.HasAntidiagonal.mem_antidiagonal.mp hxy)).2
       rw [hxy0, hx, mul_zero]
   have hA_smul_lt : m • (⊤ : Submodule S (S ⧸ A_id)) < ⊤ := irrelIdeal_smul_top_lt_top hA0
@@ -4436,7 +4449,7 @@ theorem exists_regular_linear_form {q : ℕ} {K : Type*} [Field K] [Infinite K]
     biUnion_associatedPrimes_eq_zero_divisors (R := S) (M := S ⧸ A_id)
   have hproper : ∀ W ∈ badSubs, W ≠ ⊤ := by
     intro W hW
-    rcases Finset.mem_image.mp hW with ⟨P, hP_fin, rfl⟩
+    rcases mem_image.mp hW with ⟨P, hP_fin, rfl⟩
     have hP_ass : P ∈ associatedPrimes S (S ⧸ A_id) := hAss_fin.mem_toFinset.mp hP_fin
     intro htop
     have hm_le_P : m ≤ P := by
@@ -4463,7 +4476,7 @@ theorem exists_regular_linear_form {q : ℕ} {K : Type*} [Field K] [Infinite K]
       rw [hU_zd]; exact ⟨a - b, hsub_ne, hsub_zero⟩
     rcases Set.mem_iUnion₂.mp hz_in_zd with ⟨P, hP_ass, hzP⟩
     have hW_mem : (P.restrictScalars K).comap (homogPiece q K 1).subtype ∈ badSubs :=
-      Finset.mem_image.mpr ⟨P, hAss_fin.mem_toFinset.mpr hP_ass, rfl⟩
+      mem_image.mpr ⟨P, hAss_fin.mem_toFinset.mpr hP_ass, rfl⟩
     exact hz_not _ hW_mem hzP
   have hz_ne : z ≠ 0 := by
     intro hz0
@@ -4490,29 +4503,29 @@ lemma homog_deg_one_eq_sum {q : ℕ} {K : Type*} [Field K]
       have hsum1 : ∑ i : Fin q, d i = 1 := by rw [← degree_eq_sum]; exact hd
       have hex_pos : ∃ i : Fin q, 0 < d i := by
         by_contra hall; push Not at hall
-        have h0 : ∑ i : Fin q, d i = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+        have h0 : ∑ i : Fin q, d i = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
         omega
       rcases hex_pos with ⟨i, hi⟩
       refine ⟨i, ?_⟩; ext j
-      have hsum_er := Finset.add_sum_erase Finset.univ (fun k => d k) (Finset.mem_univ i)
+      have hsum_er := Finset.add_sum_erase univ (fun k => d k) (mem_univ i)
       by_cases hji : j = i
-      · subst hji; simp only [Finsupp.single_eq_same]; omega
-      · rw [Finsupp.single_eq_of_ne hji]
-        have hle : d j ≤ ∑ k ∈ Finset.univ.erase i, d k :=
-          Finset.single_le_sum (fun _ _ => Nat.zero_le _)
-            (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)
+      · subst hji; simp only [single_eq_same]; omega
+      · rw [single_eq_of_ne hji]
+        have hle : d j ≤ ∑ k ∈ univ.erase i, d k :=
+          single_le_sum (fun _ _ => Nat.zero_le _)
+            (Finset.mem_erase.mpr ⟨hji, mem_univ j⟩)
         omega
     rcases hex with ⟨i, rfl⟩
-    rw [Finset.sum_eq_single i]
+    rw [sum_eq_single i]
     · simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
     · intro j _ hji
       simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
       have hne : Finsupp.single j 1 ≠ Finsupp.single i 1 := fun h =>
         hji (by have := congrArg (fun f : Fin q →₀ ℕ => f j) h; simp [hji] at this)
       simp [hne]
-    · intro h; exact absurd (Finset.mem_univ i) h
+    · intro h; exact absurd (mem_univ i) h
   · rw [hz.coeff_eq_zero hd]; symm
-    refine Finset.sum_eq_zero fun i _ => ?_
+    refine sum_eq_zero fun i _ => ?_
     simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
     have hne : Finsupp.single i 1 ≠ d := fun h => hd (by rw [← h]; simp)
     simp [hne]
@@ -4528,17 +4541,17 @@ lemma aeval_isHomogeneous {q q' : ℕ} {K : Type*} [Field K]
   have hprod : (d.prod fun i k => v i ^ k).IsHomogeneous d.degree := by
     rw [Finsupp.prod, degree_eq_sum]
     have hsub : ∑ i ∈ d.support, d i = ∑ i : Fin q, d i :=
-      Finset.sum_subset (Finset.subset_univ _) fun i _ hi => Finsupp.notMem_support_iff.mp hi
+      sum_subset (Finset.subset_univ _) fun i _ hi => Finsupp.notMem_support_iff.mp hi
     rw [← hsub]
     induction d.support using Finset.induction_on with
     | empty => simp [MvPolynomial.isHomogeneous_one]
     | @insert i s hi ih =>
-      rw [Finset.prod_insert hi, Finset.sum_insert hi]
+      rw [prod_insert hi, sum_insert hi]
       have hpow : (v i ^ d i).IsHomogeneous (d i) := by
         simpa using (hv i).pow (d i)
       exact hpow.mul ih
   rw [hdeg] at hprod
-  rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, MvPolynomial.smul_eq_C_mul]
+  rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_eq_C_mul]
   simpa using (MvPolynomial.isHomogeneous_C (Fin q') (p.coeff d)).mul hprod
 lemma exists_graded_algEquiv_to_last {q' : ℕ} {K : Type*} [Field K]
     {z : MvPolynomial (Fin (q' + 1)) K} (hz : z.IsHomogeneous 1) (hz_ne : z ≠ 0) :
@@ -4550,7 +4563,7 @@ lemma exists_graded_algEquiv_to_last {q' : ℕ} {K : Type*} [Field K]
     by_contra hall; push Not at hall
     apply hz_ne
     rw [homog_deg_one_eq_sum hz]
-    exact Finset.sum_eq_zero fun i _ => by simp [hall i]
+    exact sum_eq_zero fun i _ => by simp [hall i]
   rcases hex_k with ⟨k, hk⟩
   let σ : Equiv.Perm (Fin (q' + 1)) := Equiv.swap k (Fin.last q')
   let Φ₁ : MvPolynomial (Fin (q' + 1)) K ≃ₐ[K] MvPolynomial (Fin (q' + 1)) K :=
@@ -4571,7 +4584,7 @@ lemma exists_graded_algEquiv_to_last {q' : ℕ} {K : Type*} [Field K]
       rw [hmap, MvPolynomial.coeff_rename_mapDomain σ σ.injective]
     simpa [c, hcoeff] using hk
   let tailSum : MvPolynomial (Fin (q' + 1)) K :=
-    ∑ i ∈ Finset.univ.erase (Fin.last q'), MvPolynomial.C (c i) * MvPolynomial.X i
+    ∑ i ∈ univ.erase (Fin.last q'), MvPolynomial.C (c i) * MvPolynomial.X i
   let v_fwd : Fin (q' + 1) → MvPolynomial (Fin (q' + 1)) K := fun i =>
     if i = Fin.last q' then
       MvPolynomial.C (c (Fin.last q'))⁻¹ * (MvPolynomial.X (Fin.last q') - tailSum)
@@ -4592,29 +4605,29 @@ lemma exists_graded_algEquiv_to_last {q' : ℕ} {K : Type*} [Field K]
   have hv_inv_hom : ∀ i, (v_inv i).IsHomogeneous 1 := fun i => by
     dsimp only [v_inv]; split_ifs; exact hz'_hom; exact MvPolynomial.isHomogeneous_X K i
   have hfwd_tail : MvPolynomial.aeval v_fwd tailSum = tailSum := by
-    simp only [tailSum, map_sum, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X]
-    refine Finset.sum_congr rfl fun j hj => ?_
+    simp only [tailSum, map_sum, map_mul, MvPolynomial.aeval_C, aeval_X]
+    refine sum_congr rfl fun j hj => ?_
     have hne : j ≠ Fin.last q' := (Finset.mem_erase.mp hj).1
     simp [v_fwd, hne, MvPolynomial.algebraMap_eq]
   have hinv_tail : MvPolynomial.aeval v_inv tailSum = tailSum := by
-    simp only [tailSum, map_sum, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X]
-    refine Finset.sum_congr rfl fun j hj => ?_
+    simp only [tailSum, map_sum, map_mul, MvPolynomial.aeval_C, aeval_X]
+    refine sum_congr rfl fun j hj => ?_
     have hne : j ≠ Fin.last q' := (Finset.mem_erase.mp hj).1
     simp [v_inv, hne, MvPolynomial.algebraMap_eq]
   have hz'_split : z' = MvPolynomial.C (c (Fin.last q')) * MvPolynomial.X (Fin.last q') + tailSum := by
-    rw [hz'_eq, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (Fin.last q'))]
+    rw [hz'_eq, ← Finset.add_sum_erase univ _ (mem_univ (Fin.last q'))]
   have hfwd_z' : MvPolynomial.aeval v_fwd z' = MvPolynomial.X (Fin.last q') := by
-    rw [hz'_split, map_add, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X, hfwd_tail]
+    rw [hz'_split, map_add, map_mul, MvPolynomial.aeval_C, aeval_X, hfwd_tail]
     simp only [v_fwd, ↓reduceIte, MvPolynomial.algebraMap_eq]
     rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hc_last, map_one, one_mul, sub_add_cancel]
   have hleft : (MvPolynomial.aeval v_inv).comp (MvPolynomial.aeval v_fwd) = AlgHom.id K _ := by
     apply MvPolynomial.algHom_ext
     intro i
-    simp only [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X]
+    simp only [AlgHom.comp_apply, AlgHom.id_apply, aeval_X]
     dsimp only [v_fwd]
     split_ifs with hi
     · subst hi
-      rw [map_mul, map_sub, MvPolynomial.aeval_C, MvPolynomial.aeval_X, hinv_tail]
+      rw [map_mul, map_sub, MvPolynomial.aeval_C, aeval_X, hinv_tail]
       simp only [v_inv, ↓reduceIte, MvPolynomial.algebraMap_eq]
       rw [hz'_split, add_sub_cancel_right, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hc_last,
           map_one, one_mul]
@@ -4622,7 +4635,7 @@ lemma exists_graded_algEquiv_to_last {q' : ℕ} {K : Type*} [Field K]
   have hright : (MvPolynomial.aeval v_fwd).comp (MvPolynomial.aeval v_inv) = AlgHom.id K _ := by
     apply MvPolynomial.algHom_ext
     intro i
-    simp only [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X]
+    simp only [AlgHom.comp_apply, AlgHom.id_apply, aeval_X]
     dsimp only [v_inv]
     split_ifs with hi
     · subst hi; exact hfwd_z'
@@ -4657,7 +4670,7 @@ lemma graded_algEquiv_preserves_hilbert {q : ℕ} {K : Type*} [Field K]
   let fwd_ring : (MvPolynomial (Fin q) K ⧸ I) →ₐ[K] (MvPolynomial (Fin q) K ⧸ I.map Φ.toRingHom) :=
     Ideal.Quotient.liftₐ I ((Ideal.Quotient.mkₐ K (I.map Φ.toRingHom)).comp Φ.toAlgHom) fun a ha => by
       simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mem_map_of_mem Φ.toRingHom ha
+      exact mem_map_of_mem Φ.toRingHom ha
   let inv_ring : (MvPolynomial (Fin q) K ⧸ I.map Φ.toRingHom) →ₐ[K] (MvPolynomial (Fin q) K ⧸ I) :=
     Ideal.Quotient.liftₐ (I.map Φ.toRingHom) ((Ideal.Quotient.mkₐ K I).comp Φ.symm.toAlgHom) fun a ha => by
       simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
@@ -4720,8 +4733,8 @@ lemma graded_algEquiv_preserves_eghForSeq {q : ℕ} {K : Type*} [Field K]
   intro I hI_hom hI_ge
   have hI'_hom : IsHomogIdeal q K (I.map Φ.toRingHom) :=
     graded_algEquiv_preserves_isHomogIdeal Φ hΦ hI_hom
-  have hI'_ge : Ideal.ofList (fs.map Φ) ≤ I.map Φ.toRingHom := by
-    have : Ideal.ofList (fs.map Φ) = (Ideal.ofList fs).map Φ.toRingHom :=
+  have hI'_ge : ofList (fs.map Φ) ≤ I.map Φ.toRingHom := by
+    have : ofList (fs.map Φ) = (ofList fs).map Φ.toRingHom :=
       (Ideal.map_ofList Φ.toRingHom fs).symm
     rw [this]; exact Ideal.map_mono hI_ge
   rcases hegh (I.map Φ.toRingHom) hI'_hom hI'_ge with ⟨J, hJ_lpp, hJ_hilb⟩
@@ -4768,7 +4781,7 @@ lemma restrictLast_isHomogeneous {q' : ℕ} {K : Type*} [Field K]
   · have hprod : (d.prod fun i k => fLast i ^ k).IsHomogeneous d.degree := by
       rw [Finsupp.prod, degree_eq_sum]
       have hsub : ∑ i ∈ d.support, d i = ∑ i : Fin (q' + 1), d i :=
-        Finset.sum_subset (Finset.subset_univ _) fun i _ hi => Finsupp.notMem_support_iff.mp hi
+        sum_subset (Finset.subset_univ _) fun i _ hi => Finsupp.notMem_support_iff.mp hi
       rw [← hsub]
       have hnotlast : Fin.last q' ∉ d.support := Finsupp.notMem_support_iff.mpr hlast
       have hprod_s : ∀ s : Finset (Fin (q' + 1)), Fin.last q' ∉ s →
@@ -4781,13 +4794,13 @@ lemma restrictLast_isHomogeneous {q' : ℕ} {K : Type*} [Field K]
           have hi_ne : i ≠ Fin.last q' := fun h => hnot (h ▸ Finset.mem_insert_self i s)
           have hnotlast' : Fin.last q' ∉ s := fun h => hnot (Finset.mem_insert_of_mem h)
           rcases Fin.exists_castSucc_eq.mpr hi_ne with ⟨j, rfl⟩
-          rw [Finset.prod_insert hi, Finset.sum_insert hi]
+          rw [prod_insert hi, sum_insert hi]
           have hf : fLast (Fin.castSucc j) = MvPolynomial.X j := by simp [fLast]
           rw [hf]
-          exact (MvPolynomial.isHomogeneous_X_pow j _).mul (ih hnotlast')
+          exact (isHomogeneous_X_pow j _).mul (ih hnotlast')
       exact hprod_s d.support hnotlast
     rw [hdeg] at hprod
-    rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, MvPolynomial.smul_eq_C_mul]
+    rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_eq_C_mul]
     simpa using (MvPolynomial.isHomogeneous_C (Fin q') (p.coeff d)).mul hprod
   · have hmem : Fin.last q' ∈ d.support := Finsupp.mem_support_iff.mpr hlast
     have hzero : (d.prod fun i k => fLast i ^ k) = 0 := by
@@ -4805,23 +4818,23 @@ lemma decomp_mod_X_last {q' : ℕ} {K : Type*} [Field K]
   classical
   let r : MvPolynomial (Fin (q' + 1)) K :=
     ∑ d ∈ p.support.filter (fun d => 0 < d (Fin.last q')),
-      MvPolynomial.monomial (d - Finsupp.single (Fin.last q') 1) (p.coeff d)
+      monomial (d - Finsupp.single (Fin.last q') 1) (p.coeff d)
   have hp_eq : p = embedInit q' K (restrictLast q' K p) + MvPolynomial.X (Fin.last q') * r := by
     have hsplit : p =
-        (∑ d ∈ p.support.filter (fun d => d (Fin.last q') = 0), MvPolynomial.monomial d (p.coeff d)) +
-        (∑ d ∈ p.support.filter (fun d => 0 < d (Fin.last q')), MvPolynomial.monomial d (p.coeff d)) := by
+        (∑ d ∈ p.support.filter (fun d => d (Fin.last q') = 0), monomial d (p.coeff d)) +
+        (∑ d ∈ p.support.filter (fun d => 0 < d (Fin.last q')), monomial d (p.coeff d)) := by
       conv_lhs => rw [p.as_sum]
       rw [← Finset.sum_filter_add_sum_filter_not p.support (fun d => d (Fin.last q') = 0)]
       congr 2; ext d; simp [Nat.pos_iff_ne_zero]
     have hpart1 : embedInit q' K (restrictLast q' K p) =
-        ∑ d ∈ p.support.filter (fun d => d (Fin.last q') = 0), MvPolynomial.monomial d (p.coeff d) := by
+        ∑ d ∈ p.support.filter (fun d => d (Fin.last q') = 0), monomial d (p.coeff d) := by
       conv_lhs => rw [p.as_sum, map_sum, map_sum]
       rw [← Finset.sum_filter_add_sum_filter_not p.support (fun d => d (Fin.last q') = 0)]
       have hzero_part : ∑ d ∈ p.support.filter (fun d => ¬ d (Fin.last q') = 0),
-          embedInit q' K (restrictLast q' K (MvPolynomial.monomial d (p.coeff d))) = 0 := by
-        refine Finset.sum_eq_zero fun d hd => ?_
-        have hne : d (Fin.last q') ≠ 0 := (Finset.mem_filter.mp hd).2
-        have hres0 : restrictLast q' K (MvPolynomial.monomial d (p.coeff d)) = 0 := by
+          embedInit q' K (restrictLast q' K (monomial d (p.coeff d))) = 0 := by
+        refine sum_eq_zero fun d hd => ?_
+        have hne : d (Fin.last q') ≠ 0 := (mem_filter.mp hd).2
+        have hres0 : restrictLast q' K (monomial d (p.coeff d)) = 0 := by
           unfold restrictLast; rw [MvPolynomial.aeval_monomial]
           let fLast : Fin (q' + 1) → MvPolynomial (Fin q') K :=
             Fin.lastCases (0 : MvPolynomial (Fin q') K) MvPolynomial.X
@@ -4832,21 +4845,21 @@ lemma decomp_mod_X_last {q' : ℕ} {K : Type*} [Field K]
           rw [h0, mul_zero]
         rw [hres0, map_zero]
       rw [hzero_part, add_zero]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have h0 : d (Fin.last q') = 0 := (Finset.mem_filter.mp hd).2
-      have hmon_eq : embedInit q' K (restrictLast q' K (MvPolynomial.monomial d (p.coeff d))) =
-          MvPolynomial.monomial d (p.coeff d) := by
+      refine sum_congr rfl fun d hd => ?_
+      have h0 : d (Fin.last q') = 0 := (mem_filter.mp hd).2
+      have hmon_eq : embedInit q' K (restrictLast q' K (monomial d (p.coeff d))) =
+          monomial d (p.coeff d) := by
         unfold restrictLast
         rw [MvPolynomial.aeval_monomial, map_mul, AlgHom.commutes, MvPolynomial.algebraMap_eq]
         rw [Finsupp.prod, map_prod]
         have hprod_eq : (∏ i ∈ d.support,
             embedInit q' K (Fin.lastCases (0 : MvPolynomial (Fin q') K) MvPolynomial.X i ^ d i)) =
-            MvPolynomial.monomial d 1 := by
+            monomial d 1 := by
           have hnotlast : Fin.last q' ∉ d.support := Finsupp.notMem_support_iff.mpr h0
           have hprod_X : (∏ i ∈ d.support,
               embedInit q' K (Fin.lastCases (0 : MvPolynomial (Fin q') K) MvPolynomial.X i ^ d i)) =
               ∏ i ∈ d.support, (MvPolynomial.X i : MvPolynomial (Fin (q' + 1)) K) ^ d i := by
-            refine Finset.prod_congr rfl fun i hi => ?_
+            refine prod_congr rfl fun i hi => ?_
             have hine : i ≠ Fin.last q' := fun h => hnotlast (h ▸ hi)
             rcases Fin.exists_castSucc_eq.mpr hine with ⟨j, rfl⟩
             simp [embedInit]
@@ -4854,41 +4867,41 @@ lemma decomp_mod_X_last {q' : ℕ} {K : Type*} [Field K]
         rw [hprod_eq, MvPolynomial.C_mul_monomial, mul_one]
       exact hmon_eq
     have hpart2 : MvPolynomial.X (Fin.last q') * r =
-        ∑ d ∈ p.support.filter (fun d => 0 < d (Fin.last q')), MvPolynomial.monomial d (p.coeff d) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have hpos : 0 < d (Fin.last q') := (Finset.mem_filter.mp hd).2
+        ∑ d ∈ p.support.filter (fun d => 0 < d (Fin.last q')), monomial d (p.coeff d) := by
+      rw [mul_sum]
+      refine sum_congr rfl fun d hd => ?_
+      have hpos : 0 < d (Fin.last q') := (mem_filter.mp hd).2
       rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
-      refine congrArg (fun e => MvPolynomial.monomial e (p.coeff d)) ?_
+      refine congrArg (fun e => monomial e (p.coeff d)) ?_
       ext j
       by_cases hjl : j = Fin.last q'
       · subst hjl; simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
-          Finsupp.single_eq_same]; omega
-      · simp [Finsupp.single_eq_of_ne hjl]
+          single_eq_same]; omega
+      · simp [single_eq_of_ne hjl]
     rw [hpart1, hpart2]; exact hsplit
   refine ⟨r, hp_eq, fun t hp => ⟨fun ht0 => ?_, fun ht1 => ?_⟩⟩
   · subst ht0
-    refine Finset.sum_eq_zero fun d hd => ?_
-    rcases Finset.mem_filter.mp hd with ⟨hd_supp, hpos⟩
+    refine sum_eq_zero fun d hd => ?_
+    rcases mem_filter.mp hd with ⟨hd_supp, hpos⟩
     have hdeg0 : d.degree = 0 := by
       by_contra hne; exact (MvPolynomial.mem_support_iff.mp hd_supp) (hp.coeff_eq_zero hne)
     have hle : d (Fin.last q') ≤ ∑ i : Fin (q' + 1), d i :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)
+      single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ _)
     rw [← degree_eq_sum, hdeg0] at hle; omega
   · refine MvPolynomial.IsHomogeneous.sum _ _ _ fun d hd => ?_
-    rcases Finset.mem_filter.mp hd with ⟨hd_supp, hpos⟩
+    rcases mem_filter.mp hd with ⟨hd_supp, hpos⟩
     have hdeg : d.degree = t := by
       by_contra hne; exact (MvPolynomial.mem_support_iff.mp hd_supp) (hp.coeff_eq_zero hne)
     apply MvPolynomial.isHomogeneous_monomial
     rw [degree_eq_sum]
-    have hsum_er := Finset.add_sum_erase Finset.univ (fun i => d i) (Finset.mem_univ (Fin.last q'))
-    have hsum_er' := Finset.add_sum_erase Finset.univ
-      (fun i => (d - Finsupp.single (Fin.last q') 1 : Fin (q' + 1) →₀ ℕ) i) (Finset.mem_univ (Fin.last q'))
-    have her_eq : ∑ i ∈ Finset.univ.erase (Fin.last q'),
+    have hsum_er := Finset.add_sum_erase univ (fun i => d i) (mem_univ (Fin.last q'))
+    have hsum_er' := Finset.add_sum_erase univ
+      (fun i => (d - Finsupp.single (Fin.last q') 1 : Fin (q' + 1) →₀ ℕ) i) (mem_univ (Fin.last q'))
+    have her_eq : ∑ i ∈ univ.erase (Fin.last q'),
         (d - Finsupp.single (Fin.last q') 1 : Fin (q' + 1) →₀ ℕ) i =
-        ∑ i ∈ Finset.univ.erase (Fin.last q'), d i := by
-      refine Finset.sum_congr rfl fun i hi => ?_
-      simp [Finsupp.single_eq_of_ne (Finset.mem_erase.mp hi).1]
+        ∑ i ∈ univ.erase (Fin.last q'), d i := by
+      refine sum_congr rfl fun i hi => ?_
+      simp [single_eq_of_ne (Finset.mem_erase.mp hi).1]
     have hlast_val : (d - Finsupp.single (Fin.last q') 1 : Fin (q' + 1) →₀ ℕ) (Fin.last q') =
         d (Fin.last q') - 1 := by
       simp
@@ -4922,7 +4935,7 @@ lemma finrank_quot_sup_X_last {q' : ℕ} {K : Type*} [Field K]
       have hv0 : restrictLast q' K v = 0 := by
         rw [← ker_restrictLast] at hvX; exact hvX
       rw [hv0, add_zero]
-      exact Ideal.mem_map_of_mem _ huI
+      exact mem_map_of_mem _ huI
   let inv : (S' ⧸ I') →ₐ[K] (S ⧸ I_sup) :=
     Ideal.Quotient.liftₐ I' ((Ideal.Quotient.mkₐ K I_sup).comp (embedInit q' K)) fun a ha => by
       simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
@@ -4934,8 +4947,8 @@ lemma finrank_quot_sup_X_last {q' : ℕ} {K : Type*} [Field K]
           linear_combination -hr
         change embedInit q' K (restrictLast q' K p) ∈ I_sup
         rw [heq]
-        exact Ideal.sub_mem _ (Ideal.mem_sup_left hpI)
-          (Ideal.mem_sup_right (Ideal.mul_mem_right r _ (Ideal.subset_span rfl)))
+        exact Ideal.sub_mem _ (mem_sup_left hpI)
+          (mem_sup_right (Ideal.mul_mem_right r _ (Ideal.subset_span rfl)))
       exact hle ha
   have hfwd_maps : ∀ x ∈ quotHomogPiece (q' + 1) K I_sup t, fwd x ∈ quotHomogPiece q' K I' t := by
     rintro _ ⟨p, hp, rfl⟩
@@ -4957,7 +4970,7 @@ lemma finrank_quot_sup_X_last {q' : ℕ} {K : Type*} [Field K]
         have hdiff : embedInit q' K (restrictLast q' K p) - p = -(MvPolynomial.X (Fin.last q') * r) := by
           linear_combination -hr
         rw [hdiff]
-        exact I_sup.neg_mem (Ideal.mem_sup_right (Ideal.mul_mem_right r _ (Ideal.subset_span rfl)))
+        exact I_sup.neg_mem (mem_sup_right (Ideal.mul_mem_right r _ (Ideal.subset_span rfl)))
       right_inv := fun ⟨y, hy⟩ => by
         rcases hy with ⟨p, hp, rfl⟩
         apply Subtype.ext
@@ -4970,7 +4983,7 @@ theorem isRegular_restrictLast {q' : ℕ} {K : Type*} [Field K]
     (hpos : ∀ d ∈ ds, 1 ≤ d)
     (hhom : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin (q' + 1)) K) fs)
-    (hX_reg : IsSMulRegular (MvPolynomial (Fin (q' + 1)) K ⧸ Ideal.ofList fs)
+    (hX_reg : IsSMulRegular (MvPolynomial (Fin (q' + 1)) K ⧸ ofList fs)
       (MvPolynomial.X (R := K) (Fin.last q'))) :
     RingTheory.Sequence.IsRegular (MvPolynomial (Fin q') K) (fs.map (restrictLast q' K)) := by
   have hlen' : (fs.map (restrictLast q' K)).length = ds.length := by simp [hlen]
@@ -4980,11 +4993,11 @@ theorem isRegular_restrictLast {q' : ℕ} {K : Type*} [Field K]
     simpa [List.getElem_map] using restrictLast_isHomogeneous (hhom ⟨i.val, hi⟩)
   apply isRegular_of_hilbert_eq hlen' hn' hpos hhom'
   intro t
-  have hmap_id : Ideal.ofList (fs.map (restrictLast q' K)) =
-      (Ideal.ofList fs).map (restrictLast q' K).toRingHom :=
+  have hmap_id : ofList (fs.map (restrictLast q' K)) =
+      (ofList fs).map (restrictLast q' K).toRingHom :=
     (Ideal.map_ofList (restrictLast q' K).toRingHom fs).symm
-  rw [hmap_id, ← finrank_quot_sup_X_last (Ideal.ofList fs) t]
-  have hI_hom : IsHomogIdeal (q' + 1) K (Ideal.ofList fs) := isHomogIdeal_ofList _ _ fun f hf => by
+  rw [hmap_id, ← finrank_quot_sup_X_last (ofList fs) t]
+  have hI_hom : IsHomogIdeal (q' + 1) K (ofList fs) := isHomogIdeal_ofList _ _ fun f hf => by
     rw [List.mem_iff_getElem] at hf; rcases hf with ⟨i, hi, rfl⟩
     exact ⟨ds[i]'(by omega), hhom ⟨i, hi⟩⟩
   have hstep := finrank_quot_sup_span_singleton (q' + 1) K hI_hom
@@ -5057,7 +5070,7 @@ lemma eghForSeq_powerIdeal {q : ℕ} {K : Type*} [Field K]
   have hhom : ∀ i : Fin xs_pow.length, (xs_pow[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)) := by
     intro i
     simp only [xs_pow, List.getElem_map, List.getElem_finRange]
-    exact MvPolynomial.isHomogeneous_X_pow _ _
+    exact isHomogeneous_X_pow _ _
   have hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) xs_pow := by
     apply isRegular_of_hilbert_eq hlen hn hpos hhom
     intro t
@@ -5066,7 +5079,7 @@ lemma eghForSeq_powerIdeal {q : ℕ} {K : Type*} [Field K]
   have hegh : EGHForSeq q K xs_pow ds hn := by
     rw [prop_shadow hlen hn hpos hmono hhom hreg]
     intro t U hU
-    let B_id := Ideal.ofList xs_pow
+    let B_id := ofList xs_pow
     let b_t : Module.Basis (topBoxLayer (degBounds q ds) t) K (quotHomogPiece q K B_id t) :=
       powerQuotBasis (K := K) ds hn hpos t
     let b_t1 : Module.Basis (topBoxLayer (degBounds q ds) (t + 1)) K (quotHomogPiece q K B_id (t + 1)) :=
@@ -5096,7 +5109,7 @@ lemma eghForSeq_powerIdeal {q : ℕ} {K : Type*} [Field K]
     let U_vec : Submodule K ((Fin q → ℕ) →₀ K) := U_sub.map emb_t
     have hU_vec_supp : ∀ v ∈ U_vec, ∀ α ∈ v.support, α ∈ topBoxLayer (degBounds q ds) t := by
       rintro _ ⟨x, _, rfl⟩ α hα
-      rcases Finset.mem_image.mp (Finsupp.mapDomain_support hα) with ⟨γ, _, rfl⟩
+      rcases mem_image.mp (Finsupp.mapDomain_support hα) with ⟨γ, _, rfl⟩
       exact γ.2
     have hU_vec_dim : Module.finrank K U_vec = Module.finrank K U := by
       rw [finrank_map_of_injective emb_t hemb_t_inj U_sub]
@@ -5108,7 +5121,7 @@ lemma eghForSeq_powerIdeal {q : ℕ} {K : Type*} [Field K]
         ((LinearMap.mulLeft K (Ideal.Quotient.mk B_id (MvPolynomial.X i))).comp
           (quotHomogPiece q K B_id t).subtype)
         (fun x => linShadow_le_quotHomogPiece (U := quotHomogPiece q K B_id t) le_rfl
-          (Submodule.mem_iSup_of_mem i ⟨x.1, x.2, rfl⟩))
+          (mem_iSup_of_mem i ⟨x.1, x.2, rfl⟩))
     have hintertwine : ∀ (i : Fin q) (x : quotHomogPiece q K B_id t),
         y_op i (emb_t x) = emb_t1 (mulX_map i x) := by
       intro i
@@ -5129,7 +5142,7 @@ lemma eghForSeq_powerIdeal {q : ℕ} {K : Type*} [Field K]
                 rw [hai', WithTop.untopD_top]
                 have hle_t : α.1 i ≤ t :=
                   calc α.1 i ≤ ∑ j, α.1 j :=
-                        Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+                        single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)
                     _ = t := (mem_topBoxLayer.mp α.2).2
                 omega
               · rw [hai]; change α.1 i < n
@@ -5164,7 +5177,7 @@ lemma eghForSeq_powerIdeal {q : ℕ} {K : Type*} [Field K]
       refine iSup_le fun i => ?_
       rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
       rw [hintertwine i x]
-      exact ⟨mulX_map i x, Submodule.mem_iSup_of_mem i ⟨x.1, hx, rfl⟩, rfl⟩
+      exact ⟨mulX_map i x, mem_iSup_of_mem i ⟨x.1, hx, rfl⟩, rfl⟩
     have hlin_vec_dim : Module.finrank K (lin_sub.map emb_t1) = Module.finrank K (linShadow B_id U) := by
       rw [finrank_map_of_injective emb_t1 hemb_t1_inj lin_sub]
       have hmap : lin_sub.map (quotHomogPiece q K B_id (t + 1)).subtype = linShadow B_id U :=
@@ -5181,7 +5194,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
     (hpos : ∀ d ∈ ds, 1 ≤ d) (hmono : ds.Pairwise (· ≤ ·))
     (_hhom : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (_hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin (q' + 1)) K) fs)
-    (_hX_reg : IsSMulRegular (MvPolynomial (Fin (q' + 1)) K ⧸ Ideal.ofList fs)
+    (_hX_reg : IsSMulRegular (MvPolynomial (Fin (q' + 1)) K ⧸ ofList fs)
       (MvPolynomial.X (R := K) (Fin.last q')))
     (hegh' : EGHForSeq q' K (fs.map (restrictLast q' K)) ds hn') :
     EGHForSeq (q' + 1) K fs ds (by omega) := by
@@ -5197,7 +5210,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
     constructor
     · intro hp
       unfold Ij at hp
-      refine Submodule.span_induction ?_ ⟨0, by simp, map_zero _⟩ ?_ ?_ hp
+      refine span_induction ?_ ⟨0, by simp, map_zero _⟩ ?_ ?_ hp
       · rintro _ ⟨g, hg, rfl⟩
         have hg' : g * xLast ^ j ∈ I := Submodule.mem_colon_singleton.mp hg
         exact ⟨g, by rwa [mul_comm], rfl⟩
@@ -5208,30 +5221,30 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
           rw [mul_left_comm]; exact Ideal.mul_mem_left I _ hg,
           by rw [map_mul, restrictLast_comp_embedInit]; rfl⟩
     · rintro ⟨g, hg, rfl⟩
-      refine Ideal.mem_map_of_mem _ (Submodule.mem_colon_singleton.mpr ?_)
+      refine mem_map_of_mem _ (Submodule.mem_colon_singleton.mpr ?_)
       change g * xLast ^ j ∈ I; rwa [mul_comm]
   have hIj_hom : ∀ j, IsHomogIdeal q' K (Ij j) := by
     intro j p hp s
     rcases (hIj_mem j p).mp hp with ⟨g, hgI, rfl⟩
-    have hg_s : xLast ^ j * MvPolynomial.homogeneousComponent s g ∈ I := by
+    have hg_s : xLast ^ j * homogeneousComponent s g ∈ I := by
       have hcomp := hI_hom (xLast ^ j * g) hgI (s + j)
-      have hEq : MvPolynomial.homogeneousComponent (s + j) (xLast ^ j * g) =
-          xLast ^ j * MvPolynomial.homogeneousComponent s g := by
-        have hxj : (xLast ^ j).IsHomogeneous j := MvPolynomial.isHomogeneous_X_pow (Fin.last q') j
-        rw [homogeneousComponent_mul, Finset.sum_eq_single j]
+      have hEq : homogeneousComponent (s + j) (xLast ^ j * g) =
+          xLast ^ j * homogeneousComponent s g := by
+        have hxj : (xLast ^ j).IsHomogeneous j := isHomogeneous_X_pow (Fin.last q') j
+        rw [homogeneousComponent_mul, sum_eq_single j]
         · rw [homogeneousComponent_self hxj, Nat.add_sub_cancel]
         · intro a _ hne
-          have h0 : MvPolynomial.homogeneousComponent a (xLast ^ j) = 0 := by
+          have h0 : homogeneousComponent a (xLast ^ j) = 0 := by
             ext d; rw [MvPolynomial.coeff_homogeneousComponent]
             split_ifs with hd; exact hxj.coeff_eq_zero (by omega); rfl
           rw [h0, zero_mul]
         · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
       rwa [← hEq]
-    have hres_comp : restrictLast q' K (MvPolynomial.homogeneousComponent s g) =
-        MvPolynomial.homogeneousComponent s (restrictLast q' K g) := by
+    have hres_comp : restrictLast q' K (homogeneousComponent s g) =
+        homogeneousComponent s (restrictLast q' K g) := by
       conv_rhs => rw [← MvPolynomial.sum_homogeneousComponent g, map_sum, map_sum]
       by_cases hs : s ∈ Finset.range (g.totalDegree + 1)
-      · rw [Finset.sum_eq_single s]
+      · rw [sum_eq_single s]
         · exact (homogeneousComponent_self (restrictLast_isHomogeneous
             (MvPolynomial.homogeneousComponent_isHomogeneous s g))).symm
         · intro k _ hks
@@ -5239,7 +5252,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
           ext d; rw [MvPolynomial.coeff_homogeneousComponent]
           split_ifs with hd; exact hhom_k.coeff_eq_zero (by omega); rfl
         · intro hnot; exact absurd hs hnot
-      · have hg_s0 : MvPolynomial.homogeneousComponent s g = 0 := by
+      · have hg_s0 : homogeneousComponent s g = 0 := by
           ext d; rw [MvPolynomial.coeff_homogeneousComponent]
           split_ifs with hd
           · by_contra hne
@@ -5248,15 +5261,15 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
             exact hs (Finset.mem_range.mpr this)
           · rfl
         rw [hg_s0, map_zero]; symm
-        refine Finset.sum_eq_zero fun k hk => ?_
+        refine sum_eq_zero fun k hk => ?_
         have hks : k ≠ s := fun h => hs (h ▸ hk)
         have hhom_k := restrictLast_isHomogeneous (MvPolynomial.homogeneousComponent_isHomogeneous k g)
         ext d; rw [MvPolynomial.coeff_homogeneousComponent]
         split_ifs with hd; exact hhom_k.coeff_eq_zero (by omega); rfl
-    exact (hIj_mem j _).mpr ⟨MvPolynomial.homogeneousComponent s g, hg_s, hres_comp⟩
-  have hIj_ge : ∀ j, Ideal.ofList (fs.map (restrictLast q' K)) ≤ Ij j := by
+    exact (hIj_mem j _).mpr ⟨homogeneousComponent s g, hg_s, hres_comp⟩
+  have hIj_ge : ∀ j, ofList (fs.map (restrictLast q' K)) ≤ Ij j := by
     intro j
-    rw [Ideal.ofList, Ideal.span_le]
+    rw [ofList, Ideal.span_le]
     intro g hg
     rw [Set.mem_ofPred_eq, List.mem_map] at hg
     rcases hg with ⟨f, hf, rfl⟩
@@ -5284,7 +5297,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
         rw [mem_coe_homogPiece] at hp ⊢
         have heq : j + (t - j) = t := by omega
         rw [← heq]
-        exact (MvPolynomial.isHomogeneous_X_pow (Fin.last q') j).mul hp
+        exact (isHomogeneous_X_pow (Fin.last q') j).mul hp
       · exact bot_le
     have hF_fin : ∀ j, Module.Finite K (F j) := fun j =>
       Module.Finite.of_injective (Submodule.inclusion (hF_le_quot j)) (Submodule.inclusion_injective _)
@@ -5401,26 +5414,26 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
           rw [Submodule.Quotient.mk_eq_zero]
           change Ideal.Quotient.mk I (xLast ^ j * embedInit q' K h) ∈ F (j + 1)
           rcases (hIj_mem j h).mp hmem_Ij with ⟨g, hgI, hgres⟩
-          have hg_sI : xLast ^ j * MvPolynomial.homogeneousComponent (t - j) g ∈ I := by
+          have hg_sI : xLast ^ j * homogeneousComponent (t - j) g ∈ I := by
             have hcomp := hI_hom (xLast ^ j * g) hgI t
-            have hEq : MvPolynomial.homogeneousComponent t (xLast ^ j * g) =
-                xLast ^ j * MvPolynomial.homogeneousComponent (t - j) g := by
-              have hxj : (xLast ^ j).IsHomogeneous j := MvPolynomial.isHomogeneous_X_pow (Fin.last q') j
-              rw [homogeneousComponent_mul, Finset.sum_eq_single j]
+            have hEq : homogeneousComponent t (xLast ^ j * g) =
+                xLast ^ j * homogeneousComponent (t - j) g := by
+              have hxj : (xLast ^ j).IsHomogeneous j := isHomogeneous_X_pow (Fin.last q') j
+              rw [homogeneousComponent_mul, sum_eq_single j]
               · rw [homogeneousComponent_self hxj]
               · intro a _ hne
-                have h0 : MvPolynomial.homogeneousComponent a (xLast ^ j) = 0 := by
+                have h0 : homogeneousComponent a (xLast ^ j) = 0 := by
                   ext d; rw [MvPolynomial.coeff_homogeneousComponent]
                   split_ifs with hd; exact hxj.coeff_eq_zero (by omega); rfl
                 rw [h0, zero_mul]
               · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
             rwa [← hEq]
-          have hgs_res : restrictLast q' K (MvPolynomial.homogeneousComponent (t - j) g) = h := by
-            have hcomm : restrictLast q' K (MvPolynomial.homogeneousComponent (t - j) g) =
-                MvPolynomial.homogeneousComponent (t - j) (restrictLast q' K g) := by
+          have hgs_res : restrictLast q' K (homogeneousComponent (t - j) g) = h := by
+            have hcomm : restrictLast q' K (homogeneousComponent (t - j) g) =
+                homogeneousComponent (t - j) (restrictLast q' K g) := by
               conv_rhs => rw [← MvPolynomial.sum_homogeneousComponent g, map_sum, map_sum]
               by_cases hs : t - j ∈ Finset.range (g.totalDegree + 1)
-              · rw [Finset.sum_eq_single (t - j)]
+              · rw [sum_eq_single (t - j)]
                 · exact (homogeneousComponent_self (restrictLast_isHomogeneous
                     (MvPolynomial.homogeneousComponent_isHomogeneous (t - j) g))).symm
                 · intro k _ hks
@@ -5428,7 +5441,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
                   ext d; rw [MvPolynomial.coeff_homogeneousComponent]
                   split_ifs with hd; exact hhom_k.coeff_eq_zero (by omega); rfl
                 · intro hnot; exact absurd hs hnot
-              · have hg0 : MvPolynomial.homogeneousComponent (t - j) g = 0 := by
+              · have hg0 : homogeneousComponent (t - j) g = 0 := by
                   ext d; rw [MvPolynomial.coeff_homogeneousComponent]
                   split_ifs with hd
                   · by_contra hne
@@ -5436,19 +5449,19 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
                     exact hs (Finset.mem_range.mpr (by omega))
                   · rfl
                 rw [hg0, map_zero]; symm
-                refine Finset.sum_eq_zero fun k hk => ?_
+                refine sum_eq_zero fun k hk => ?_
                 have hks : k ≠ t - j := fun he => hs (he ▸ hk)
                 have hhom_k := restrictLast_isHomogeneous (MvPolynomial.homogeneousComponent_isHomogeneous k g)
                 ext d; rw [MvPolynomial.coeff_homogeneousComponent]
                 split_ifs with hd; exact hhom_k.coeff_eq_zero (by omega); rfl
             rw [hcomm, hgres, homogeneousComponent_self (mem_homogPiece.mp hh)]
-          rcases decomp_mod_X_last (MvPolynomial.homogeneousComponent (t - j) g) with ⟨r, hr, hr_hom⟩
+          rcases decomp_mod_X_last (homogeneousComponent (t - j) g) with ⟨r, hr, hr_hom⟩
           rw [hgs_res] at hr
           have heq_quot : Ideal.Quotient.mk I (xLast ^ j * embedInit q' K h) =
               -(Ideal.Quotient.mk I (xLast ^ (j + 1)) * Ideal.Quotient.mk I r) := by
             rw [← map_mul, ← map_neg, Ideal.Quotient.eq]
             have hdiff : xLast ^ j * embedInit q' K h - -(xLast ^ (j + 1) * r) =
-                xLast ^ j * MvPolynomial.homogeneousComponent (t - j) g := by
+                xLast ^ j * homogeneousComponent (t - j) g := by
               rw [pow_succ]; linear_combination xLast ^ j * (-hr)
             rw [hdiff]; exact hg_sI
           rw [heq_quot]
@@ -5481,7 +5494,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
         intro hm
         have h1 := ih (by omega)
         have h2 := hstep_dim m (by omega)
-        rw [Finset.sum_range_succ]; omega
+        rw [sum_range_succ]; omega
     have hfinal := htelescope (t + 1) le_rfl
     rw [hF0, hF_top, finrank_bot, zero_add] at hfinal
     exact hfinal
@@ -5519,8 +5532,8 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
     intro j p hp
     rw [← MvPolynomial.sum_homogeneousComponent p]
     refine Ideal.sum_mem _ fun s _ => ?_
-    have hps_mem : MvPolynomial.homogeneousComponent s p ∈ Jj j := (hJj_lpp j).1 p hp s
-    have hps_hom : MvPolynomial.homogeneousComponent s p ∈ homogPiece q' K s :=
+    have hps_mem : homogeneousComponent s p ∈ Jj j := (hJj_lpp j).1 p hp s
+    have hps_hom : homogeneousComponent s p ∈ homogPiece q' K s :=
       mem_homogPiece.mpr (MvPolynomial.homogeneousComponent_isHomogeneous s p)
     rcases (hJj_lpp j).2.2 s with ⟨uj, huj⟩
     rcases (hJj_lpp (j + 1)).2.2 s with ⟨uj1, huj1⟩
@@ -5570,46 +5583,46 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
         rw [isPrefix_eq_prefixSet hp, hc]; rfl
       rw [h1, h2]
       exact prefixSet_mono _ _ hmin_le
-    have hmem_map : Ideal.Quotient.mk B' (MvPolynomial.homogeneousComponent s p) ∈
+    have hmem_map : Ideal.Quotient.mk B' (homogeneousComponent s p) ∈
         (idealHomogPiece q' K (Jj (j + 1)) s).map (Ideal.Quotient.mkₐ K B').toLinearMap := by
-      have hmem_j : Ideal.Quotient.mk B' (MvPolynomial.homogeneousComponent s p) ∈
+      have hmem_j : Ideal.Quotient.mk B' (homogeneousComponent s p) ∈
           (idealHomogPiece q' K (Jj j) s).map (Ideal.Quotient.mkₐ K B').toLinearMap :=
-        ⟨MvPolynomial.homogeneousComponent s p, ⟨hps_mem, hps_hom⟩, rfl⟩
+        ⟨homogeneousComponent s p, ⟨hps_mem, hps_hom⟩, rfl⟩
       rw [huj] at hmem_j
       rw [huj1]
       exact Submodule.span_mono (Set.image_mono (Finset.coe_subset.mpr hpref_sub)) hmem_j
     rcases hmem_map with ⟨q_el, ⟨hqJ1, _⟩, hqeq⟩
-    have hdiff : MvPolynomial.homogeneousComponent s p - q_el ∈ B' :=
+    have hdiff : homogeneousComponent s p - q_el ∈ B' :=
       Ideal.Quotient.eq.mp hqeq.symm
-    have heq_p : MvPolynomial.homogeneousComponent s p = q_el + (MvPolynomial.homogeneousComponent s p - q_el) := by ring
+    have heq_p : homogeneousComponent s p = q_el + (homogeneousComponent s p - q_el) := by ring
     rw [heq_p]
     exact Ideal.add_mem _ hqJ1 ((hJj_lpp (j + 1)).2.1 hdiff)
   let coeffLast : ℕ → S →ₗ[K] S' := fun j =>
     { toFun := fun p => ∑ d ∈ p.support.filter (fun d => d (Fin.last q') = j),
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) (p.coeff d)
+        monomial (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) (p.coeff d)
       map_add' := fun p₁ p₂ => by
         ext e
         let d_lift : Fin (q' + 1) →₀ ℕ :=
-          Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))
+          equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))
         have hcoeff_c : ∀ p : S,
             (∑ d ∈ p.support.filter (fun d => d (Fin.last q') = j),
-              MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i))
+              monomial (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i))
                 (p.coeff d)).coeff e = p.coeff d_lift := by
           intro p
           change (MvPolynomial.coeffAddMonoidHom e) _ = _
           rw [map_sum]
           by_cases hmem : d_lift ∈ p.support.filter (fun d => d (Fin.last q') = j)
-          · rw [Finset.sum_eq_single d_lift]
-            · simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-              have heq : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d_lift (Fin.castSucc i)) = e := by
+          · rw [sum_eq_single d_lift]
+            · simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+              have heq : (equivFunOnFinite.symm fun i : Fin q' => d_lift (Fin.castSucc i)) = e := by
                 ext i; simp [d_lift]
               simp [heq]
             · intro d hd hne
-              simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-              have hne' : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
+              simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+              have hne' : (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
                 intro heq; apply hne; ext k
                 refine Fin.lastCases ?_ (fun i => ?_) k
-                · have h1 := (Finset.mem_filter.mp hd).2; simp [d_lift, h1]
+                · have h1 := (mem_filter.mp hd).2; simp [d_lift, h1]
                 · have := congrArg (fun f : Fin q' →₀ ℕ => f i) heq
                   simpa [d_lift] using this
               simp [hne']
@@ -5618,15 +5631,15 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
               by_contra hne
               have hd_supp : d_lift ∈ p.support := MvPolynomial.mem_support_iff.mpr hne
               have hd_j : d_lift (Fin.last q') = j := by simp [d_lift]
-              exact hmem (Finset.mem_filter.mpr ⟨hd_supp, hd_j⟩)
+              exact hmem (mem_filter.mpr ⟨hd_supp, hd_j⟩)
             rw [hp0]
-            refine Finset.sum_eq_zero fun d hd => ?_
-            simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-            have hne' : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
+            refine sum_eq_zero fun d hd => ?_
+            simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+            have hne' : (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
               intro heq; apply hmem
               have hd_eq : d = d_lift := by
                 ext k; refine Fin.lastCases ?_ (fun i => ?_) k
-                · have h1 := (Finset.mem_filter.mp hd).2; simp [d_lift, h1]
+                · have h1 := (mem_filter.mp hd).2; simp [d_lift, h1]
                 · have := congrArg (fun f : Fin q' →₀ ℕ => f i) heq; simpa [d_lift] using this
               rwa [← hd_eq]
             simp [hne']
@@ -5637,40 +5650,40 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
       map_smul' := fun c p => by
         ext e
         let d_lift : Fin (q' + 1) →₀ ℕ :=
-          Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))
+          equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))
         have hcoeff_c : ∀ p : S,
             (∑ d ∈ p.support.filter (fun d => d (Fin.last q') = j),
-              MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i))
+              monomial (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i))
                 (p.coeff d)).coeff e = p.coeff d_lift := by
           intro p
           change (MvPolynomial.coeffAddMonoidHom e) _ = _
           rw [map_sum]
           by_cases hmem : d_lift ∈ p.support.filter (fun d => d (Fin.last q') = j)
-          · rw [Finset.sum_eq_single d_lift]
-            · simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-              have heq : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d_lift (Fin.castSucc i)) = e := by
+          · rw [sum_eq_single d_lift]
+            · simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+              have heq : (equivFunOnFinite.symm fun i : Fin q' => d_lift (Fin.castSucc i)) = e := by
                 ext i; simp [d_lift]
               simp [heq]
             · intro d hd hne
-              simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-              have hne' : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
+              simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+              have hne' : (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
                 intro heq; apply hne; ext k
                 refine Fin.lastCases ?_ (fun i => ?_) k
-                · have h1 := (Finset.mem_filter.mp hd).2; simp [d_lift, h1]
+                · have h1 := (mem_filter.mp hd).2; simp [d_lift, h1]
                 · have := congrArg (fun f : Fin q' →₀ ℕ => f i) heq; simpa [d_lift] using this
               simp [hne']
             · intro hnot; exact absurd hmem hnot
           · have hp0 : p.coeff d_lift = 0 := by
               by_contra hne
-              exact hmem (Finset.mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hne, by simp [d_lift]⟩)
+              exact hmem (mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hne, by simp [d_lift]⟩)
             rw [hp0]
-            refine Finset.sum_eq_zero fun d hd => ?_
-            simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-            have hne' : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
+            refine sum_eq_zero fun d hd => ?_
+            simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+            have hne' : (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
               intro heq; apply hmem
               have hd_eq : d = d_lift := by
                 ext k; refine Fin.lastCases ?_ (fun i => ?_) k
-                · have h1 := (Finset.mem_filter.mp hd).2; simp [d_lift, h1]
+                · have h1 := (mem_filter.mp hd).2; simp [d_lift, h1]
                 · have := congrArg (fun f : Fin q' →₀ ℕ => f i) heq; simpa [d_lift] using this
               rwa [← hd_eq]
             simp [hne']
@@ -5678,39 +5691,39 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
         rw [hcoeff_c (c • p), MvPolynomial.coeff_smul, MvPolynomial.coeff_smul, hcoeff_c p] }
   have hcoeffLast_apply : ∀ (j : ℕ) (p : S) (e : Fin q' →₀ ℕ),
       (coeffLast j p).coeff e =
-        p.coeff (Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))) := by
+        p.coeff (equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))) := by
     intro j p e
     let d_lift : Fin (q' + 1) →₀ ℕ :=
-      Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))
+      equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))
     change (MvPolynomial.coeffAddMonoidHom e) (coeffLast j p) = p.coeff d_lift
     dsimp only [coeffLast, LinearMap.coe_mk, AddHom.coe_mk]
     rw [map_sum]
     by_cases hmem : d_lift ∈ p.support.filter (fun d => d (Fin.last q') = j)
-    · rw [Finset.sum_eq_single d_lift]
-      · simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-        have heq : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d_lift (Fin.castSucc i)) = e := by
+    · rw [sum_eq_single d_lift]
+      · simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+        have heq : (equivFunOnFinite.symm fun i : Fin q' => d_lift (Fin.castSucc i)) = e := by
           ext i; simp [d_lift]
         simp [heq]
       · intro d hd hne
-        simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-        have hne' : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
+        simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+        have hne' : (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
           intro heq; apply hne; ext k
           refine Fin.lastCases ?_ (fun i => ?_) k
-          · have h1 := (Finset.mem_filter.mp hd).2; simp [d_lift, h1]
+          · have h1 := (mem_filter.mp hd).2; simp [d_lift, h1]
           · have := congrArg (fun f : Fin q' →₀ ℕ => f i) heq; simpa [d_lift] using this
         simp [hne']
       · intro hnot; exact absurd hmem hnot
     · have hp0 : p.coeff d_lift = 0 := by
         by_contra hne
-        exact hmem (Finset.mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hne, by simp [d_lift]⟩)
+        exact hmem (mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hne, by simp [d_lift]⟩)
       rw [hp0]
-      refine Finset.sum_eq_zero fun d hd => ?_
-      simp only [MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.coeff_monomial]
-      have hne' : (Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
+      refine sum_eq_zero fun d hd => ?_
+      simp only [MvPolynomial.coeffAddMonoidHom_apply, coeff_monomial]
+      have hne' : (equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)) ≠ e := by
         intro heq; apply hmem
         have hd_eq : d = d_lift := by
           ext k; refine Fin.lastCases ?_ (fun i => ?_) k
-          · have h1 := (Finset.mem_filter.mp hd).2; simp [d_lift, h1]
+          · have h1 := (mem_filter.mp hd).2; simp [d_lift, h1]
           · have := congrArg (fun f : Fin q' →₀ ℕ => f i) heq; simpa [d_lift] using this
         rwa [← hd_eq]
       simp [hne']
@@ -5719,17 +5732,17 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
     intro j i p; ext e
     rw [hcoeffLast_apply, MvPolynomial.coeff_X_mul', MvPolynomial.coeff_X_mul']
     by_cases hi : i ∈ e.support
-    · have hi' : Fin.castSucc i ∈ (Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun k => e k))).support := by
+    · have hi' : Fin.castSucc i ∈ (equivFunOnFinite.symm (Fin.lastCases j (fun k => e k))).support := by
         rw [Finsupp.mem_support_iff] at hi ⊢; simpa using hi
       simp only [hi', hi, ↓reduceIte, hcoeffLast_apply]
       congr 1; ext k
       refine Fin.lastCases ?_ (fun m => ?_) k
-      · simp [Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i).symm]
+      · simp [single_eq_of_ne (Fin.castSucc_ne_last i).symm]
       · by_cases hmi : m = i
         · subst hmi; simp
-        · simp [Finsupp.single_eq_of_ne hmi,
-            Finsupp.single_eq_of_ne (show Fin.castSucc m ≠ Fin.castSucc i from fun h => hmi (Fin.castSucc_injective _ h))]
-    · have hi' : Fin.castSucc i ∉ (Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun k => e k))).support := by
+        · simp [single_eq_of_ne hmi,
+            single_eq_of_ne (show Fin.castSucc m ≠ Fin.castSucc i from fun h => hmi (Fin.castSucc_injective _ h))]
+    · have hi' : Fin.castSucc i ∉ (equivFunOnFinite.symm (Fin.lastCases j (fun k => e k))).support := by
         rw [Finsupp.mem_support_iff] at hi ⊢; simpa using hi
       simp only [hi', hi, ↓reduceIte]
   have hcoeffLast_X_last : ∀ j (p : S),
@@ -5741,7 +5754,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
       congr 1; ext k
       refine Fin.lastCases ?_ (fun m => ?_) k
       · simp
-      · simp [Finsupp.single_eq_of_ne (Fin.castSucc_ne_last m)]
+      · simp [single_eq_of_ne (Fin.castSucc_ne_last m)]
     · exfalso
       rw [Finsupp.mem_support_iff] at h1
       simp at h1
@@ -5771,7 +5784,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
     induction r using MvPolynomial.induction_on with
     | C a =>
       intro p hp j
-      rw [← MvPolynomial.smul_eq_C_mul, map_smul, MvPolynomial.smul_eq_C_mul]
+      rw [← smul_eq_C_mul, map_smul, smul_eq_C_mul]
       exact Ideal.mul_mem_left _ _ (hp j)
     | add f g hf hg =>
       intro p hp j
@@ -5787,12 +5800,12 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
   have hJraw_hom : IsHomogIdeal (q' + 1) K J_raw := by
     intro p hp t j
     by_cases hjt : j ≤ t
-    · have heq : coeffLast j (MvPolynomial.homogeneousComponent t p) =
-          MvPolynomial.homogeneousComponent (t - j) (coeffLast j p) := by
+    · have heq : coeffLast j (homogeneousComponent t p) =
+          homogeneousComponent (t - j) (coeffLast j p) := by
         ext e
         rw [hcoeffLast_apply, MvPolynomial.coeff_homogeneousComponent,
             MvPolynomial.coeff_homogeneousComponent, hcoeffLast_apply]
-        have hdeg_lift : (Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))).degree =
+        have hdeg_lift : (equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))).degree =
             e.degree + j := by
           rw [degree_equivFunOnFinite_symm, Fin.sum_univ_castSucc, degree_eq_sum]
           simp
@@ -5806,10 +5819,10 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
           simp only [h', ↓reduceIte]
           simp only [h, ↓reduceIte]
       rw [heq]; exact (hJj_lpp j).1 _ (hp j) (t - j)
-    · have heq : coeffLast j (MvPolynomial.homogeneousComponent t p) = 0 := by
+    · have heq : coeffLast j (homogeneousComponent t p) = 0 := by
         ext e
         rw [hcoeffLast_apply, MvPolynomial.coeff_homogeneousComponent]
-        have hdeg_lift : (Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))).degree =
+        have hdeg_lift : (equivFunOnFinite.symm (Fin.lastCases j (fun i : Fin q' => e i))).degree =
             e.degree + j := by
           rw [degree_equivFunOnFinite_symm, Fin.sum_univ_castSucc, degree_eq_sum]; simp
         rw [hdeg_lift]
@@ -5817,7 +5830,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
         simp [hne]
       rw [heq]; exact Ideal.zero_mem _
   have hJraw_ge_pow : powerIdeal (q' + 1) K ds (by omega) ≤ J_raw := by
-    rw [powerIdeal, Ideal.ofList, Ideal.span_le]
+    rw [powerIdeal, ofList, Ideal.span_le]
     intro g hg
     simp only [Set.mem_ofPred_eq, List.mem_map, List.mem_finRange, true_and] at hg
     rcases hg with ⟨i, rfl⟩
@@ -5825,55 +5838,55 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
     have hXpow : coeffLast j ((MvPolynomial.X (Fin.castLE (by omega) i) : S) ^ ds[i.val]) =
         if j = 0 then (MvPolynomial.X (Fin.castLE hn' i) : S') ^ ds[i.val] else 0 := by
       ext e
-      rw [hcoeffLast_apply, MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+      rw [hcoeffLast_apply, MvPolynomial.X_pow_eq_monomial, coeff_monomial]
       split_ifs with h1 h2 h3
-      · subst h2; rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+      · subst h2; rw [MvPolynomial.X_pow_eq_monomial, coeff_monomial]
         have heq : Finsupp.single (Fin.castLE hn' i) ds[i.val] = e := by
           ext k
           have hk := congrArg (fun f : Fin (q' + 1) →₀ ℕ => f (Fin.castSucc k)) h1
           have hcast : Fin.castLE (by omega : ds.length ≤ q' + 1) i = Fin.castSucc (Fin.castLE hn' i) :=
             Fin.ext rfl
           rw [hcast] at hk
-          have hkr : (Finsupp.equivFunOnFinite.symm (Fin.lastCases 0 (fun m : Fin q' => e m))) (Fin.castSucc k) = e k := by
+          have hkr : (equivFunOnFinite.symm (Fin.lastCases 0 (fun m : Fin q' => e m))) (Fin.castSucc k) = e k := by
             simp
           rw [hkr] at hk
           by_cases hki : k = Fin.castLE hn' i
           · subst hki; simpa using hk
           · have hne' : Fin.castSucc (Fin.castLE hn' i) ≠ Fin.castSucc k := fun h => hki (Fin.castSucc_injective _ h).symm
-            rw [Finsupp.single_eq_of_ne hne'.symm] at hk
-            rw [Finsupp.single_eq_of_ne hki]; exact hk
+            rw [single_eq_of_ne hne'.symm] at hk
+            rw [single_eq_of_ne hki]; exact hk
         simp [heq]
       · exfalso
         have hlast := congrArg (fun f : Fin (q' + 1) →₀ ℕ => f (Fin.last q')) h1
         have hcast : Fin.castLE (by omega : ds.length ≤ q' + 1) i ≠ Fin.last q' :=
           Fin.ne_of_lt (show (Fin.castLE (by omega : ds.length ≤ q' + 1) i).val < (Fin.last q').val by simp; omega)
-        have hlr : (Finsupp.equivFunOnFinite.symm (Fin.lastCases j (fun m : Fin q' => e m))) (Fin.last q') = j := by
+        have hlr : (equivFunOnFinite.symm (Fin.lastCases j (fun m : Fin q' => e m))) (Fin.last q') = j := by
           simp
-        rw [hlr, Finsupp.single_eq_of_ne hcast.symm] at hlast
+        rw [hlr, single_eq_of_ne hcast.symm] at hlast
         exact h2 hlast.symm
-      · subst h3; rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+      · subst h3; rw [MvPolynomial.X_pow_eq_monomial, coeff_monomial]
         have hne : Finsupp.single (Fin.castLE hn' i) ds[i.val] ≠ e := by
           intro heq; apply h1; ext k
           refine Fin.lastCases ?_ (fun m => ?_) k
           · have hcast : Fin.castLE (by omega : ds.length ≤ q' + 1) i ≠ Fin.last q' :=
               Fin.ne_of_lt (show (Fin.castLE (by omega : ds.length ≤ q' + 1) i).val < (Fin.last q').val by simp; omega)
-            have hlr : (Finsupp.equivFunOnFinite.symm (Fin.lastCases 0 (fun m : Fin q' => e m))) (Fin.last q') = 0 := by
+            have hlr : (equivFunOnFinite.symm (Fin.lastCases 0 (fun m : Fin q' => e m))) (Fin.last q') = 0 := by
               simp
             rw [hlr]
-            exact Finsupp.single_eq_of_ne hcast.symm
+            exact single_eq_of_ne hcast.symm
           · have hm := congrArg (fun f : Fin q' →₀ ℕ => f m) heq
             have hcast : Fin.castLE (by omega : ds.length ≤ q' + 1) i = Fin.castSucc (Fin.castLE hn' i) :=
               Fin.ext rfl
             rw [hcast]
-            have hmr : (Finsupp.equivFunOnFinite.symm (Fin.lastCases 0 (fun m : Fin q' => e m))) (Fin.castSucc m) = e m := by
+            have hmr : (equivFunOnFinite.symm (Fin.lastCases 0 (fun m : Fin q' => e m))) (Fin.castSucc m) = e m := by
               simp
             rw [hmr]
             by_cases hmi : m = Fin.castLE hn' i
             · subst hmi; simpa using hm
             · have hne' : Fin.castSucc (Fin.castLE hn' i) ≠ Fin.castSucc m :=
                 fun h => hmi (Fin.castSucc_injective _ h).symm
-              rw [Finsupp.single_eq_of_ne hne'.symm]
-              rw [Finsupp.single_eq_of_ne hmi] at hm; exact hm
+              rw [single_eq_of_ne hne'.symm]
+              rw [single_eq_of_ne hmi] at hm; exact hm
         simp [hne]
       · simp
     rw [hXpow]
@@ -5898,7 +5911,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
               simp only [Finsupp.weight_apply, Pi.one_apply, smul_eq_mul, mul_one]; rfl
             rw [hw]
             by_contra hne
-            have hdeg_lift : (Finsupp.equivFunOnFinite.symm (Fin.lastCases j.val (fun i : Fin q' => e i))).degree ≠ t := by
+            have hdeg_lift : (equivFunOnFinite.symm (Fin.lastCases j.val (fun i : Fin q' => e i))).degree ≠ t := by
               rw [degree_equivFunOnFinite_symm, Fin.sum_univ_castSucc]; simp [← degree_eq_sum]; omega
             exact he (hph.coeff_eq_zero hdeg_lift))⟩
         invFun := fun f =>
@@ -5910,32 +5923,32 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
                 intro j h; ext e
                 rw [hcoeffLast_apply]
                 have hmul : (xLast ^ j.val * embedInit q' K h).coeff
-                    (Finsupp.equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i))) =
+                    (equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i))) =
                     if j.val = k then h.coeff e else 0 := by
                   rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial_mul']
                   by_cases hjk : j.val ≤ k
                   · have hle_d : Finsupp.single (Fin.last q') j.val ≤
-                        Finsupp.equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) := by
+                        equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) := by
                       intro m; refine Fin.lastCases ?_ (fun i => ?_) m
                       · simpa using hjk
-                      · simp [Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i)]
+                      · simp [single_eq_of_ne (Fin.castSucc_ne_last i)]
                     simp only [hle_d, ↓reduceIte, one_mul]
                     by_cases heq : j.val = k
                     · subst heq; simp only [↓reduceIte]
-                      have hsub : Finsupp.equivFunOnFinite.symm (Fin.lastCases j.val (fun i : Fin q' => e i)) -
+                      have hsub : equivFunOnFinite.symm (Fin.lastCases j.val (fun i : Fin q' => e i)) -
                           Finsupp.single (Fin.last q') j.val = e.mapDomain Fin.castSucc := by
                         ext m; refine Fin.lastCases ?_ (fun i => ?_) m
                         · rw [Finsupp.mapDomain_of_notMem_range e (Fin.last q') (by simp)]
                           simp
-                        · rw [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i),
+                        · rw [Finsupp.coe_tsub, Pi.sub_apply, single_eq_of_ne (Fin.castSucc_ne_last i),
                             tsub_zero, Finsupp.mapDomain_apply (Fin.castSucc_injective q') e i]
                           simp
                       rw [hsub]; exact MvPolynomial.coeff_rename_mapDomain _ (Fin.castSucc_injective q') h e
                     · simp only [heq, ↓reduceIte]
-                      have hnot : (Finsupp.equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) -
+                      have hnot : (equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) -
                           Finsupp.single (Fin.last q') j.val) (Fin.last q') ≠ 0 := by simp; omega
                       have hnotin : ∀ d' : Fin q' →₀ ℕ, d'.mapDomain Fin.castSucc ≠
-                          Finsupp.equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) -
+                          equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) -
                             Finsupp.single (Fin.last q') j.val := by
                         intro d' hd'
                         have hval := congrArg (fun f : Fin (q' + 1) →₀ ℕ => f (Fin.last q')) hd'
@@ -5944,7 +5957,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
                       unfold embedInit
                       exact MvPolynomial.coeff_rename_eq_zero Fin.castSucc h _ (fun u hu => absurd hu (hnotin u))
                   · have hnot_le : ¬ Finsupp.single (Fin.last q') j.val ≤
-                        Finsupp.equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) := by
+                        equivFunOnFinite.symm (Fin.lastCases k (fun i : Fin q' => e i)) := by
                       intro hle; have := hle (Fin.last q'); simp at this; omega
                     have hne_jk : ¬ j.val = k := by omega
                     simp only [hnot_le, hne_jk, ↓reduceIte]
@@ -5955,7 +5968,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
               · subst hjk; exact (f j).2.1
               · exact Ideal.zero_mem _,
             mem_homogPiece.mpr (MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ => by
-              have h1 := (MvPolynomial.isHomogeneous_X_pow (R := K) (Fin.last q') j.val).mul
+              have h1 := (isHomogeneous_X_pow (R := K) (Fin.last q') j.val).mul
                 (embedInit_isHomogeneous (mem_homogPiece.mp (f j).2.2))
               have heq : j.val + (t - j.val) = t := by omega
               rwa [heq] at h1)⟩
@@ -5969,20 +5982,20 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
           by_cases hdt : d.degree = t
           · have hlast_le : d (Fin.last q') ≤ t := by
               rw [← hdt, degree_eq_sum]
-              exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)
+              exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ _)
             let j₀ : Fin (t + 1) := ⟨d (Fin.last q'), by omega⟩
-            rw [Finset.sum_eq_single j₀]
+            rw [sum_eq_single j₀]
             · simp only [MvPolynomial.coeffAddMonoidHom_apply]
               rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial_mul']
               have hle : Finsupp.single (Fin.last q') j₀.val ≤ d := by
-                intro m; refine Fin.lastCases (by simp [j₀]) (fun i => by simp [Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i)]) m
+                intro m; refine Fin.lastCases (by simp [j₀]) (fun i => by simp [single_eq_of_ne (Fin.castSucc_ne_last i)]) m
               simp only [hle, ↓reduceIte, one_mul]
-              let e₀ : Fin q' →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)
+              let e₀ : Fin q' →₀ ℕ := equivFunOnFinite.symm fun i : Fin q' => d (Fin.castSucc i)
               have hsub : d - Finsupp.single (Fin.last q') j₀.val = e₀.mapDomain Fin.castSucc := by
                 ext m; refine Fin.lastCases ?_ (fun i => ?_) m
                 · rw [Finsupp.mapDomain_of_notMem_range e₀ (Fin.last q') (by simp)]
                   simp [j₀]
-                · rw [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i),
+                · rw [Finsupp.coe_tsub, Pi.sub_apply, single_eq_of_ne (Fin.castSucc_ne_last i),
                     tsub_zero, Finsupp.mapDomain_apply (Fin.castSucc_injective q') e₀ i]
                   simp [e₀]
               rw [hsub]
@@ -6005,17 +6018,17 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
                 unfold embedInit
                 exact MvPolynomial.coeff_rename_eq_zero Fin.castSucc _ _ (fun u hu => absurd hu (hnotin u))
               · rfl
-            · intro hnot; exact absurd (Finset.mem_univ j₀) hnot
+            · intro hnot; exact absurd (mem_univ j₀) hnot
           · rw [hph.coeff_eq_zero hdt]
-            refine Finset.sum_eq_zero fun j _ => ?_
+            refine sum_eq_zero fun j _ => ?_
             have hhom_j : (xLast ^ j.val * embedInit q' K (coeffLast j.val p)).IsHomogeneous t := by
-              have h1 := (MvPolynomial.isHomogeneous_X_pow (R := K) (Fin.last q') j.val).mul
+              have h1 := (isHomogeneous_X_pow (R := K) (Fin.last q') j.val).mul
                 (embedInit_isHomogeneous (show (coeffLast j.val p).IsHomogeneous (t - j.val) by
                   intro e he; rw [hcoeffLast_apply] at he
                   have hw : (Finsupp.weight 1) e = e.degree := by
                     simp only [Finsupp.weight_apply, Pi.one_apply, smul_eq_mul, mul_one]; rfl
                   rw [hw]; by_contra hne
-                  have hdeg_lift : (Finsupp.equivFunOnFinite.symm (Fin.lastCases j.val (fun i : Fin q' => e i))).degree ≠ t := by
+                  have hdeg_lift : (equivFunOnFinite.symm (Fin.lastCases j.val (fun i : Fin q' => e i))).degree ≠ t := by
                     rw [degree_equivFunOnFinite_symm, Fin.sum_univ_castSucc]; simp [← degree_eq_sum]; omega
                   exact he (hph.coeff_eq_zero hdeg_lift)))
               have heq : j.val + (t - j.val) = t := by omega
@@ -6026,19 +6039,19 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
           change (coeffLast k.val (∑ j : Fin (t + 1), xLast ^ j.val * embedInit q' K (f j).1)).coeff e = (f k).1.coeff e
           rw [map_sum]
           change (MvPolynomial.coeffAddMonoidHom e) _ = _
-          rw [map_sum, Finset.sum_eq_single k]
+          rw [map_sum, sum_eq_single k]
           · simp only [MvPolynomial.coeffAddMonoidHom_apply, hcoeffLast_apply]
             rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial_mul']
             have hle : Finsupp.single (Fin.last q') k.val ≤
-                Finsupp.equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) := by
-              intro m; refine Fin.lastCases (by simp) (fun i => by simp [Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i)]) m
+                equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) := by
+              intro m; refine Fin.lastCases (by simp) (fun i => by simp [single_eq_of_ne (Fin.castSucc_ne_last i)]) m
             simp only [hle, ↓reduceIte, one_mul]
-            have hsub : Finsupp.equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) -
+            have hsub : equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) -
                 Finsupp.single (Fin.last q') k.val = e.mapDomain Fin.castSucc := by
               ext m; refine Fin.lastCases ?_ (fun i => ?_) m
               · rw [Finsupp.mapDomain_of_notMem_range e (Fin.last q') (by simp)]
                 simp
-              · rw [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i),
+              · rw [Finsupp.coe_tsub, Pi.sub_apply, single_eq_of_ne (Fin.castSucc_ne_last i),
                   tsub_zero, Finsupp.mapDomain_apply (Fin.castSucc_injective q') e i]
                 simp
             rw [hsub]; exact MvPolynomial.coeff_rename_mapDomain _ (Fin.castSucc_injective q') _ e
@@ -6048,11 +6061,11 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
             split_ifs with hle
             · rw [one_mul]
               have hne_val : j.val ≠ k.val := fun h => hjk (Fin.ext h)
-              have hlast_pos : (Finsupp.equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) -
+              have hlast_pos : (equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) -
                   Finsupp.single (Fin.last q') j.val) (Fin.last q') ≠ 0 := by
                 have := hle (Fin.last q'); simp at this ⊢; omega
               have hnotin : ∀ d' : Fin q' →₀ ℕ, d'.mapDomain Fin.castSucc ≠
-                  Finsupp.equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) -
+                  equivFunOnFinite.symm (Fin.lastCases k.val (fun i : Fin q' => e i)) -
                     Finsupp.single (Fin.last q') j.val := by
                 intro d' hd'
                 have hval := congrArg (fun f : Fin (q' + 1) →₀ ℕ => f (Fin.last q')) hd'
@@ -6061,7 +6074,7 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
               unfold embedInit
               exact MvPolynomial.coeff_rename_eq_zero Fin.castSucc _ _ (fun u hu => absurd hu (hnotin u))
             · rfl
-          · intro hnot; exact absurd (Finset.mem_univ k) hnot }
+          · intro hnot; exact absurd (mem_univ k) hnot }
     have hdim_Jraw_id : Module.finrank K (idealHomogPiece (q' + 1) K J_raw t) =
         ∑ j ∈ Finset.range (t + 1), Module.finrank K (idealHomogPiece q' K (Jj j) (t - j)) := by
       rw [e_id.finrank_eq, Module.finrank_pi_fintype,
@@ -6083,45 +6096,45 @@ theorem eghForSeq_of_restrictLast {q' : ℕ} {K : Type*} [Field K]
             fun α => α (Fin.last q') = j) =
           topBoxLayer (fun _ : Fin (q' + 1) => (⊤ : WithTop ℕ)) t := by
         ext α
-        simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter]
+        simp only [Finset.mem_biUnion, Finset.mem_range, mem_filter]
         constructor
         · rintro ⟨_, _, hα, _⟩; exact hα
         · intro hα
           have hle : α (Fin.last q') ≤ t :=
-            calc α (Fin.last q') ≤ ∑ i, α i := Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)
+            calc α (Fin.last q') ≤ ∑ i, α i := single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ _)
               _ = t := (mem_topBoxLayer.mp hα).2
           exact ⟨α (Fin.last q'), by omega, hα, rfl⟩
       rw [← hbi, Finset.card_biUnion (by
         intro j₁ _ j₂ _ hne
         exact Finset.disjoint_left.mpr fun α h1 h2 =>
-          hne (by have := (Finset.mem_filter.mp h1).2; have := (Finset.mem_filter.mp h2).2; omega))]
-      refine Finset.sum_congr rfl fun j hj => ?_
+          hne (by have := (mem_filter.mp h1).2; have := (mem_filter.mp h2).2; omega))]
+      refine sum_congr rfl fun j hj => ?_
       have hjt : j ≤ t := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
       apply Finset.card_bij (fun α _ => fun i : Fin q' => α (Fin.castSucc i))
       · intro α hα
-        rcases Finset.mem_filter.mp hα with ⟨hα_t, hlast⟩
+        rcases mem_filter.mp hα with ⟨hα_t, hlast⟩
         rw [mem_topBoxLayer] at hα_t ⊢
         refine ⟨fun _ => le_top, ?_⟩
         have hsum := Fin.sum_univ_castSucc α
         rw [hlast] at hsum; omega
       · intro α₁ hα₁ α₂ hα₂ heq
         ext m; refine Fin.lastCases ?_ (fun i => congrFun heq i) m
-        rw [(Finset.mem_filter.mp hα₁).2, (Finset.mem_filter.mp hα₂).2]
+        rw [(mem_filter.mp hα₁).2, (mem_filter.mp hα₂).2]
       · intro β hβ
         rw [mem_topBoxLayer] at hβ
-        refine ⟨Fin.lastCases j β, Finset.mem_filter.mpr ⟨mem_topBoxLayer.mpr ⟨fun _ => le_top, ?_⟩, by simp⟩,
+        refine ⟨Fin.lastCases j β, mem_filter.mpr ⟨mem_topBoxLayer.mpr ⟨fun _ => le_top, ?_⟩, by simp⟩,
           funext fun i => by simp⟩
         rw [Fin.sum_univ_castSucc]; simp [hβ.2]; omega
     have hsum_Jj : (∑ j ∈ Finset.range (t + 1), Module.finrank K (idealHomogPiece q' K (Jj j) (t - j))) +
         (∑ j ∈ Finset.range (t + 1), Module.finrank K (quotHomogPiece q' K (Jj j) (t - j))) =
         ∑ j ∈ Finset.range (t + 1), Module.finrank K (homogPiece q' K (t - j)) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun j _ => finrank_idealHomogPiece_add_quotHomogPiece q' K (Jj j) (t - j)
+      rw [← sum_add_distrib]
+      exact sum_congr rfl fun j _ => finrank_idealHomogPiece_add_quotHomogPiece q' K (Jj j) (t - j)
     have hJraw_add := finrank_idealHomogPiece_add_quotHomogPiece (q' + 1) K J_raw t
     have hI_sum : Module.finrank K (quotHomogPiece (q' + 1) K I t) =
         ∑ j ∈ Finset.range (t + 1), Module.finrank K (quotHomogPiece q' K (Jj j) (t - j)) := by
       rw [hhilb_slice t]
-      exact Finset.sum_congr rfl fun j _ => hJj_hilb j (t - j)
+      exact sum_congr rfl fun j _ => hJj_hilb j (t - j)
     omega
   rcases eghForSeq_powerIdeal ds (by omega) hpos hmono J_raw hJraw_hom hJraw_ge_pow with ⟨J, hJ_lpp, hJ_hilb⟩
   exact ⟨J, hJ_lpp, fun t => (hJraw_hilb t).symm.trans (hJ_hilb t)⟩
@@ -6141,7 +6154,7 @@ theorem prop_slice.{u} (ds : List ℕ) (hpos : ∀ d ∈ ds, 1 ≤ d) (hmono : d
       (∀ t p, (Φ p).IsHomogeneous t ↔ p.IsHomogeneous t) → Fam K q fs → Fam K q (fs.map Φ))
     (hFam_res : ∀ (K : Type u) [Field K] (q' : ℕ) (fs : List (MvPolynomial (Fin (q' + 1)) K)),
       ds.length ≤ q' →
-      IsSMulRegular (MvPolynomial (Fin (q' + 1)) K ⧸ Ideal.ofList fs)
+      IsSMulRegular (MvPolynomial (Fin (q' + 1)) K ⧸ ofList fs)
         (MvPolynomial.X (R := K) (Fin.last q')) →
       Fam K (q' + 1) fs → Fam K q' (fs.map (restrictLast q' K)))
     (hFull : ∀ (K : Type u) [Field K] (fs : List (MvPolynomial (Fin ds.length) K))
@@ -6189,13 +6202,13 @@ theorem prop_slice.{u} (ds : List ℕ) (hpos : ∀ d ∈ ds, 1 ≤ d) (hmono : d
     have hregΦ : RingTheory.Sequence.IsRegular (MvPolynomial (Fin (q' + 1)) L) fsΦ := by
       apply isRegular_of_hilbert_eq hlenΦ hn hpos hhomΦ
       intro t
-      have hmap : Ideal.ofList fsΦ = (Ideal.ofList fsL).map Φ.toRingHom :=
+      have hmap : ofList fsΦ = (ofList fsL).map Φ.toRingHom :=
         (Ideal.map_ofList Φ.toRingHom fsL).symm
-      rw [hmap, graded_algEquiv_preserves_hilbert Φ hΦ_hom (Ideal.ofList fsL) t]
+      rw [hmap, graded_algEquiv_preserves_hilbert Φ hΦ_hom (ofList fsL) t]
       exact hilbert_regular_sequence hlenL hn hpos hhomL hregL t
-    have hX_reg : IsSMulRegular (MvPolynomial (Fin (q' + 1)) L ⧸ Ideal.ofList fsΦ)
+    have hX_reg : IsSMulRegular (MvPolynomial (Fin (q' + 1)) L ⧸ ofList fsΦ)
         (MvPolynomial.X (R := L) (Fin.last q')) := by
-      have hmap : Ideal.ofList fsΦ = (Ideal.ofList fsL).map Φ.toRingHom :=
+      have hmap : ofList fsΦ = (ofList fsL).map Φ.toRingHom :=
         (Ideal.map_ofList Φ.toRingHom fsL).symm
       intro a b hab
       obtain ⟨pa, rfl⟩ := Ideal.Quotient.mk_surjective a
@@ -6204,15 +6217,15 @@ theorem prop_slice.{u} (ds : List ℕ) (hpos : ∀ d ∈ ds, 1 ≤ d) (hmono : d
       rw [ideal_quotient_smul_eq_mul, ideal_quotient_smul_eq_mul, ← map_mul, ← map_mul,
           Ideal.Quotient.eq, hmap] at hab
       rw [Ideal.Quotient.eq, hmap]
-      have hmem_L : z * (Φ.symm pa - Φ.symm pb) ∈ Ideal.ofList fsL := by
-        have hle : (Ideal.ofList fsL).map Φ.toRingHom ≤ (Ideal.ofList fsL).comap Φ.symm.toRingHom := by
+      have hmem_L : z * (Φ.symm pa - Φ.symm pb) ∈ ofList fsL := by
+        have hle : (ofList fsL).map Φ.toRingHom ≤ (ofList fsL).comap Φ.symm.toRingHom := by
           rw [Ideal.map_le_iff_le_comap]; intro x hx; simp [Ideal.mem_comap, hx]
         have h1 : Φ.symm (MvPolynomial.X (Fin.last q') * pa - MvPolynomial.X (Fin.last q') * pb) ∈
-            Ideal.ofList fsL := hle hab
+            ofList fsL := hle hab
         have hz_symm : Φ.symm (MvPolynomial.X (Fin.last q')) = z := by
           rw [← hΦ_z, AlgEquiv.symm_apply_apply]
         simpa [map_sub, map_mul, hz_symm, mul_sub] using h1
-      have hdiff_L : Φ.symm pa - Φ.symm pb ∈ Ideal.ofList fsL := by
+      have hdiff_L : Φ.symm pa - Φ.symm pb ∈ ofList fsL := by
         rw [← Ideal.Quotient.eq_zero_iff_mem]
         apply hz_reg
         dsimp only
@@ -6220,7 +6233,7 @@ theorem prop_slice.{u} (ds : List ℕ) (hpos : ∀ d ∈ ds, 1 ≤ d) (hmono : d
         exact hmem_L
       have hpa_pb : pa - pb = Φ (Φ.symm pa - Φ.symm pb) := by simp
       rw [hpa_pb]
-      exact Ideal.mem_map_of_mem Φ.toRingHom hdiff_L
+      exact mem_map_of_mem Φ.toRingHom hdiff_L
     have hfamΦ : Fam L (q' + 1) fsΦ := hFam_chg L (q' + 1) fsL Φ hΦ_hom hfamL
     have hreg_res := isRegular_restrictLast hlenΦ hn' hpos hhomΦ hregΦ hX_reg
     have hfam_res := hFam_res L q' fsΦ hn' hX_reg hfamΦ
@@ -6249,8 +6262,8 @@ theorem quotHomogPiece_eq_bot_above_socle {q : ℕ} {K : Type*} [Field K]
     (hhom : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs)
     {t : ℕ} (ht : (∑ i : Fin ds.length, (ds[i.val] - 1)) < t) :
-    quotHomogPiece q K (Ideal.ofList fs) t = ⊥ := by
-  have hfin : Module.finrank K (quotHomogPiece q K (Ideal.ofList fs) t) = 0 := by
+    quotHomogPiece q K (ofList fs) t = ⊥ := by
+  have hfin : Module.finrank K (quotHomogPiece q K (ofList fs) t) = 0 := by
     rw [hilbert_regular_sequence hlen (by omega) hpos hhom hreg t, Finset.card_eq_zero,
         Finset.eq_empty_iff_forall_notMem]
     intro α hα
@@ -6295,7 +6308,7 @@ lemma nC_apply {q : ℕ} {D : Type*} [DivisionRing D] (a : D) :
 lemma nC_coeff {q : ℕ} {D : Type*} [DivisionRing D] (a : D) (e : Fin q →₀ ℕ) :
     (nC a : NPoly q D).coeff e = if 0 = e then a else 0 := by
   classical
-  simp [nC_apply, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp [nC_apply, AddMonoidAlgebra.coeff_single, single_apply]
 lemma nC_mul_eq_smul {q : ℕ} {D : Type*} [DivisionRing D] (a : D) (p : NPoly q D) :
     nC a * p = a • p := by
   ext e
@@ -6308,17 +6321,17 @@ lemma mul_nC_eq_op_smul {q : ℕ} {D : Type*} [DivisionRing D] (p : NPoly q D) (
   rfl
 lemma nMonomial_eq_mul_nC {q : ℕ} {D : Type*} [DivisionRing D] (e : Fin q →₀ ℕ) (a : D) :
     nMonomial e a = nMonomial e 1 * nC a := by
-  rw [nC_apply, nMonomial, nMonomial, AddMonoidAlgebra.single_mul_single, add_zero, one_mul]
+  rw [nC_apply, nMonomial, nMonomial, single_mul_single, add_zero, one_mul]
 lemma nMonomial_one_comm {q : ℕ} {D : Type*} [DivisionRing D] (e : Fin q →₀ ℕ) (p : NPoly q D) :
     nMonomial e 1 * p = p * nMonomial e 1 := by
   classical
   ext d
   simp only [nMonomial, AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_single]
-  rw [Finsupp.sum_single_index (by simp)]
+  rw [sum_single_index (by simp)]
   conv_rhs => rw [Finsupp.sum]
   rw [Finsupp.sum]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [Finsupp.sum_single_index (by simp), one_mul, mul_one, add_comm]
+  refine sum_congr rfl fun x _ => ?_
+  rw [sum_single_index (by simp), one_mul, mul_one, add_comm]
 lemma nX_comm_all {q : ℕ} {D : Type*} [DivisionRing D] (i : Fin q) (p : NPoly q D) :
     nX i * p = p * nX i :=
   nMonomial_one_comm (Finsupp.single i 1) p
@@ -6328,11 +6341,11 @@ lemma embedScalar_coeff {q : ℕ} {L D : Type*} [Field L] [DivisionRing D] [Alge
   simp [embedScalar, MvPolynomial.coeff]
 lemma embedScalar_monomial {q : ℕ} {L D : Type*} [Field L] [DivisionRing D] [Algebra L D]
     (e : Fin q →₀ ℕ) (c : L) :
-    embedScalar (D := D) (MvPolynomial.monomial e c) = nMonomial e (algebraMap L D c) := by
+    embedScalar (D := D) (monomial e c) = nMonomial e (algebraMap L D c) := by
   ext d
   classical
-  simp [embedScalar_coeff, nMonomial, AddMonoidAlgebra.coeff_single, MvPolynomial.coeff_monomial,
-    Finsupp.single_apply, apply_ite (algebraMap L D)]
+  simp [embedScalar_coeff, nMonomial, AddMonoidAlgebra.coeff_single, coeff_monomial,
+    single_apply, apply_ite (algebraMap L D)]
 lemma embedScalar_X {q : ℕ} {L D : Type*} [Field L] [DivisionRing D] [Algebra L D] (i : Fin q) :
     embedScalar (D := D) (MvPolynomial.X i : MvPolynomial (Fin q) L) = nX i := by
   rw [MvPolynomial.X, embedScalar_monomial, map_one]; rfl
@@ -6346,8 +6359,8 @@ lemma embedScalar_comm {q : ℕ} {L D : Type*} [Field L] [DivisionRing D] [Algeb
   ext d
   rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_mul, Finsupp.sum, Finsupp.sum]
   simp only [Finsupp.sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun b _ => sum_congr rfl fun a _ => ?_
   rw [add_comm b a, embedScalar_coeff, Algebra.commutes]
 noncomputable def nPolyOpEquiv {q : ℕ} {D : Type*} [DivisionRing D] :
     NPoly q Dᵐᵒᵖ ≃+* (NPoly q D)ᵐᵒᵖ :=
@@ -6404,7 +6417,7 @@ lemma nIsHomogeneous_one {q : ℕ} {D : Type*} [DivisionRing D] :
   intro e he
   classical
   have h1 : (1 : NPoly q D) = AddMonoidAlgebra.single 0 1 := rfl
-  rw [h1, AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at he
+  rw [h1, AddMonoidAlgebra.coeff_single, single_apply] at he
   split_ifs at he with h0
   · subst h0; simp
   · exact absurd rfl he
@@ -6420,7 +6433,7 @@ lemma nIsHomogeneous_nMonomial {q : ℕ} {D : Type*} [DivisionRing D]
     nIsHomogeneous (nMonomial e a) t := by
   intro d hd
   classical
-  rw [nMonomial, AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at hd
+  rw [nMonomial, AddMonoidAlgebra.coeff_single, single_apply] at hd
   split_ifs at hd with hde
   · subst hde; exact he
   · exact absurd rfl hd
@@ -6478,9 +6491,9 @@ lemma nIsHomogeneous_nLinearPencil {q : ℕ} {D : Type*} [DivisionRing D] (b : F
     induction s using Finset.induction_on with
     | empty => simp [nIsHomogeneous_zero]
     | @insert i s hi ih =>
-      rw [Finset.sum_insert hi]
+      rw [sum_insert hi]
       exact ((nIsHomogeneous_nX i).mul (nIsHomogeneous_nC (b i))).add ih
-  exact hsum Finset.univ
+  exact hsum univ
 lemma nIsHomogeneous_embedScalar {q : ℕ} {L D : Type*} [Field L] [DivisionRing D] [Algebra L D]
     {f : MvPolynomial (Fin q) L} {t : ℕ} (hf : f.IsHomogeneous t) :
     nIsHomogeneous (embedScalar (D := D) f) t := by
@@ -6531,12 +6544,12 @@ lemma nHomogComp_mul_homog_left {q : ℕ} {D : Type*} [DivisionRing D]
     rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_mul, Finsupp.sum, Finsupp.sum]
     simp only [Finsupp.sum]
     split_ifs with he
-    · refine Finset.sum_congr rfl fun d₁ hd₁ => ?_
+    · refine sum_congr rfl fun d₁ hd₁ => ?_
       have hd1_deg : d₁.degree = b := ha d₁ (Finsupp.mem_support_iff.mp hd₁)
-      rw [Finset.sum_subset (show (nHomogComp (t - b) p).coeff.support ⊆ p.coeff.support by
+      rw [sum_subset (show (nHomogComp (t - b) p).coeff.support ⊆ p.coeff.support by
         intro x hx; rw [Finsupp.mem_support_iff, nHomogComp_coeff] at hx
         split_ifs at hx with h; exact Finsupp.mem_support_iff.mpr hx; exact absurd rfl hx)]
-      · refine Finset.sum_congr rfl fun d₂ hd₂ => ?_
+      · refine sum_congr rfl fun d₂ hd₂ => ?_
         rw [nHomogComp_coeff]
         split_ifs with hsum hd2
         · rfl
@@ -6556,7 +6569,7 @@ lemma nHomogComp_mul_homog_left {q : ℕ} {D : Type*} [DivisionRing D]
           exact (Finsupp.mem_support_iff.mp hd₂) hd₂_not
         · rfl
     · symm
-      refine Finset.sum_eq_zero fun d₁ hd₁ => Finset.sum_eq_zero fun d₂ hd₂ => ?_
+      refine sum_eq_zero fun d₁ hd₁ => sum_eq_zero fun d₂ hd₂ => ?_
       have hd1_deg : d₁.degree = b := ha d₁ (Finsupp.mem_support_iff.mp hd₁)
       have hd2_deg : d₂.degree = t - b := nHomogComp_isHomogeneous (t - b) p d₂
         (Finsupp.mem_support_iff.mp hd₂)
@@ -6568,7 +6581,7 @@ lemma nHomogComp_mul_homog_left {q : ℕ} {D : Type*} [DivisionRing D]
     split_ifs with he
     · rw [AddMonoidAlgebra.coeff_mul, Finsupp.sum]
       simp only [Finsupp.sum]
-      refine Finset.sum_eq_zero fun d₁ hd₁ => Finset.sum_eq_zero fun d₂ _ => ?_
+      refine sum_eq_zero fun d₁ hd₁ => sum_eq_zero fun d₂ _ => ?_
       have hd1_deg : d₁.degree = b := ha d₁ (Finsupp.mem_support_iff.mp hd₁)
       split_ifs with hsum
       · exfalso
@@ -6582,15 +6595,7 @@ noncomputable def nHomogPieceR (q : ℕ) (D : Type*) [DivisionRing D] (t : ℕ) 
   zero_mem' := nIsHomogeneous_zero t
   add_mem' h₁ h₂ := h₁.add h₂
   smul_mem' c _ hp := hp.smul_right c
-noncomputable def nHomogPieceL (q : ℕ) (D : Type*) [DivisionRing D] (t : ℕ) :
-    Submodule D (NPoly q D) where
-  carrier := { p | nIsHomogeneous p t }
-  zero_mem' := nIsHomogeneous_zero t
-  add_mem' h₁ h₂ := h₁.add h₂
-  smul_mem' c _ hp := hp.smul_left c
 def IsHomogSubR {q : ℕ} {D : Type*} [DivisionRing D] (N : Submodule Dᵐᵒᵖ (NPoly q D)) : Prop :=
-  ∀ p ∈ N, ∀ t : ℕ, nHomogComp t p ∈ N
-def IsHomogSubL {q : ℕ} {D : Type*} [DivisionRing D] (N : Submodule D (NPoly q D)) : Prop :=
   ∀ p ∈ N, ∀ t : ℕ, nHomogComp t p ∈ N
 noncomputable def nRightIdealOfList {q : ℕ} {D : Type*} [DivisionRing D]
     (as : List (NPoly q D)) : Submodule Dᵐᵒᵖ (NPoly q D) :=
@@ -6612,85 +6617,85 @@ lemma isHomogSubR_nRightIdealOfList {q : ℕ} {D : Type*} [DivisionRing D]
     IsHomogSubR (nRightIdealOfList as) := by
   intro p hp t
   unfold nRightIdealOfList at hp ⊢
-  refine Submodule.iSup_induction (motive := fun x => nHomogComp t x ∈ _) _ hp
+  refine iSup_induction (motive := fun x => nHomogComp t x ∈ _) _ hp
     (fun i x hx => ?_) (by rw [nHomogComp_zero]; exact Submodule.zero_mem _)
     (fun x y hx hy => by rw [nHomogComp_add]; exact Submodule.add_mem _ hx hy)
   rcases hhom as[i.val] (List.getElem_mem i.isLt) with ⟨b, hb⟩
-  exact Submodule.mem_iSup_of_mem i (isHomogSubR_range_nMulLeft hb x hx t)
+  exact mem_iSup_of_mem i (isHomogSubR_range_nMulLeft hb x hx t)
 noncomputable def nHomogBasisR (q : ℕ) (D : Type*) [DivisionRing D] (t : ℕ) :
     Module.Basis { α : Fin q → ℕ // ∑ i, α i = t } Dᵐᵒᵖ (nHomogPieceR q D t) := by
   classical
   refine Module.Basis.mk (v := fun α =>
-    ⟨nMonomial (Finsupp.equivFunOnFinite.symm α.1) 1,
+    ⟨nMonomial (equivFunOnFinite.symm α.1) 1,
       nIsHomogeneous_nMonomial (by rw [degree_equivFunOnFinite_symm]; exact α.2) 1⟩) ?_ ?_
   · rw [Fintype.linearIndependent_iff]
     intro c hc α
-    have hval := congrArg (fun x : nHomogPieceR q D t => x.1.coeff (Finsupp.equivFunOnFinite.symm α.1)) hc
+    have hval := congrArg (fun x : nHomogPieceR q D t => x.1.coeff (equivFunOnFinite.symm α.1)) hc
     simp only [AddSubmonoidClass.coe_finsetSum, ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero] at hval
     have hsum : ∀ s : Finset { α : Fin q → ℕ // ∑ i, α i = t },
-        (∑ β ∈ s, (c β • (nMonomial (Finsupp.equivFunOnFinite.symm β.1) (1 : D)))).coeff
-          (Finsupp.equivFunOnFinite.symm α.1) =
-        ∑ β ∈ s, (c β • (nMonomial (Finsupp.equivFunOnFinite.symm β.1) (1 : D))).coeff
-          (Finsupp.equivFunOnFinite.symm α.1) := by
+        (∑ β ∈ s, (c β • (nMonomial (equivFunOnFinite.symm β.1) (1 : D)))).coeff
+          (equivFunOnFinite.symm α.1) =
+        ∑ β ∈ s, (c β • (nMonomial (equivFunOnFinite.symm β.1) (1 : D))).coeff
+          (equivFunOnFinite.symm α.1) := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp
       | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
+        rw [sum_insert ha, sum_insert ha, AddMonoidAlgebra.coeff_add,
           Finsupp.coe_add, Pi.add_apply, ih]
     change (∑ β : { α : Fin q → ℕ // ∑ i, α i = t },
-      c β • nMonomial (Finsupp.equivFunOnFinite.symm β.1) 1).coeff
-        (Finsupp.equivFunOnFinite.symm α.1) = 0 at hval
-    rw [hsum, Finset.sum_eq_single α] at hval
-    · have hcoeff : (c α • nMonomial (Finsupp.equivFunOnFinite.symm α.1) (1 : D)).coeff
-          (Finsupp.equivFunOnFinite.symm α.1) = (c α).unop := by
+      c β • nMonomial (equivFunOnFinite.symm β.1) 1).coeff
+        (equivFunOnFinite.symm α.1) = 0 at hval
+    rw [hsum, sum_eq_single α] at hval
+    · have hcoeff : (c α • nMonomial (equivFunOnFinite.symm α.1) (1 : D)).coeff
+          (equivFunOnFinite.symm α.1) = (c α).unop := by
         rw [← MulOpposite.op_unop (c α), ← mul_nC_eq_op_smul, ← nMonomial_eq_mul_nC]
         simp [nMonomial, AddMonoidAlgebra.coeff_single]
       rw [hcoeff] at hval
       exact MulOpposite.unop_injective hval
     · intro β _ hne
       rw [← MulOpposite.op_unop (c β), ← mul_nC_eq_op_smul, ← nMonomial_eq_mul_nC, nMonomial,
-        AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-      have hne' : Finsupp.equivFunOnFinite.symm β.1 ≠ Finsupp.equivFunOnFinite.symm α.1 := fun h =>
-        hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))
+        AddMonoidAlgebra.coeff_single, single_apply]
+      have hne' : equivFunOnFinite.symm β.1 ≠ equivFunOnFinite.symm α.1 := fun h =>
+        hne (Subtype.ext (equivFunOnFinite.symm.injective h))
       simp [hne']
-    · intro hnot; exact absurd (Finset.mem_univ α) hnot
+    · intro hnot; exact absurd (mem_univ α) hnot
   · intro ⟨p, hp⟩ _
     rw [Submodule.mem_span_range_iff_exists_fun]
-    refine ⟨fun α => op (p.coeff (Finsupp.equivFunOnFinite.symm α.1)), ?_⟩
+    refine ⟨fun α => op (p.coeff (equivFunOnFinite.symm α.1)), ?_⟩
     apply Subtype.ext; ext e
     simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul]
     have hsum : ∀ s : Finset { α : Fin q → ℕ // ∑ i, α i = t },
-        (∑ α ∈ s, op (p.coeff (Finsupp.equivFunOnFinite.symm α.1)) •
-          nMonomial (Finsupp.equivFunOnFinite.symm α.1) (1 : D)).coeff e =
-        ∑ α ∈ s, (op (p.coeff (Finsupp.equivFunOnFinite.symm α.1)) •
-          nMonomial (Finsupp.equivFunOnFinite.symm α.1) (1 : D)).coeff e := by
+        (∑ α ∈ s, op (p.coeff (equivFunOnFinite.symm α.1)) •
+          nMonomial (equivFunOnFinite.symm α.1) (1 : D)).coeff e =
+        ∑ α ∈ s, (op (p.coeff (equivFunOnFinite.symm α.1)) •
+          nMonomial (equivFunOnFinite.symm α.1) (1 : D)).coeff e := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp
       | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
+        rw [sum_insert ha, sum_insert ha, AddMonoidAlgebra.coeff_add,
           Finsupp.coe_add, Pi.add_apply, ih]
     rw [hsum]
     by_cases hdeg : e.degree = t
     · let α₀ : { α : Fin q → ℕ // ∑ i, α i = t } := ⟨fun i => e i, by rw [← degree_eq_sum]; exact hdeg⟩
-      have hα₀ : Finsupp.equivFunOnFinite.symm α₀.1 = e := by ext i; simp [α₀]
-      rw [Finset.sum_eq_single α₀]
+      have hα₀ : equivFunOnFinite.symm α₀.1 = e := by ext i; simp [α₀]
+      rw [sum_eq_single α₀]
       · rw [← mul_nC_eq_op_smul, ← nMonomial_eq_mul_nC, hα₀]
         simp [nMonomial, AddMonoidAlgebra.coeff_single]
       · intro β _ hne
         rw [← mul_nC_eq_op_smul, ← nMonomial_eq_mul_nC, nMonomial, AddMonoidAlgebra.coeff_single,
-          Finsupp.single_apply]
-        have hne' : Finsupp.equivFunOnFinite.symm β.1 ≠ e := fun h =>
-          hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective (h.trans hα₀.symm)))
+          single_apply]
+        have hne' : equivFunOnFinite.symm β.1 ≠ e := fun h =>
+          hne (Subtype.ext (equivFunOnFinite.symm.injective (h.trans hα₀.symm)))
         simp [hne']
-      · intro hnot; exact absurd (Finset.mem_univ α₀) hnot
+      · intro hnot; exact absurd (mem_univ α₀) hnot
     · have hp0 : p.coeff e = 0 := by by_contra hne; exact hdeg (hp e hne)
       rw [hp0]
-      refine Finset.sum_eq_zero fun β _ => ?_
+      refine sum_eq_zero fun β _ => ?_
       rw [← mul_nC_eq_op_smul, ← nMonomial_eq_mul_nC, nMonomial, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply]
-      have hne' : Finsupp.equivFunOnFinite.symm β.1 ≠ e := fun h => by
+        single_apply]
+      have hne' : equivFunOnFinite.symm β.1 ≠ e := fun h => by
         apply hdeg; rw [← h, degree_equivFunOnFinite_symm]; exact β.2
       simp [hne']
 instance instFiniteDimensionalNHomogPieceR (q : ℕ) (D : Type*) [DivisionRing D] (t : ℕ) :
@@ -6708,9 +6713,6 @@ lemma finrank_nHomogPieceR (q : ℕ) (D : Type*) [DivisionRing D] (t : ℕ) :
 noncomputable def nQuotPieceR {q : ℕ} {D : Type*} [DivisionRing D]
     (N : Submodule Dᵐᵒᵖ (NPoly q D)) (t : ℕ) : Submodule Dᵐᵒᵖ (NPoly q D ⧸ N) :=
   (nHomogPieceR q D t).map N.mkQ
-noncomputable def nQuotPieceL {q : ℕ} {D : Type*} [DivisionRing D]
-    (N : Submodule D (NPoly q D)) (t : ℕ) : Submodule D (NPoly q D ⧸ N) :=
-  (nHomogPieceL q D t).map N.mkQ
 instance instFiniteDimensionalNQuotPieceR {q : ℕ} {D : Type*} [DivisionRing D]
     (N : Submodule Dᵐᵒᵖ (NPoly q D)) (t : ℕ) :
     FiniteDimensional Dᵐᵒᵖ (nQuotPieceR N t) := by
@@ -6753,7 +6755,7 @@ lemma nPolyOpAddEquiv_isHomog {q : ℕ} {D : Type*} [DivisionRing D] (p : NPoly 
         rw [← nPolyOpEquiv_single d 1, RingEquiv.symm_apply_apply]
       rw [h1, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single]
       classical
-      simp [Finsupp.single_apply, apply_ite op]
+      simp [single_apply, apply_ite op]
     | add p₁ p₂ hp₁ hp₂ =>
       rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
         Finsupp.coe_add, Pi.add_apply, Pi.add_apply, hp₁, hp₂, op_add]
@@ -6823,17 +6825,17 @@ lemma comm_preserves_iSup_range {K M : Type*} [DivisionRing K] [AddCommGroup M] 
     (hcomm : ∀ j ∈ S, z.comp ops[j.val] = ops[j.val].comp z)
     {x : M} (hx : x ∈ (⨆ j ∈ S, LinearMap.range ops[j.val])) :
     z x ∈ (⨆ j ∈ S, LinearMap.range ops[j.val]) := by
-  refine Submodule.iSup_induction (motive := fun y => z y ∈ _) _ hx ?_
+  refine iSup_induction (motive := fun y => z y ∈ _) _ hx ?_
     (by rw [map_zero]; exact Submodule.zero_mem _)
     (fun a b ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
   intro j y hy
-  refine Submodule.iSup_induction (motive := fun y => z y ∈ _) _ hy ?_
+  refine iSup_induction (motive := fun y => z y ∈ _) _ hy ?_
     (by rw [map_zero]; exact Submodule.zero_mem _)
     (fun a b ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
   rintro hj _ ⟨u, rfl⟩
   have heq : z (ops[j.val] u) = ops[j.val] (z u) := LinearMap.congr_fun (hcomm j hj) u
   rw [heq]
-  exact Submodule.mem_iSup_of_mem j (Submodule.mem_iSup_of_mem hj ⟨z u, rfl⟩)
+  exact mem_iSup_of_mem j (mem_iSup_of_mem hj ⟨z u, rfl⟩)
 lemma comm_pow_of_comm {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
     {f g : M →ₗ[K] M} (h : f.comp g = g.comp f) (a : ℕ) :
     (f ^ a).comp g = g.comp (f ^ a) := by
@@ -7014,17 +7016,17 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
     have hc (i : Fin q →₀ ℕ) : AddMonoidAlgebra.coeff (coord κ p) i = bD.repr (p.coeff i) κ := rfl
     rw [hcoord_apply, AddMonoidAlgebra.coeff_mul, MvPolynomial.coeff, AddMonoidAlgebra.coeff_mul,
       Finsupp.sum, Finsupp.sum]
-    simp only [Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    simp only [Finsupp.sum, map_sum, finsetSum_apply]
     have hsupp_f : (embedScalar (D := D) f).coeff.support = (AddMonoidAlgebra.coeff f).support := by
       ext a; simp only [Finsupp.mem_support_iff, embedScalar_coeff]
       unfold MvPolynomial.coeff
       exact ⟨fun h h0 => h (by erw [h0, map_zero]), fun h h0 => h ((algebraMap L D).injective (by simpa using h0))⟩
     rw [hsupp_f]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_subset (show (AddMonoidAlgebra.coeff (coord κ p)).support ⊆ p.coeff.support by
+    refine sum_congr rfl fun a _ => ?_
+    rw [sum_subset (show (AddMonoidAlgebra.coeff (coord κ p)).support ⊆ p.coeff.support by
       intro x hx; rw [Finsupp.mem_support_iff] at hx ⊢
       intro h0; exact hx (by rw [hc, h0, map_zero, Finsupp.zero_apply]))]
-    · refine Finset.sum_congr rfl fun b _ => ?_
+    · refine sum_congr rfl fun b _ => ?_
       split_ifs with hab
       · rw [embedScalar_coeff, ← Algebra.smul_def, map_smul, Finsupp.coe_smul, Pi.smul_apply,
           smul_eq_mul, hc]
@@ -7051,7 +7053,7 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
       induction t using Finset.induction_on with
       | empty => simp
       | @insert a t ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
+        rw [sum_insert ha, sum_insert ha, AddMonoidAlgebra.coeff_add,
           Finsupp.coe_add, Pi.add_apply, ih]
     rw [hsum]
     have hterm : ∀ κ, (embedScalar (D := D) (coord κ p) * nC (bD κ)).coeff e =
@@ -7065,7 +7067,7 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
       by_cases hp0 : p.coeff e = 0
       · simp [hp0] at hκ
       · exact Finset.mem_biUnion.mpr ⟨e, Finsupp.mem_support_iff.mpr hp0, hκ⟩
-    rw [← Finset.sum_subset hsub (fun κ _ hnot => by
+    rw [← sum_subset hsub (fun κ _ hnot => by
       rw [Finsupp.notMem_support_iff.mp hnot, zero_smul])]
     have hlin := bD.linearCombination_repr (p.coeff e)
     rw [Finsupp.linearCombination_apply] at hlin
@@ -7082,15 +7084,15 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
     let fs_S : List (MvPolynomial (Fin q) L) := S_list.map fun j => fs[j.val]
     have hcoord_mem_iff : ∀ p : NPoly q D,
         p ∈ (⨆ j ∈ S, LinearMap.range (fs.map fun f => nMulLeft (embedScalar (D := D) f))[j.val]) ↔
-        ∀ κ, coord κ p ∈ Ideal.ofList fs_S := by
+        ∀ κ, coord κ p ∈ ofList fs_S := by
       intro p
       constructor
       · intro hp κ
-        refine Submodule.iSup_induction (motive := fun x => coord κ x ∈ Ideal.ofList fs_S) _ hp ?_
+        refine iSup_induction (motive := fun x => coord κ x ∈ ofList fs_S) _ hp ?_
           (by rw [hcoord_zero]; exact Ideal.zero_mem _)
           (fun x y hx hy => by rw [hcoord_add]; exact Ideal.add_mem _ hx hy)
         intro j x hx
-        refine Submodule.iSup_induction (motive := fun x => coord κ x ∈ Ideal.ofList fs_S) _ hx ?_
+        refine iSup_induction (motive := fun x => coord κ x ∈ ofList fs_S) _ hx ?_
           (by rw [hcoord_zero]; exact Ideal.zero_mem _)
           (fun x y hx hy => by rw [hcoord_add]; exact Ideal.add_mem _ hx hy)
         rintro hj _ ⟨u, rfl⟩
@@ -7103,19 +7105,19 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
         rcases hrecon p with ⟨s, hp_eq⟩
         rw [hp_eq]
         refine Submodule.sum_mem _ fun κ _ => ?_
-        have hlift : ∀ g : MvPolynomial (Fin q) L, g ∈ Ideal.ofList fs_S →
+        have hlift : ∀ g : MvPolynomial (Fin q) L, g ∈ ofList fs_S →
             embedScalar (D := D) g * nC (bD κ) ∈
               (⨆ j ∈ S, LinearMap.range (fs.map fun f => nMulLeft (embedScalar (D := D) f))[j.val]) := by
           intro g hg
-          unfold Ideal.ofList at hg
-          refine Submodule.span_induction ?_ (by simp)
+          unfold ofList at hg
+          refine span_induction ?_ (by simp)
             (fun x y _ _ hx hy => by rw [map_add, add_mul]; exact Submodule.add_mem _ hx hy) ?_ hg
           · intro g₀ hg₀
             rw [Set.mem_ofPred_eq, List.mem_map] at hg₀
             rcases hg₀ with ⟨j₀, hj₀, rfl⟩
             rcases List.mem_map.mp hj₀ with ⟨j, hj, rfl⟩
             have hjS : j ∈ S := Finset.mem_toList.mp hj
-            refine Submodule.mem_iSup_of_mem j (Submodule.mem_iSup_of_mem hjS ⟨nC (bD κ), ?_⟩)
+            refine mem_iSup_of_mem j (mem_iSup_of_mem hjS ⟨nC (bD κ), ?_⟩)
             simp [nMulLeft_apply]
           · intro r x _ hx
             have hmul_r : ∀ z ∈ (⨆ j ∈ S, LinearMap.range
@@ -7123,13 +7125,13 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
                 z * embedScalar (D := D) r ∈ (⨆ j ∈ S, LinearMap.range
                   (fs.map fun f => nMulLeft (embedScalar (D := D) f))[j.val]) := by
               intro z hz
-              refine Submodule.iSup_induction (motive := fun y => y * embedScalar r ∈ _) _ hz ?_
+              refine iSup_induction (motive := fun y => y * embedScalar r ∈ _) _ hz ?_
                 (by simp) (fun a b ha hb => by rw [add_mul]; exact Submodule.add_mem _ ha hb)
               intro j y hy
-              refine Submodule.iSup_induction (motive := fun y => y * embedScalar r ∈ _) _ hy ?_
+              refine iSup_induction (motive := fun y => y * embedScalar r ∈ _) _ hy ?_
                 (by simp) (fun a b ha hb => by rw [add_mul]; exact Submodule.add_mem _ ha hb)
               rintro hj _ ⟨u, rfl⟩
-              refine Submodule.mem_iSup_of_mem j (Submodule.mem_iSup_of_mem hj ⟨u * embedScalar r, ?_⟩)
+              refine mem_iSup_of_mem j (mem_iSup_of_mem hj ⟨u * embedScalar r, ?_⟩)
               simp [nMulLeft_apply, mul_assoc]
             have heq : embedScalar (D := D) (r • x) * nC (bD κ) =
                 embedScalar (D := D) x * nC (bD κ) * embedScalar (D := D) r := by
@@ -7144,7 +7146,7 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
       rcases List.mem_map.mp hmem with ⟨j, hj, hji⟩
       exact hi_not ((finCongr hlen').injective hji ▸ Finset.mem_toList.mp hj)
     let rest : List (Fin fs.length) :=
-      ((Finset.univ : Finset (Fin fs.length)).filter
+      ((univ : Finset (Fin fs.length)).filter
         fun j => j ∉ S.map (finCongr hlen').toEmbedding ∧ j ≠ i₀).toList
     let idx_perm : List (Fin fs.length) := S_list ++ [i₀] ++ rest
     have hnodup_S : S_list.Nodup := (Finset.nodup_toList S).map (finCongr hlen').injective
@@ -7153,7 +7155,7 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
       rw [List.perm_ext_iff_of_nodup]
       · intro j
         simp only [idx_perm, List.mem_append, List.mem_singleton, List.mem_finRange, iff_true,
-          rest, Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and, S_list,
+          rest, Finset.mem_toList, mem_filter, mem_univ, true_and, S_list,
           List.mem_map, Finset.mem_toList, Finset.mem_map, Equiv.toEmbedding_apply]
         by_cases h1 : ∃ a ∈ S, finCongr hlen' a = j
         · left; left; exact h1
@@ -7166,7 +7168,7 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
           rw [List.mem_singleton.mp hb]; intro h; exact hi₀_not_S (h ▸ ha)
         · intro a ha b hb
           rw [List.mem_append, List.mem_singleton] at ha
-          simp only [rest, Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and,
+          simp only [rest, Finset.mem_toList, mem_filter, mem_univ, true_and,
             Finset.mem_map, Equiv.toEmbedding_apply] at hb
           intro hab; subst hab
           rcases ha with haS | rfl
@@ -7214,14 +7216,14 @@ theorem isPermutablyRegular_embedScalar {q : ℕ} {L D : Type*} [Field L] [Divis
       exact isRegular_of_perm hlen hlen_p hn hpos hhom hhom_p hperm_zip hreg
     have hlt_S : S_list.length < fs_perm.length := by
       simp [fs_perm, idx_perm]
-    have hreg_step : IsSMulRegular (MvPolynomial (Fin q) L ⧸ Ideal.ofList fs_S) fs[i₀.val] := by
+    have hreg_step : IsSMulRegular (MvPolynomial (Fin q) L ⧸ ofList fs_S) fs[i₀.val] := by
       have h1 := hreg_perm.toIsWeaklyRegular.regular_mod_prev S_list.length hlt_S
       have htake : fs_perm.take S_list.length = fs_S := by
         simp [fs_perm, idx_perm, fs_S]
       have hget : fs_perm[S_list.length] = fs[i₀.val] := by
         simp [fs_perm, idx_perm]
-      have htop : (Ideal.ofList fs_S • (⊤ : Submodule (MvPolynomial (Fin q) L) (MvPolynomial (Fin q) L))) =
-          Ideal.ofList fs_S := by simp
+      have htop : (ofList fs_S • (⊤ : Submodule (MvPolynomial (Fin q) L) (MvPolynomial (Fin q) L))) =
+          ofList fs_S := by simp
       rw [htake, hget, htop] at h1
       exact h1
     rw [hcoord_mem_iff] at hv ⊢
@@ -7239,7 +7241,7 @@ noncomputable def nQuotMulLeft {q : ℕ} {D : Type*} [DivisionRing D]
     (hN_mul : ∀ p ∈ N, a * p ∈ N) :
     (NPoly q D ⧸ N) →ₗ[Dᵐᵒᵖ] (NPoly q D ⧸ N) :=
   N.liftQ (N.mkQ.comp (nMulLeft a)) fun p hp => by
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, nMulLeft_apply, Submodule.mkQ_apply,
+    simp only [LinearMap.mem_ker, LinearMap.comp_apply, nMulLeft_apply, mkQ_apply,
       Submodule.Quotient.mk_eq_zero]
     exact hN_mul p hp
 lemma nQuotMulLeft_mk {q : ℕ} {D : Type*} [DivisionRing D]
@@ -7252,11 +7254,11 @@ lemma nRightIdealOfList_mul_left {q : ℕ} {D : Type*} [DivisionRing D]
     ∀ p ∈ nRightIdealOfList as, a * p ∈ nRightIdealOfList as := by
   intro p hp
   unfold nRightIdealOfList at hp ⊢
-  refine Submodule.iSup_induction (motive := fun x => a * x ∈ _) _ hp ?_
+  refine iSup_induction (motive := fun x => a * x ∈ _) _ hp ?_
     (by rw [mul_zero]; exact Submodule.zero_mem _)
     (fun x y hx hy => by rw [mul_add]; exact Submodule.add_mem _ hx hy)
   rintro i _ ⟨u, rfl⟩
-  refine Submodule.mem_iSup_of_mem i ⟨a * u, ?_⟩
+  refine mem_iSup_of_mem i ⟨a * u, ?_⟩
   simp only [nMulLeft_apply, ← mul_assoc, hcomm as[i.val] (List.getElem_mem i.isLt)]
 theorem nQuotPieceR_finrank_step {q : ℕ} {D : Type*} [DivisionRing D]
     {N : Submodule Dᵐᵒᵖ (NPoly q D)} (hN_hom : IsHomogSubR N)
@@ -7298,22 +7300,22 @@ theorem nQuotPieceR_finrank_step {q : ℕ} {D : Type*} [DivisionRing D]
           rw [LinearMap.mem_ker]
           apply Subtype.ext
           change N'.mkQ (a * p) = 0
-          rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+          rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]
           exact Submodule.mem_sup_right ⟨p, rfl⟩
     have hμ_inj : Function.Injective μ_to := by
       rw [injective_iff_map_eq_zero]
       rintro ⟨_, p, hp, rfl⟩ h0
       apply Subtype.ext
       have hval : N.mkQ (a * p) = 0 := congrArg (fun z : LinearMap.ker π => z.1.1) h0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hval
+      rw [mkQ_apply, Submodule.Quotient.mk_eq_zero] at hval
       change N.mkQ p = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]
       exact hinj p hval
     have hμ_surj : Function.Surjective μ_to := by
       rintro ⟨⟨_, p, hp, rfl⟩, hker⟩
       have hpN' : p ∈ N' := by
         have h0 : N'.mkQ p = 0 := congrArg Subtype.val hker
-        rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
+        rwa [mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
       rcases Submodule.mem_sup.mp hpN' with ⟨n, hn, _, ⟨u, rfl⟩, hnu⟩
       have hcomp := congrArg (nHomogComp t) hnu
       dsimp only [nMulLeft_apply] at hcomp
@@ -7322,7 +7324,7 @@ theorem nQuotPieceR_finrank_step {q : ℕ} {D : Type*} [DivisionRing D]
       refine ⟨⟨N.mkQ (nHomogComp (t - b) u), ⟨nHomogComp (t - b) u, nHomogComp_isHomogeneous _ u, rfl⟩⟩, ?_⟩
       apply Subtype.ext; apply Subtype.ext
       change N.mkQ (a * nHomogComp (t - b) u) = N.mkQ p
-      rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
+      rw [mkQ_apply, mkQ_apply, Submodule.Quotient.eq]
       have hdiff : a * nHomogComp (t - b) u - p = -(nHomogComp t n) := by
         rw [← hcomp]; abel
       rw [hdiff]
@@ -7337,14 +7339,14 @@ theorem nQuotPieceR_finrank_step {q : ℕ} {D : Type*} [DivisionRing D]
       apply Subtype.ext
       have hpN' : p ∈ N' := by
         have h0 : N'.mkQ p = 0 := congrArg Subtype.val hker
-        rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
+        rwa [mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
       rcases Submodule.mem_sup.mp hpN' with ⟨n, hn, _, ⟨u, rfl⟩, hnu⟩
       have hcomp := congrArg (nHomogComp t) hnu
       dsimp only [nMulLeft_apply] at hcomp
       rw [nHomogComp_add, nHomogComp_self hp, nHomogComp_mul_homog_left ha u t] at hcomp
       simp only [hbt, ↓reduceIte, add_zero] at hcomp
       change N.mkQ p = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, ← hcomp]
+      rw [mkQ_apply, Submodule.Quotient.mk_eq_zero, ← hcomp]
       exact hN_hom n hn t
     rw [hker_bot, finrank_bot, add_zero] at hdim_π
     exact hdim_π
@@ -7399,7 +7401,7 @@ theorem nQuotPieceR_finrank_of_isPermutablyRegular {q : ℕ} {D : Type*} [Divisi
         intro p hp
         let len' := (as.map nMulLeft).length
         have hlen' : len' = as.length := List.length_map _
-        let S : Finset (Fin len') := Finset.univ.filter fun j => j.val < k
+        let S : Finset (Fin len') := univ.filter fun j => j.val < k
         let ik : Fin len' := ⟨k, by omega⟩
         have hik_not : ik ∉ S := by simp [S, ik]
         have hsup_eq : nRightIdealOfList (as.take k) =
@@ -7414,7 +7416,7 @@ theorem nQuotPieceR_finrank_of_isPermutablyRegular {q : ℕ} {D : Type*} [Divisi
             rw [hEq]
             exact le_iSup₂_of_le j' hj'S (by simp [j'])
           · refine iSup₂_le fun j hj => ?_
-            have hj_lt : j.val < k := (Finset.mem_filter.mp hj).2
+            have hj_lt : j.val < k := (mem_filter.mp hj).2
             let j' : Fin (as.take k).length := ⟨j.val, by simp; omega⟩
             have hEq : (as.map nMulLeft)[j.val] = nMulLeft (as.take k)[j'.val] := by
               simp [j', List.getElem_take]
@@ -7779,18 +7781,18 @@ theorem finrank_V_full (hq : q = es.length + ps.length) (t : ℕ) :
       simpa only [Fin.val_castLE, hlt1, hlt2, ↓reduceDIte, List.getElem_append_left hlt2] using hi
     · rw [← hα.2]
       have hsplit : ∑ j : Fin q, α j =
-          (∑ j ∈ Finset.univ.filter (fun j : Fin q => j.val < es.length), α j) +
-          (∑ j ∈ Finset.univ.filter (fun j : Fin q => ¬ j.val < es.length), α j) :=
+          (∑ j ∈ univ.filter (fun j : Fin q => j.val < es.length), α j) +
+          (∑ j ∈ univ.filter (fun j : Fin q => ¬ j.val < es.length), α j) :=
         (Finset.sum_filter_add_sum_filter_not _ _ _).symm
       rw [hsplit]
-      have h2 : ∑ j ∈ Finset.univ.filter (fun j : Fin q => ¬ j.val < es.length), α j = 0 :=
-        Finset.sum_eq_zero fun j hj => hzero j (not_lt.mp (Finset.mem_filter.mp hj).2)
+      have h2 : ∑ j ∈ univ.filter (fun j : Fin q => ¬ j.val < es.length), α j = 0 :=
+        sum_eq_zero fun j hj => hzero j (not_lt.mp (mem_filter.mp hj).2)
       rw [h2, add_zero]
       have hq_ge : es.length ≤ q := by omega
-      refine Finset.sum_bij (fun i _ => Fin.castLE hq_ge i) ?_ ?_ ?_ ?_
+      refine sum_bij (fun i _ => Fin.castLE hq_ge i) ?_ ?_ ?_ ?_
       · intro i _; simp
       · intro i₁ _ i₂ _ h; exact Fin.ext (by simpa using congrArg Fin.val h)
-      · intro j hj; exact ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩
+      · intro j hj; exact ⟨⟨j.val, (mem_filter.mp hj).2⟩, mem_univ _, Fin.ext rfl⟩
       · intro _ _; rfl
   · intro α₁ hα₁ α₂ hα₂ heq
     have hzero : ∀ α ∈ topBoxLayer (degBounds q (es ++ List.replicate ps.length 1)) t,
@@ -7822,18 +7824,18 @@ theorem finrank_V_full (hq : q = es.length + ps.length) (t : ℕ) :
       · rw [List.getElem_append_right (not_lt.mp hj), List.getElem_replicate]
     · rw [← hβ.2]
       have hsplit : ∑ j : Fin q, α j =
-          (∑ j ∈ Finset.univ.filter (fun j : Fin q => j.val < es.length), α j) +
-          (∑ j ∈ Finset.univ.filter (fun j : Fin q => ¬ j.val < es.length), α j) :=
+          (∑ j ∈ univ.filter (fun j : Fin q => j.val < es.length), α j) +
+          (∑ j ∈ univ.filter (fun j : Fin q => ¬ j.val < es.length), α j) :=
         (Finset.sum_filter_add_sum_filter_not _ _ _).symm
       rw [hsplit]
-      have h2 : ∑ j ∈ Finset.univ.filter (fun j : Fin q => ¬ j.val < es.length), α j = 0 :=
-        Finset.sum_eq_zero fun j hj => by simp [α, (Finset.mem_filter.mp hj).2]
+      have h2 : ∑ j ∈ univ.filter (fun j : Fin q => ¬ j.val < es.length), α j = 0 :=
+        sum_eq_zero fun j hj => by simp [α, (mem_filter.mp hj).2]
       rw [h2, add_zero]
-      refine Finset.sum_bij (fun j hj => ⟨j.val, (Finset.mem_filter.mp hj).2⟩) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
+      refine sum_bij (fun j hj => ⟨j.val, (mem_filter.mp hj).2⟩) ?_ ?_ ?_ ?_
+      · intro _ _; exact mem_univ _
       · intro j₁ _ j₂ _ h; exact Fin.ext (congrArg (fun x : Fin es.length => x.val) h)
       · intro i _; exact ⟨Fin.castLE (by omega) i, by simp, Fin.ext rfl⟩
-      · intro j hj; simp [α, (Finset.mem_filter.mp hj).2]
+      · intro j hj; simp [α, (mem_filter.mp hj).2]
 noncomputable def yProd (α : Fin ps.length → ℕ) : NPoly q D :=
   ((List.finRange ps.length).map fun j => (S.Y j) ^ (α j)).prod
 lemma yProd_zero : S.yProd (fun _ => 0) = 1 := by
@@ -7925,7 +7927,7 @@ lemma yProd_mem_I_C_of_ge {α : Fin ps.length → ℕ} {j : Fin ps.length}
   unfold I_C nRightIdealOfList
   let idx : Fin (S.gs.map (embedScalar (D := D)) ++ S.hs.map (embedScalar (D := D))).length :=
     ⟨S.gs.length + j.val, by simp [hhs_len]⟩
-  refine Submodule.mem_iSup_of_mem idx ⟨q₀ * p, ?_⟩
+  refine mem_iSup_of_mem idx ⟨q₀ * p, ?_⟩
   simp only [idx, nMulLeft_apply]
   rw [List.getElem_append_right (by simp)]
   simp
@@ -7970,16 +7972,16 @@ noncomputable def prop_bases_right (t : ℕ)
             intro s; induction s using Finset.induction_on with
             | empty => simp [nIsHomogeneous_zero]
             | @insert a s ha ihs =>
-              rw [Finset.sum_insert ha]
+              rw [sum_insert ha]
               exact ((hlift_hom m a).smul_right (c₀ a)).add ihs
-          exact h1 Finset.univ
+          exact h1 univ
         dsimp only [rem]
         rw [sub_eq_add_neg]
         have hneg : nIsHomogeneous (-(∑ k, c₀ k • liftV m k)) m := by
           simpa using hsum_hom.smul_right (-1 : Dᵐᵒᵖ)
         exact hp.add hneg
       have hrem_IV : rem ∈ S.I_V := by
-        rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
+        rw [← Submodule.Quotient.mk_eq_zero, ← mkQ_apply]
         dsimp only [rem]
         rw [map_sub, map_sum]
         have heq : ∑ k, S.I_V.mkQ (c₀ k • liftV m k) = S.I_V.mkQ p := by
@@ -7991,7 +7993,7 @@ noncomputable def prop_bases_right (t : ℕ)
       have hdecomp : ∃ (gpart : NPoly q D) (ws : Fin ps.length → NPoly q D),
           gpart ∈ S.I_C ∧ rem = gpart + ∑ j : Fin ps.length, S.Y j * ws j := by
         unfold I_V nRightIdealOfList at hrem_IV
-        refine Submodule.iSup_induction
+        refine iSup_induction
           (motive := fun x => ∃ (gpart : NPoly q D) (ws : Fin ps.length → NPoly q D),
             gpart ∈ S.I_C ∧ x = gpart + ∑ j : Fin ps.length, S.Y j * ws j)
           _ hrem_IV ?_ ⟨0, fun _ => 0, Submodule.zero_mem _, by simp⟩ ?_
@@ -8002,21 +8004,21 @@ noncomputable def prop_bases_right (t : ℕ)
             unfold I_C nRightIdealOfList
             let idx : Fin (S.gs.map (embedScalar (D := D)) ++ S.hs.map (embedScalar (D := D))).length :=
               ⟨i.val, by simp; omega⟩
-            refine Submodule.mem_iSup_of_mem idx ⟨u, ?_⟩
+            refine mem_iSup_of_mem idx ⟨u, ?_⟩
             simp [idx, nMulLeft_apply, List.getElem_append_left (show i.val < (S.gs.map (embedScalar (D := D))).length by simp; omega)]
           · let j₀ : Fin ps.length := ⟨i.val - S.gs.length, by
               have hlt := i.isLt
               simp only [List.length_append, List.length_map, S.hYs_len] at hlt
               omega⟩
             refine ⟨0, fun j => if j = j₀ then u else 0, Submodule.zero_mem _, ?_⟩
-            rw [zero_add, Finset.sum_eq_single j₀]
+            rw [zero_add, sum_eq_single j₀]
             · simp only [↓reduceIte, nMulLeft_apply, j₀, SectionData.Y]
               rw [List.getElem_append_right (by simp; omega)]; simp
             · intro j _ hne; simp [hne]
-            · intro hnot; exact absurd (Finset.mem_univ j₀) hnot
+            · intro hnot; exact absurd (mem_univ j₀) hnot
         · rintro x y ⟨g₁, w₁, hg₁, rfl⟩ ⟨g₂, w₂, hg₂, rfl⟩
           refine ⟨g₁ + g₂, fun j => w₁ j + w₂ j, S.I_C.add_mem hg₁ hg₂, ?_⟩
-          simp only [mul_add, Finset.sum_add_distrib]; abel
+          simp only [mul_add, sum_add_distrib]; abel
       rcases hdecomp with ⟨gpart, ws, hgpart_IC, hrem_eq⟩
       have hg_hom : nHomogComp m gpart ∈ S.I_C := by
         have hgs_len := S.hgs_len
@@ -8041,10 +8043,10 @@ noncomputable def prop_bases_right (t : ℕ)
               intro s; induction s using Finset.induction_on with
               | empty => simp [nHomogComp_zero]
               | @insert j s hj ihs =>
-                rw [Finset.sum_insert hj, nHomogComp_add, ihs, add_zero,
+                rw [sum_insert hj, nHomogComp_add, ihs, add_zero,
                   nHomogComp_mul_homog_left (S.Y_hom j)]
                 simp
-            exact hs Finset.univ
+            exact hs univ
           rw [hsum0, add_zero] at h1; exact h1
         have h0_mem : (fun _ : Fin ps.length => 0) ∈ yExpSet ps 0 :=
           mem_yExpSet.mpr ⟨fun j => S.hps_pos _ (List.getElem_mem j.isLt), by simp⟩
@@ -8054,13 +8056,13 @@ noncomputable def prop_bases_right (t : ℕ)
           else 0, ?_⟩
         have hp_mod : S.I_C.mkQ p = ∑ k, c₀ k • S.I_C.mkQ (liftV 0 k) := by
           have hrem0 : S.I_C.mkQ rem = 0 := by
-            rw [hcomp0, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hg_hom
+            rw [hcomp0, mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hg_hom
           have hsub : S.I_C.mkQ p - ∑ k, c₀ k • S.I_C.mkQ (liftV 0 k) = 0 := by
             simpa [rem, map_sub, map_sum, map_smul] using hrem0
           exact sub_eq_zero.mp hsub
         rw [hp_mod, Fintype.sum_sigma]
         symm
-        rw [Finset.sum_eq_single (⟨fun _ => 0, h0_mem⟩ : yExpSet ps 0)]
+        rw [sum_eq_single (⟨fun _ => 0, h0_mem⟩ : yExpSet ps 0)]
         · refine Fintype.sum_equiv (finCongr (by rw [Nat.zero_sub])) _ _ fun k => ?_
           have hlift0 : ∀ (a : ℕ) (ha : a = 0) (k : Fin (Module.finrank Dᵐᵒᵖ (nQuotPieceR S.I_V a))),
               liftV a k = liftV 0 (Fin.cast (by rw [ha]) k) := by rintro _ rfl k; rfl
@@ -8070,8 +8072,8 @@ noncomputable def prop_bases_right (t : ℕ)
         · intro α _ hne
           exfalso; apply hne; apply Subtype.ext; ext j
           have hsum0 : ∑ i, α.1 i = 0 := Nat.eq_zero_of_le_zero (mem_yExpSet.mp α.2).2
-          exact (Finset.sum_eq_zero_iff.mp hsum0) j (Finset.mem_univ j)
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          exact (Finset.sum_eq_zero_iff.mp hsum0) j (mem_univ j)
+        · intro hnot; exact absurd (mem_univ _) hnot
       | succ m' =>
         have hcomp : rem = nHomogComp (m' + 1) gpart +
             ∑ j : Fin ps.length, S.Y j * nHomogComp m' (ws j) := by
@@ -8083,10 +8085,10 @@ noncomputable def prop_bases_right (t : ℕ)
             intro s; induction s using Finset.induction_on with
             | empty => simp [nHomogComp_zero]
             | @insert j s hj ihs =>
-              rw [Finset.sum_insert hj, Finset.sum_insert hj, nHomogComp_add, ihs,
+              rw [sum_insert hj, sum_insert hj, nHomogComp_add, ihs,
                 nHomogComp_mul_homog_left (S.Y_hom j)]
               simp
-          rw [hsum Finset.univ] at h1; exact h1
+          rw [hsum univ] at h1; exact h1
         have hih_w : ∀ j : Fin ps.length,
             ∃ c_j : (Σ β : yExpSet ps m', Fin (Module.finrank Dᵐᵒᵖ (nQuotPieceR S.I_V (m' - ∑ i, β.1 i)))) → Dᵐᵒᵖ,
               S.I_C.mkQ (nHomogComp m' (ws j)) =
@@ -8110,7 +8112,7 @@ noncomputable def prop_bases_right (t : ℕ)
                 ∑ j : Fin ps.length, S.I_C.mkQ (S.Y j * nHomogComp m' (ws j)) := by
               rw [hcomp, map_add, map_sum]
               have hg0 : S.I_C.mkQ (nHomogComp (m' + 1) gpart) = 0 := by
-                rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hg_hom
+                rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hg_hom
               rw [hg0, zero_add]
             have hsub : S.I_C.mkQ p - ∑ k, c₀ k • S.I_C.mkQ (liftV (m' + 1) k) = S.I_C.mkQ rem := by
               simp [rem, map_sub, map_sum, map_smul]
@@ -8156,7 +8158,7 @@ noncomputable def prop_bases_right (t : ℕ)
               dsimp only
               rw [hlift_cast hdeg_eq.symm idx.2]
             · have hzero : S.I_C.mkQ (S.yProd (incCoord idx.1.1 j) * liftV (m' - ∑ i, idx.1.1 i) idx.2) = 0 := by
-                rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+                rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]
                 exact S.yProd_mem_I_C_of_ge (not_lt.mp hlt) _
               rw [hzero]; exact Submodule.zero_mem _
         rcases (Submodule.mem_span_range_iff_exists_fun Dᵐᵒᵖ).mp hmem_span with ⟨c, hc⟩
@@ -8180,7 +8182,7 @@ noncomputable def prop_bases_right (t : ℕ)
         (topBoxLayer (degBounds q (es ++ ps)) t).filter fun γ => proj γ = α) =
         topBoxLayer (degBounds q (es ++ ps)) t := by
       ext γ
-      simp only [Finset.mem_biUnion, Finset.mem_filter]
+      simp only [Finset.mem_biUnion, mem_filter]
       constructor
       · rintro ⟨_, _, hγ, _⟩; exact hγ
       · intro hγ
@@ -8202,14 +8204,14 @@ noncomputable def prop_bases_right (t : ℕ)
             ⟨fun j => ⟨es.length + j.val, by have := j.isLt; omega⟩, fun a b h => Fin.ext (by
               have := congrArg Fin.val h; dsimp at this; omega)⟩
           calc ∑ j : Fin ps.length, proj γ j
-              = ∑ i ∈ Finset.univ.map emb, γ i := by rw [Finset.sum_map]; rfl
+              = ∑ i ∈ univ.map emb, γ i := by rw [Finset.sum_map]; rfl
             _ ≤ ∑ i : Fin q, γ i := Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
     rw [← hbi, Finset.card_biUnion (by
       intro α₁ _ α₂ _ hne
       exact Finset.disjoint_left.mpr fun γ h1 h2 =>
-        hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2))]
-    rw [← Finset.sum_attach (yExpSet ps t)]
-    refine Finset.sum_congr rfl fun α _ => ?_
+        hne ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2))]
+    rw [← sum_attach (yExpSet ps t)]
+    refine sum_congr rfl fun α _ => ?_
     apply Finset.card_bij
       (fun β _ => fun i : Fin q =>
         if h : es.length ≤ i.val ∧ i.val < es.length + ps.length then
@@ -8217,7 +8219,7 @@ noncomputable def prop_bases_right (t : ℕ)
         else β i)
     · intro β hβ
       rw [mem_topBoxLayer] at hβ
-      rw [Finset.mem_filter, mem_topBoxLayer]
+      rw [mem_filter, mem_topBoxLayer]
       have hβ_mid : ∀ i : Fin q, es.length ≤ i.val → i.val < es.length + ps.length → β i = 0 := by
         intro i h1 h2
         have hi := hβ.1 i
@@ -8243,37 +8245,37 @@ noncomputable def prop_bases_right (t : ℕ)
             have hnot2 : ¬ i.val < (es ++ ps).length := by simp; omega
             simp only [hnot2, ↓reduceDIte]; exact le_top
       ·
-        have hsplit := (Finset.sum_filter_add_sum_filter_not Finset.univ
+        have hsplit := (Finset.sum_filter_add_sum_filter_not univ
           (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length)
           (fun i : Fin q => if h : es.length ≤ i.val ∧ i.val < es.length + ps.length then
             α.1 ⟨i.val - es.length, by omega⟩ else β i)).symm
         rw [hsplit]
-        have hmid_sum : ∑ i ∈ Finset.univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length),
+        have hmid_sum : ∑ i ∈ univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length),
             (if h : es.length ≤ i.val ∧ i.val < es.length + ps.length then
               α.1 ⟨i.val - es.length, by omega⟩ else β i) = ∑ j : Fin ps.length, α.1 j := by
-          refine Finset.sum_bij (fun i hi => ⟨i.val - es.length, by
-            have := (Finset.mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
-          · intro _ _; exact Finset.mem_univ _
+          refine sum_bij (fun i hi => ⟨i.val - es.length, by
+            have := (mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
+          · intro _ _; exact mem_univ _
           · intro i₁ hi₁ i₂ hi₂ h
-            have h1 := (Finset.mem_filter.mp hi₁).2; have h2 := (Finset.mem_filter.mp hi₂).2
+            have h1 := (mem_filter.mp hi₁).2; have h2 := (mem_filter.mp hi₂).2
             have hv := congrArg Fin.val h; dsimp at hv; exact Fin.ext (by omega)
           · intro j _
             have hj := j.isLt
             refine ⟨⟨es.length + j.val, by omega⟩, by simp, Fin.ext (by simp)⟩
           · intro i hi
-            have h := (Finset.mem_filter.mp hi).2
+            have h := (mem_filter.mp hi).2
             simp [h]
-        have hout_sum : ∑ i ∈ Finset.univ.filter (fun i : Fin q => ¬ (es.length ≤ i.val ∧ i.val < es.length + ps.length)),
+        have hout_sum : ∑ i ∈ univ.filter (fun i : Fin q => ¬ (es.length ≤ i.val ∧ i.val < es.length + ps.length)),
             (if h : es.length ≤ i.val ∧ i.val < es.length + ps.length then
               α.1 ⟨i.val - es.length, by omega⟩ else β i) = ∑ i : Fin q, β i := by
-          have hβ_split := (Finset.sum_filter_add_sum_filter_not Finset.univ
+          have hβ_split := (Finset.sum_filter_add_sum_filter_not univ
             (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length) β).symm
           rw [hβ_split]
-          have h0 : ∑ i ∈ Finset.univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length), β i = 0 :=
-            Finset.sum_eq_zero fun i hi => hβ_mid i (Finset.mem_filter.mp hi).2.1 (Finset.mem_filter.mp hi).2.2
+          have h0 : ∑ i ∈ univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length), β i = 0 :=
+            sum_eq_zero fun i hi => hβ_mid i (mem_filter.mp hi).2.1 (mem_filter.mp hi).2.2
           rw [h0, zero_add]
-          refine Finset.sum_congr rfl fun i hi => ?_
-          simp [(Finset.mem_filter.mp hi).2]
+          refine sum_congr rfl fun i hi => ?_
+          simp [(mem_filter.mp hi).2]
         rw [hmid_sum, hout_sum, hβ.2]
         have hle := (mem_yExpSet.mp α.2).2; omega
       · ext j; dsimp only [proj]; simp
@@ -8291,7 +8293,7 @@ noncomputable def prop_bases_right (t : ℕ)
       · rw [hβ_mid β₁ hβ₁ i hmid.1 hmid.2, hβ_mid β₂ hβ₂ i hmid.1 hmid.2]
       · have h := congrFun heq i; simpa [hmid] using h
     · intro γ hγ
-      rcases Finset.mem_filter.mp hγ with ⟨hγ_box, hγ_proj⟩
+      rcases mem_filter.mp hγ with ⟨hγ_box, hγ_proj⟩
       rw [mem_topBoxLayer] at hγ_box
       let β : Fin q → ℕ := fun i =>
         if es.length ≤ i.val ∧ i.val < es.length + ps.length then 0 else γ i
@@ -8309,30 +8311,30 @@ noncomputable def prop_bases_right (t : ℕ)
               simpa only [hlt1, hlt2, ↓reduceDIte, List.getElem_append_left h1] using hi
             · have hnot2 : ¬ i.val < (es ++ List.replicate ps.length 1).length := by simp; omega
               simp only [hnot2, ↓reduceDIte]; exact le_top
-        · have hsplit := (Finset.sum_filter_add_sum_filter_not Finset.univ
+        · have hsplit := (Finset.sum_filter_add_sum_filter_not univ
             (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length) γ).symm
-          have hmid_eq : ∑ i ∈ Finset.univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length), γ i =
+          have hmid_eq : ∑ i ∈ univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length), γ i =
               ∑ j : Fin ps.length, α.1 j := by
             rw [← hγ_proj]
-            refine Finset.sum_bij (fun i hi => ⟨i.val - es.length, by
-              have := (Finset.mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
-            · intro _ _; exact Finset.mem_univ _
+            refine sum_bij (fun i hi => ⟨i.val - es.length, by
+              have := (mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
+            · intro _ _; exact mem_univ _
             · intro i₁ hi₁ i₂ hi₂ h
-              have h1 := (Finset.mem_filter.mp hi₁).2; have h2 := (Finset.mem_filter.mp hi₂).2
+              have h1 := (mem_filter.mp hi₁).2; have h2 := (mem_filter.mp hi₂).2
               have hv := congrArg Fin.val h; dsimp at hv; exact Fin.ext (by omega)
             · intro j _; have hj := j.isLt; exact ⟨⟨es.length + j.val, by omega⟩, by simp, Fin.ext (by simp)⟩
             · intro i hi
-              have h := (Finset.mem_filter.mp hi).2
+              have h := (mem_filter.mp hi).2
               dsimp only [proj]; congr 1; apply Fin.ext; dsimp; omega
           have hβ_eq : ∑ i : Fin q, β i =
-              ∑ i ∈ Finset.univ.filter (fun i : Fin q => ¬ (es.length ≤ i.val ∧ i.val < es.length + ps.length)), γ i := by
-            have hsp := (Finset.sum_filter_add_sum_filter_not Finset.univ
+              ∑ i ∈ univ.filter (fun i : Fin q => ¬ (es.length ≤ i.val ∧ i.val < es.length + ps.length)), γ i := by
+            have hsp := (Finset.sum_filter_add_sum_filter_not univ
               (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length) β).symm
             rw [hsp]
-            have h0 : ∑ i ∈ Finset.univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length), β i = 0 :=
-              Finset.sum_eq_zero fun i hi => by simp [β, (Finset.mem_filter.mp hi).2]
+            have h0 : ∑ i ∈ univ.filter (fun i : Fin q => es.length ≤ i.val ∧ i.val < es.length + ps.length), β i = 0 :=
+              sum_eq_zero fun i hi => by simp [β, (mem_filter.mp hi).2]
             rw [h0, zero_add]
-            refine Finset.sum_congr rfl fun i hi => by simp [β, (Finset.mem_filter.mp hi).2]
+            refine sum_congr rfl fun i hi => by simp [β, (mem_filter.mp hi).2]
           rw [hβ_eq]; omega
       · ext i
         dsimp only [β]
@@ -8368,7 +8370,7 @@ noncomputable def scalarQuotAddHom {q : ℕ} {K L D : Type*} [Field K] [Field L]
     (I_C.mkQ.toAddMonoidHom.comp φ.toAddMonoidHom)
     fun p hp => by
       change I_C.mkQ (φ p) = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]
       exact hI p hp
 lemma scalarQuotAddHom_mk {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K L]
     [DivisionRing D] [Algebra L D]
@@ -8387,7 +8389,7 @@ lemma scalarQuotAddHom_smul {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algeb
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [← quotient_mk_smul, scalarQuotAddHom_mk, scalarQuotAddHom_mk, ← map_smul]
   congr 1
-  rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_mul, embedScalar_C,
+  rw [smul_eq_C_mul, map_mul, map_C, map_mul, embedScalar_C,
     ← mul_nC_eq_op_smul]
   have hcomm : nC (algebraMap L D (algebraMap K L c)) *
       embedScalar (D := D) (MvPolynomial.map (algebraMap K L) p) =
@@ -8406,7 +8408,7 @@ noncomputable def extSubR {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra
 theorem finrank_extSubR {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K L]
     [DivisionRing D] [Algebra L D]
     {I₀ : Ideal (MvPolynomial (Fin q) K)}
-    {fs : List (MvPolynomial (Fin q) K)} (hI₀ : I₀ = Ideal.ofList fs)
+    {fs : List (MvPolynomial (Fin q) K)} (hI₀ : I₀ = ofList fs)
     {I_C : Submodule Dᵐᵒᵖ (NPoly q D)}
     (hIC_eq : I_C = nRightIdealOfList (fs.map fun f => embedScalar (D := D) (MvPolynomial.map (algebraMap K L) f)))
     (hI : ∀ p ∈ I₀, embedScalar (D := D) (MvPolynomial.map (algebraMap K L) p) ∈ I_C)
@@ -8429,22 +8431,22 @@ theorem finrank_extSubR {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K
     have hc (i : Fin q →₀ ℕ) : AddMonoidAlgebra.coeff (coord κ p) i = bD.repr (p.coeff i) κ := rfl
     rw [hcoord_apply, AddMonoidAlgebra.coeff_mul, MvPolynomial.coeff, AddMonoidAlgebra.coeff_mul,
       Finsupp.sum, Finsupp.sum]
-    simp only [Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    simp only [Finsupp.sum, map_sum, finsetSum_apply]
     have hsupp : (embedScalar (D := D) (MvPolynomial.map (algebraMap K L) f)).coeff.support = (AddMonoidAlgebra.coeff f).support := by
       ext a
-      simp only [Finsupp.mem_support_iff, embedScalar_coeff, MvPolynomial.coeff_map]
+      simp only [Finsupp.mem_support_iff, embedScalar_coeff, coeff_map]
       unfold MvPolynomial.coeff
       constructor
       · intro hne h0; exact hne (by erw [h0, map_zero, map_zero])
       · intro hne h0; exact hne ((algebraMap K L).injective ((algebraMap L D).injective (by simpa using h0)))
     rw [hsupp]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_subset (show (AddMonoidAlgebra.coeff (coord κ p)).support ⊆ p.coeff.support by
+    refine sum_congr rfl fun a _ => ?_
+    rw [sum_subset (show (AddMonoidAlgebra.coeff (coord κ p)).support ⊆ p.coeff.support by
       intro x hx; rw [Finsupp.mem_support_iff] at hx ⊢
       intro h0; exact hx (by rw [hc, h0, map_zero, Finsupp.zero_apply]))]
-    · refine Finset.sum_congr rfl fun b _ => ?_
+    · refine sum_congr rfl fun b _ => ?_
       split_ifs with hab
-      · rw [embedScalar_coeff, MvPolynomial.coeff_map]
+      · rw [embedScalar_coeff, coeff_map]
         have hsm : algebraMap L D (algebraMap K L (f.coeff a)) * p.coeff b = f.coeff a • p.coeff b := rfl
         rw [hsm, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hc]
         rfl
@@ -8460,7 +8462,7 @@ theorem finrank_extSubR {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K
     rw [hIC_eq] at hp
     rw [hI₀]
     unfold nRightIdealOfList at hp
-    refine Submodule.iSup_induction (motive := fun x => coord κ x ∈ Ideal.ofList fs) _ hp ?_
+    refine iSup_induction (motive := fun x => coord κ x ∈ ofList fs) _ hp ?_
       (by rw [hcoord_zero]; exact Ideal.zero_mem _)
       (fun x y hx hy => by rw [hcoord_add]; exact Ideal.add_mem _ hx hy)
     rintro i _ ⟨u, rfl⟩
@@ -8480,7 +8482,7 @@ theorem finrank_extSubR {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K
       simpa [w] using h
     have hmem_IC : (∑ j : Fin n, embedScalar (D := D) (MvPolynomial.map (algebraMap K L) (pU j)) *
         nC (c j).unop) ∈ I_C := by
-      rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sum]
+      rw [← Submodule.Quotient.mk_eq_zero, ← mkQ_apply, map_sum]
       have hterm : ∀ j : Fin n,
           I_C.mkQ (embedScalar (D := D) (MvPolynomial.map (algebraMap K L) (pU j)) * nC (c j).unop) =
           c j • scalarQuotAddHom hI (bU j).1 := fun j => by
@@ -8496,14 +8498,14 @@ theorem finrank_extSubR {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K
           ∑ j ∈ s, coord κ (embedScalar (D := D) (MvPolynomial.map (algebraMap K L) (pU j)) * nC (c j).unop) := by
         intro s; induction s using Finset.induction_on with
         | empty => simp [hcoord_zero]
-        | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hcoord_add, ih]
+        | @insert a s ha ih => rw [sum_insert ha, sum_insert ha, hcoord_add, ih]
       rw [hsum_c]
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       rw [hcoord_mul_K]
       have hnc : coord κ (nC (c j).unop : NPoly q D) = MvPolynomial.C (bD.repr (c j).unop κ) := by
         ext e; rw [hcoord_apply, nC_coeff, MvPolynomial.coeff_C]
         split_ifs <;> simp
-      rw [hnc, mul_comm, ← MvPolynomial.smul_eq_C_mul]
+      rw [hnc, mul_comm, ← smul_eq_C_mul]
     have hzero_repr : ∀ κ, bD.repr (c i).unop κ = 0 := by
       intro κ
       have hmem0 : (∑ j : Fin n, (bD.repr (c j).unop κ) • pU j) ∈ I₀ := by
@@ -8555,18 +8557,18 @@ theorem eq_scalar {q : ℕ} {K L D : Type*} [Field K] [Field L] [Algebra K L]
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [scalarQuotAddHom_mk, nQuotMulLeft_mk]
   unfold nLinearPencil
-  rw [Finset.sum_mul, map_sum]
+  rw [sum_mul, map_sum]
   refine Submodule.sum_mem _ fun i _ => ?_
   have hterm : I_C.mkQ (nX i * nC (b i) * embedScalar (D := D) (MvPolynomial.map (algebraMap K L) p)) =
       (op (b i) : Dᵐᵒᵖ) • scalarQuotAddHom hI (Ideal.Quotient.mk I₀ (MvPolynomial.X i * p)) := by
     rw [mul_assoc, ← embedScalar_comm, ← mul_assoc, mul_nC_eq_op_smul, map_smul,
       scalarQuotAddHom_mk]
     congr 2
-    rw [map_mul, map_mul, MvPolynomial.map_X, embedScalar_X]
+    rw [map_mul, map_mul, map_X, embedScalar_X]
   rw [hterm]
   refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
   refine ⟨Ideal.Quotient.mk I₀ (MvPolynomial.X i * p), ?_, rfl⟩
-  exact Submodule.mem_iSup_of_mem i ⟨Ideal.Quotient.mk I₀ p, hxU, by simp⟩
+  exact mem_iSup_of_mem i ⟨Ideal.Quotient.mk I₀ p, hxU, by simp⟩
 end ScalarExtension
 end EGH
 
@@ -8592,19 +8594,6 @@ lemma nLinShadowR_le_nQuotPieceR {q : ℕ} {D : Type*} [DivisionRing D]
   change nIsHomogeneous (nX i * p) (t + 1)
   rw [← heq]
   exact (nIsHomogeneous_nX i).mul hp
-noncomputable def nQuotMulRight {q : ℕ} {D : Type*} [DivisionRing D]
-    (N : Submodule D (NPoly q D)) (a : NPoly q D)
-    (hN_mul : ∀ p ∈ N, p * a ∈ N) :
-    (NPoly q D ⧸ N) →ₗ[D] (NPoly q D ⧸ N) :=
-  N.liftQ (N.mkQ.comp (nMulRight a)) fun p hp => by
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, nMulRight_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero]
-    exact hN_mul p hp
-noncomputable def nLinShadowL {q : ℕ} {D : Type*} [DivisionRing D]
-    (N : Submodule D (NPoly q D))
-    (hN_X : ∀ i : Fin q, ∀ p ∈ N, p * nX i ∈ N)
-    (U : Submodule D (NPoly q D ⧸ N)) : Submodule D (NPoly q D ⧸ N) :=
-  ⨆ i : Fin q, U.map (nQuotMulRight N (nX i) (hN_X i))
 lemma nRightIdealOfList_mul_X {q : ℕ} {D : Type*} [DivisionRing D]
     (as : List (NPoly q D)) (i : Fin q) :
     ∀ p ∈ nRightIdealOfList as, nX i * p ∈ nRightIdealOfList as :=
@@ -8614,11 +8603,11 @@ lemma nLeftIdealOfList_mul_X {q : ℕ} {D : Type*} [DivisionRing D]
     ∀ p ∈ nLeftIdealOfList as, p * nX i ∈ nLeftIdealOfList as := by
   intro p hp
   unfold nLeftIdealOfList at hp ⊢
-  refine Submodule.iSup_induction (motive := fun x => x * nX i ∈ _) _ hp ?_
+  refine iSup_induction (motive := fun x => x * nX i ∈ _) _ hp ?_
     (by rw [zero_mul]; exact Submodule.zero_mem _)
     (fun x y hx hy => by rw [add_mul]; exact Submodule.add_mem _ hx hy)
   rintro j _ ⟨u, rfl⟩
-  refine Submodule.mem_iSup_of_mem j ⟨u * nX i, ?_⟩
+  refine mem_iSup_of_mem j ⟨u * nX i, ?_⟩
   simp only [nMulRight_apply, mul_assoc, nX_comm_all i]
 lemma SectionData.I_V_mul_X {q : ℕ} {L : Type*} [Field L] {D : Type*} [DivisionRing D] [Algebra L D]
     {es ps : List ℕ} (S : SectionData q L D es ps) (i : Fin q) :
@@ -8638,12 +8627,6 @@ def SecQ_right_for {L : Type*} [Field L] {D : Type*} [DivisionRing D] [Algebra L
     U ≤ nQuotPieceR S.I_V t →
     topBoxShadowFn (degBounds es.length es) t (Module.finrank Dᵐᵒᵖ U) ≤
       Module.finrank Dᵐᵒᵖ (nLinShadowR S.I_V S.I_V_mul_X U)
-def SecQ_left_for {L : Type*} [Field L] {D : Type*} [DivisionRing D] [Algebra L D]
-    {es ps : List ℕ} (S : SectionData (es.length + ps.length) L D es ps) : Prop :=
-  ∀ (t : ℕ) (U : Submodule D (NPoly (es.length + ps.length) D ⧸ S.I_Vl)),
-    U ≤ nQuotPieceL S.I_Vl t →
-    topBoxShadowFn (degBounds es.length es) t (Module.finrank D U) ≤
-      Module.finrank D (nLinShadowL S.I_Vl S.I_Vl_mul_X U)
 def SecQ.{u, v} (es : List ℕ) : Prop :=
   ∀ (L : Type u) [Field L] (D : Type v) [DivisionRing D] [Algebra L D]
     (ps : List ℕ) (S : SectionData (es.length + ps.length) L D es ps),
@@ -8670,12 +8653,12 @@ noncomputable def SectionData.leftToOpRightEquiv {q : ℕ} {L : Type*} [Field L]
     rw [← nPolyOpEquiv_embedScalar, RingEquiv.symm_apply_apply]
   let fwd : (NPoly q D ⧸ S.I_Vl) →ₛₗ[(opOpRingEquiv D).toRingHom] (NPoly q Dᵐᵒᵖ ⧸ S.toOp.I_V) :=
     S.I_Vl.liftQ (S.toOp.I_V.mkQ.comp nPolyOpLinearEquiv.toLinearMap) fun p hp => by
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply,
         Submodule.Quotient.mk_eq_zero, ← hmap_eq]
       exact ⟨p, hp, rfl⟩
   let bwd : (NPoly q Dᵐᵒᵖ ⧸ S.toOp.I_V) →ₛₗ[(opOpRingEquiv D).symm.toRingHom] (NPoly q D ⧸ S.I_Vl) :=
     S.toOp.I_V.liftQ (S.I_Vl.mkQ.comp nPolyOpLinearEquiv.symm.toLinearMap) fun p hp => by
-      simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
       rw [← hmap_eq] at hp
       rcases hp with ⟨p₀, hp₀, rfl⟩
@@ -8799,7 +8782,7 @@ lemma finrank_eq_sum_graded_layers {K V : Type*} [DivisionRing K] [AddCommGroup 
         exact not_lt_of_ge hle hba
       have hT'_eq : T' = s.filter (fun j => key j < key m) := by
         ext j
-        simp only [T', Finset.mem_erase, Finset.mem_filter]
+        simp only [T', Finset.mem_erase, mem_filter]
         constructor
         · rintro ⟨hne, hjT⟩
           exact ⟨hTs hjT, lt_of_le_of_ne (hm_max j hjT) (fun h => hne (hkey h))⟩
@@ -8892,17 +8875,17 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     rw [List.mem_replicate] at hb; rw [hb.2]; exact le_of_lt (hes_lt a ha)
   rw [prop_shadow hlen_ds (by simp [ds, ps]) hpos_ds hmono_ds hhom hreg]
   intro t U hU
-  have hI_mem : ∀ p ∈ Ideal.ofList fs,
+  have hI_mem : ∀ p ∈ ofList fs,
       embedScalar (D := D) (MvPolynomial.map (algebraMap K L) p) ∈ SD.I_C := by
     intro p hp
     rw [hIC_eq]
-    unfold Ideal.ofList at hp
-    refine Submodule.span_induction ?_ (by simp)
+    unfold ofList at hp
+    refine span_induction ?_ (by simp)
       (fun x y _ _ hx hy => by rw [map_add, map_add]; exact Submodule.add_mem _ hx hy) ?_ hp
     · intro g hg
       rw [Set.mem_ofPred_eq, List.mem_iff_getElem] at hg
       rcases hg with ⟨i, hi, rfl⟩
-      refine Submodule.mem_iSup_of_mem ⟨i, by simp [hi]⟩ ⟨1, ?_⟩
+      refine mem_iSup_of_mem ⟨i, by simp [hi]⟩ ⟨1, ?_⟩
       simp [nMulLeft_apply]
     · intro a x _ hx
       rw [smul_eq_mul, map_mul, map_mul]
@@ -8921,7 +8904,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       nQuotPieceR SD.I_C s →ₗ[Dᵐᵒᵖ] nQuotPieceR SD.I_V (s - ∑ j, α.1 j) :=
     { toFun := fun x => ∑ k, ((bC s).repr x ⟨α, k⟩) • (bV (s - ∑ j, α.1 j) k)
       map_add' := fun x₁ x₂ => by
-        simp only [map_add, Finsupp.coe_add, Pi.add_apply, add_smul, Finset.sum_add_distrib]
+        simp only [map_add, Finsupp.coe_add, Pi.add_apply, add_smul, sum_add_distrib]
       map_smul' := fun c x => by
         simp only [RingHom.id_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_assoc,
           Finset.smul_sum] }
@@ -8933,24 +8916,24 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     dsimp only [coord, LinearMap.coe_mk, AddHom.coe_mk]
     by_cases h : α = β
     · subst h; simp only [↓reduceDIte]
-      rw [Finset.sum_eq_single k]
+      rw [sum_eq_single k]
       · simp
       · intro k' _ hne
         have hne' : (⟨α, k'⟩ : Σ γ : yExpSet ps s,
             Fin (Module.finrank Dᵐᵒᵖ (nQuotPieceR SD.I_V (s - ∑ j, γ.1 j)))) ≠ ⟨α, k⟩ :=
           fun he => hne (eq_of_heq (Sigma.mk.inj he).2)
-        rw [(bC s).repr_self, Finsupp.single_eq_of_ne hne', zero_smul]
-      · intro hnot; exact absurd (Finset.mem_univ k) hnot
+        rw [(bC s).repr_self, single_eq_of_ne hne', zero_smul]
+      · intro hnot; exact absurd (mem_univ k) hnot
     · simp only [h, ↓reduceDIte]
-      refine Finset.sum_eq_zero fun k' _ => ?_
+      refine sum_eq_zero fun k' _ => ?_
       have hne' : (⟨α, k'⟩ : Σ γ : yExpSet ps s,
           Fin (Module.finrank Dᵐᵒᵖ (nQuotPieceR SD.I_V (s - ∑ j, γ.1 j)))) ≠ ⟨β, k⟩ :=
         fun he => h (congrArg Sigma.fst he)
-      rw [(bC s).repr_self, Finsupp.single_eq_of_ne hne', zero_smul]
+      rw [(bC s).repr_self, single_eq_of_ne hne', zero_smul]
   let liftVec (s : ℕ) : nQuotPieceR SD.I_V s →ₗ[Dᵐᵒᵖ] NPoly q D :=
     { toFun := fun v => ∑ k, ((bV s).repr v k) • liftV s k
       map_add' := fun v₁ v₂ => by
-        simp only [map_add, Finsupp.coe_add, Pi.add_apply, add_smul, Finset.sum_add_distrib]
+        simp only [map_add, Finsupp.coe_add, Pi.add_apply, add_smul, sum_add_distrib]
       map_smul' := fun c v => by
         simp only [RingHom.id_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_assoc,
           Finset.smul_sum] }
@@ -8959,14 +8942,14 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       intro S; induction S using Finset.induction_on with
       | empty => simp [nIsHomogeneous_zero]
       | @insert a S ha ih =>
-        rw [Finset.sum_insert ha]; exact ((hlift_hom s a).smul_right _).add ih
-    exact h1 Finset.univ
+        rw [sum_insert ha]; exact ((hlift_hom s a).smul_right _).add ih
+    exact h1 univ
   have hliftVec_mk : ∀ s v, SD.I_V.mkQ (liftVec s v) = v.1 := fun s v => by
     dsimp only [liftVec, LinearMap.coe_mk, AddHom.coe_mk]
     rw [map_sum]
     have h1 := congrArg Subtype.val ((bV s).sum_repr v)
     rw [← h1, AddSubmonoidClass.coe_finsetSum]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine sum_congr rfl fun k _ => ?_
     rw [map_smul, hlift_mk]; rfl
   have hbC_expand : ∀ (s : ℕ) (x : nQuotPieceR SD.I_C s),
       x.1 = ∑ γ : yExpSet ps s, SD.I_C.mkQ (SD.yProd γ.1 * liftVec (s - ∑ j, γ.1 j) (coord s γ x)) := by
@@ -8974,17 +8957,17 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     have h1 := congrArg Subtype.val ((bC s).sum_repr x)
     rw [← h1]
     simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun γ _ => ?_
+    refine sum_congr rfl fun γ _ => ?_
     dsimp only [liftVec, coord, LinearMap.coe_mk, AddHom.coe_mk]
     have hrepr : ∀ k', (bV (s - ∑ j, γ.1 j)).repr
         (∑ k, ((bC s).repr x ⟨γ, k⟩) • bV (s - ∑ j, γ.1 j) k) k' = (bC s).repr x ⟨γ, k'⟩ := fun k' => by
-      rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_eq_single k']
-      · rw [map_smul, (bV _).repr_self, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+      rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, sum_eq_single k']
+      · rw [map_smul, (bV _).repr_self, Finsupp.smul_apply, single_eq_same, smul_eq_mul, mul_one]
       · intro k _ hne
-        rw [map_smul, (bV _).repr_self, Finsupp.smul_apply, Finsupp.single_eq_of_ne (Ne.symm hne), smul_zero]
-      · intro hnot; exact absurd (Finset.mem_univ k') hnot
-    rw [Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
+        rw [map_smul, (bV _).repr_self, Finsupp.smul_apply, single_eq_of_ne (Ne.symm hne), smul_zero]
+      · intro hnot; exact absurd (mem_univ k') hnot
+    rw [mul_sum, map_sum]
+    refine sum_congr rfl fun k _ => ?_
     rw [hrepr k, ← MulOpposite.op_unop (((bC s).repr x) ⟨γ, k⟩), ← mul_nC_eq_op_smul, ← mul_assoc,
       mul_nC_eq_op_smul, MulOpposite.op_unop, map_smul, SD.prop_bases_right_apply]
   have hcoord_of_yProd_lift : ∀ (s : ℕ) (γ : yExpSet ps s) (v : nQuotPieceR SD.I_V (s - ∑ j, γ.1 j)),
@@ -8998,8 +8981,8 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     have helem_eq : elem = ∑ k, ((bV (s - ∑ j, γ.1 j)).repr v k) • bC s ⟨γ, k⟩ := by
       apply Subtype.ext
       simp only [elem, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, liftVec,
-        LinearMap.coe_mk, AddHom.coe_mk, Finset.mul_sum, map_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
+        LinearMap.coe_mk, AddHom.coe_mk, mul_sum, map_sum]
+      refine sum_congr rfl fun k _ => ?_
       rw [← MulOpposite.op_unop (((bV (s - ∑ j, γ.1 j)).repr v) k), ← mul_nC_eq_op_smul,
         ← mul_assoc, mul_nC_eq_op_smul, MulOpposite.op_unop, map_smul, SD.prop_bases_right_apply]
     rw [helem_eq, map_sum]
@@ -9011,7 +8994,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       simp_rw [hterm]
       exact (bV (s - ∑ j, α.1 j)).sum_repr v
     · simp only [h, ↓reduceDIte]
-      refine Finset.sum_eq_zero fun k _ => ?_
+      refine sum_eq_zero fun k _ => ?_
       rw [map_smul, hcoord_basis s α γ k]
       simp only [h, ↓reduceDIte, smul_zero]
   have hcoord_yProd_IV : ∀ (s : ℕ) (γ : yExpSet ps s) (p : NPoly q D)
@@ -9022,7 +9005,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     have hdecomp : ∃ (gpart : NPoly q D) (ws : Fin ps.length → NPoly q D),
         gpart ∈ SD.I_C ∧ p = gpart + ∑ j : Fin ps.length, SD.Y j * ws j := by
       unfold SectionData.I_V nRightIdealOfList at hp_IV
-      refine Submodule.iSup_induction
+      refine iSup_induction
         (motive := fun y => ∃ (gpart : NPoly q D) (ws : Fin ps.length → NPoly q D),
           gpart ∈ SD.I_C ∧ y = gpart + ∑ j : Fin ps.length, SD.Y j * ws j)
         _ hp_IV ?_ ⟨0, fun _ => 0, Submodule.zero_mem _, by simp⟩ ?_
@@ -9031,21 +9014,21 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         · refine ⟨(SD.gs.map (embedScalar (D := D)) ++ SD.Ys)[i.val] * u, fun _ => 0, ?_, by simp [nMulLeft_apply]⟩
           rw [List.getElem_append_left (by simp; omega), List.getElem_map]
           unfold SectionData.I_C nRightIdealOfList
-          refine Submodule.mem_iSup_of_mem ⟨i.val, by simp; omega⟩ ⟨u, ?_⟩
+          refine mem_iSup_of_mem ⟨i.val, by simp; omega⟩ ⟨u, ?_⟩
           simp [nMulLeft_apply, List.getElem_append_left (show i.val < (SD.gs.map (embedScalar (D := D))).length by simp; omega)]
         · let j₀ : Fin ps.length := ⟨i.val - SD.gs.length, by
             have htot : (SD.gs.map (embedScalar (D := D)) ++ SD.Ys).length = SD.gs.length + ps.length := by
               rw [List.length_append, List.length_map, SD.hYs_len]
             have := i.isLt; omega⟩
           refine ⟨0, fun j => if j = j₀ then u else 0, Submodule.zero_mem _, ?_⟩
-          rw [zero_add, Finset.sum_eq_single j₀]
+          rw [zero_add, sum_eq_single j₀]
           · simp only [↓reduceIte, nMulLeft_apply, j₀, SectionData.Y]
             rw [List.getElem_append_right (by simp; omega)]; simp
           · intro j _ hne; simp [hne]
-          · intro hnot; exact absurd (Finset.mem_univ j₀) hnot
+          · intro hnot; exact absurd (mem_univ j₀) hnot
       · rintro y₁ y₂ ⟨g₁, w₁, hg₁, rfl⟩ ⟨g₂, w₂, hg₂, rfl⟩
         refine ⟨g₁ + g₂, fun j => w₁ j + w₂ j, SD.I_C.add_mem hg₁ hg₂, ?_⟩
-        simp only [mul_add, Finset.sum_add_distrib]; abel
+        simp only [mul_add, sum_add_distrib]; abel
     rcases hdecomp with ⟨gpart, ws, hgpart, hp_eq⟩
     have hIC_hom : IsHomogSubR SD.I_C := by
       have hgs_len := SD.hgs_len
@@ -9072,13 +9055,13 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         | zero =>
           intro β h0 u hu
           have hβ0 : β = fun _ => 0 := funext fun j =>
-            (Finset.sum_eq_zero_iff.mp h0) j (Finset.mem_univ j)
+            (Finset.sum_eq_zero_iff.mp h0) j (mem_univ j)
           rw [hβ0, SD.yProd_zero, one_mul]; exact hu
         | succ n ih =>
           intro β hsum u hu
           have hex : ∃ j : Fin ps.length, 0 < β j := by
             by_contra hall; push Not at hall
-            have : ∑ j, β j = 0 := Finset.sum_eq_zero fun j _ => Nat.eq_zero_of_le_zero (hall j)
+            have : ∑ j, β j = 0 := sum_eq_zero fun j _ => Nat.eq_zero_of_le_zero (hall j)
             omega
           rcases hex with ⟨j, hj⟩
           let β' := decCoord β j
@@ -9102,13 +9085,13 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             intro S; induction S using Finset.induction_on with
             | empty => simp [nHomogComp_zero]
             | @insert j S hj ih =>
-              rw [Finset.sum_insert hj, nHomogComp_add, ih, add_zero,
+              rw [sum_insert hj, nHomogComp_add, ih, add_zero,
                 nHomogComp_mul_homog_left (SD.Y_hom j)]; simp
-          exact hs Finset.univ
+          exact hs univ
         rw [hsum0, add_zero] at h1
         rw [h1]; exact hIC_hom gpart hgpart 0
       have hx0 : x = 0 := by
-        apply Subtype.ext; rw [hx, ZeroMemClass.coe_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+        apply Subtype.ext; rw [hx, ZeroMemClass.coe_zero, mkQ_apply, Submodule.Quotient.mk_eq_zero]
         exact hIC_mul_yProd γ.1 p hp_IC
       rw [hx0, map_zero]
     | succ deg' =>
@@ -9123,9 +9106,9 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
           intro S; induction S using Finset.induction_on with
           | empty => simp [nHomogComp_zero]
           | @insert j S hj ih =>
-            rw [Finset.sum_insert hj, Finset.sum_insert hj, nHomogComp_add, ih,
+            rw [sum_insert hj, sum_insert hj, nHomogComp_add, ih,
               nHomogComp_mul_homog_left (SD.Y_hom j)]; simp
-        rw [hsum Finset.univ] at h1; exact h1
+        rw [hsum univ] at h1; exact h1
       have hx_sum : x = ∑ j : Fin ps.length,
           ⟨SD.I_C.mkQ (SD.yProd (incCoord γ.1 j) * nHomogComp deg' (ws j)),
             ⟨SD.yProd (incCoord γ.1 j) * nHomogComp deg' (ws j), by
@@ -9135,10 +9118,10 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         apply Subtype.ext
         rw [hx, hcomp, mul_add, map_add]
         have hg0 : SD.I_C.mkQ (SD.yProd γ.1 * nHomogComp (deg' + 1) gpart) = 0 := by
-          rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+          rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]
           exact hIC_mul_yProd γ.1 _ (hIC_hom gpart hgpart _)
-        rw [hg0, zero_add, Finset.mul_sum, map_sum, AddSubmonoidClass.coe_finsetSum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [hg0, zero_add, mul_sum, map_sum, AddSubmonoidClass.coe_finsetSum]
+        refine sum_congr rfl fun j _ => ?_
         have hcomm_yProd : ∀ (j : Fin ps.length) (β : Fin ps.length → ℕ),
             SD.yProd β * SD.Y j = SD.Y j * SD.yProd β := by
           intro j β
@@ -9147,13 +9130,13 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             intro n; induction n with
             | zero =>
               intro β h0
-              have hβ0 : β = fun _ => 0 := funext fun i => (Finset.sum_eq_zero_iff.mp h0) i (Finset.mem_univ i)
+              have hβ0 : β = fun _ => 0 := funext fun i => (Finset.sum_eq_zero_iff.mp h0) i (mem_univ i)
               rw [hβ0, SD.yProd_zero, one_mul, mul_one]
             | succ n ih =>
               intro β hsum
               have hex : ∃ i : Fin ps.length, 0 < β i := by
                 by_contra hall; push Not at hall
-                have : ∑ i, β i = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+                have : ∑ i, β i = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
                 omega
               rcases hex with ⟨i, hi⟩
               let β' := decCoord β i
@@ -9168,7 +9151,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
           exact hind (∑ i, β i) β rfl
         rw [← mul_assoc, hcomm_yProd j γ.1, SD.yProd_comm_Y j]
       rw [hx_sum, map_sum]
-      refine Finset.sum_eq_zero fun j _ => ?_
+      refine sum_eq_zero fun j _ => ?_
       let wjC : nQuotPieceR SD.I_C deg' :=
         ⟨SD.I_C.mkQ (nHomogComp deg' (ws j)), ⟨nHomogComp deg' (ws j), nHomogComp_isHomogeneous deg' (ws j), rfl⟩⟩
       have hwj_exp := hbC_expand deg' wjC
@@ -9191,7 +9174,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
                   have h1 : (∑ i : Fin (List.replicate r d).length, (incCoord γ.1 j i + β.1 i)) =
                       (∑ i, γ.1 i) + 1 + ∑ i, β.1 i := by
                     change (∑ i : Fin ps.length, (incCoord γ.1 j i + β.1 i)) = _
-                    rw [Finset.sum_add_distrib, incCoord_sum]
+                    rw [sum_add_distrib, incCoord_sum]
                   rw [h1]; omega), rfl⟩⟩ := by
         have hyProd_add : ∀ α₁ α₂ : Fin ps.length → ℕ,
             SD.yProd α₁ * SD.yProd α₂ = SD.yProd (fun i => α₁ i + α₂ i) := by
@@ -9201,13 +9184,13 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             intro n; induction n with
             | zero =>
               intro α₁ h0
-              have hα0 : α₁ = fun _ => 0 := funext fun i => (Finset.sum_eq_zero_iff.mp h0) i (Finset.mem_univ i)
+              have hα0 : α₁ = fun _ => 0 := funext fun i => (Finset.sum_eq_zero_iff.mp h0) i (mem_univ i)
               rw [hα0, SD.yProd_zero, one_mul]; simp
             | succ n ih =>
               intro α₁ hsum
               have hex : ∃ i : Fin ps.length, 0 < α₁ i := by
                 by_contra hall; push Not at hall
-                have : ∑ i, α₁ i = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+                have : ∑ i, α₁ i = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
                 omega
               rcases hex with ⟨i, hi⟩
               let α₁' := decCoord α₁ i
@@ -9226,31 +9209,31 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         rw [AddSubmonoidClass.coe_finsetSum]
         have hdiff_IC : nHomogComp deg' (ws j) -
             ∑ β : yExpSet ps deg', SD.yProd β.1 * liftVec (deg' - ∑ i, β.1 i) (coord deg' β wjC) ∈ SD.I_C := by
-          rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum]
+          rw [← Submodule.Quotient.mk_eq_zero, ← mkQ_apply, map_sub, map_sum]
           exact sub_eq_zero.mpr hwj_exp
         have hmul_IC := hIC_mul_yProd (incCoord γ.1 j) _ hdiff_IC
-        rw [mul_sub, Finset.mul_sum, ← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply,
+        rw [mul_sub, mul_sum, ← Submodule.Quotient.mk_eq_zero, ← mkQ_apply,
           map_sub, map_sum, sub_eq_zero] at hmul_IC
         dsimp only
         rw [hmul_IC]
-        refine Finset.sum_congr rfl fun β _ => ?_
+        refine sum_congr rfl fun β _ => ?_
         rw [← mul_assoc, hyProd_add]
       rw [hterm_eq, map_sum]
-      refine Finset.sum_eq_zero fun β _ => ?_
+      refine sum_eq_zero fun β _ => ?_
       let δ : Fin ps.length → ℕ := fun i => incCoord γ.1 j i + β.1 i
       by_cases hδ_in : ∀ i : Fin ps.length, δ i < ps[i.val]
       · have hδ_mem : δ ∈ yExpSet ps s := by
           rw [mem_yExpSet]
           have hle := (mem_yExpSet.mp γ.2).2
           have hleβ := (mem_yExpSet.mp β.2).2
-          exact ⟨hδ_in, by dsimp only [δ]; rw [Finset.sum_add_distrib, incCoord_sum]; omega⟩
+          exact ⟨hδ_in, by dsimp only [δ]; rw [sum_add_distrib, incCoord_sum]; omega⟩
         have hdeg_eq : s - ∑ i, δ i = deg' - ∑ i, β.1 i := by
-          dsimp only [δ]; rw [Finset.sum_add_distrib, incCoord_sum]; omega
+          dsimp only [δ]; rw [sum_add_distrib, incCoord_sum]; omega
         have hne_αδ : α ≠ ⟨δ, hδ_mem⟩ := by
           intro heq
           have hsum_eq : ∑ i, α.1 i = ∑ i, δ i := by rw [heq]
           have hsum_δ : ∑ i, δ i = ∑ i, γ.1 i + 1 + ∑ i, β.1 i := by
-            dsimp only [δ]; rw [Finset.sum_add_distrib, incCoord_sum]
+            dsimp only [δ]; rw [sum_add_distrib, incCoord_sum]
           omega
         have hmem_δ : SD.I_C.mkQ (SD.yProd δ * liftVec (deg' - ∑ i, β.1 i) (coord deg' β wjC)) ∈
             nQuotPieceR SD.I_C s := ⟨SD.yProd δ * liftVec (deg' - ∑ i, β.1 i) (coord deg' β wjC),
@@ -9259,7 +9242,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             have hleβ := (mem_yExpSet.mp β.2).2
             have h1 : (∑ i : Fin (List.replicate r d).length, δ i) = (∑ i, γ.1 i) + 1 + ∑ i, β.1 i := by
               change (∑ i : Fin ps.length, (incCoord γ.1 j i + β.1 i)) = _
-              rw [Finset.sum_add_distrib, incCoord_sum]
+              rw [sum_add_distrib, incCoord_sum]
             rw [h1]; omega), rfl⟩
         have hmem_δ' : SD.I_C.mkQ (SD.yProd δ * liftVec (s - ∑ i, δ i) (hdeg_eq.symm ▸ coord deg' β wjC)) ∈
             nQuotPieceR SD.I_C s := ⟨SD.yProd δ * liftVec (s - ∑ i, δ i) (hdeg_eq.symm ▸ coord deg' β wjC),
@@ -9283,12 +9266,12 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             have hleβ := (mem_yExpSet.mp β.2).2
             have h1 : (∑ i : Fin (List.replicate r d).length, δ i) = (∑ i, γ.1 i) + 1 + ∑ i, β.1 i := by
               change (∑ i : Fin ps.length, (incCoord γ.1 j i + β.1 i)) = _
-              rw [Finset.sum_add_distrib, incCoord_sum]
+              rw [sum_add_distrib, incCoord_sum]
             rw [h1]; omega), rfl⟩
         have hzero : (⟨SD.I_C.mkQ (SD.yProd δ * liftVec (deg' - ∑ i, β.1 i) (coord deg' β wjC)), hmem_δ⟩ :
             nQuotPieceR SD.I_C s) = 0 := by
           apply Subtype.ext; dsimp only
-          rw [ZeroMemClass.coe_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+          rw [ZeroMemClass.coe_zero, mkQ_apply, Submodule.Quotient.mk_eq_zero]
           exact SD.yProd_mem_I_C_of_ge hi₀ _
         rw [hzero, map_zero]
   have hUD_le : extSubR hI_mem U ≤ nQuotPieceR SD.I_C t := by
@@ -9298,7 +9281,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     rw [mem_coe_homogPiece] at hp
     exact ⟨embedScalar (MvPolynomial.map (algebraMap K L) p),
       nIsHomogeneous_embedScalar (hp.map (algebraMap K L)), rfl⟩
-  have hWD_le : extSubR hI_mem (linShadow (Ideal.ofList fs) U) ≤ nQuotPieceR SD.I_C (t + 1) := by
+  have hWD_le : extSubR hI_mem (linShadow (ofList fs) U) ≤ nQuotPieceR SD.I_C (t + 1) := by
     unfold extSubR; rw [Submodule.span_le]
     rintro _ ⟨x, hxU, rfl⟩
     rcases linShadow_le_quotHomogPiece hU hxU with ⟨p, hp, rfl⟩
@@ -9308,10 +9291,10 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
   let U_sub : Submodule Dᵐᵒᵖ (nQuotPieceR SD.I_C t) :=
     (extSubR hI_mem U).comap (nQuotPieceR SD.I_C t).subtype
   let W_sub : Submodule Dᵐᵒᵖ (nQuotPieceR SD.I_C (t + 1)) :=
-    (extSubR hI_mem (linShadow (Ideal.ofList fs) U)).comap (nQuotPieceR SD.I_C (t + 1)).subtype
+    (extSubR hI_mem (linShadow (ofList fs) U)).comap (nQuotPieceR SD.I_C (t + 1)).subtype
   have hU_fin : FiniteDimensional K U :=
     Module.Finite.of_injective (Submodule.inclusion hU) (Submodule.inclusion_injective _)
-  have hlin_fin : FiniteDimensional K (linShadow (Ideal.ofList fs) U) :=
+  have hlin_fin : FiniteDimensional K (linShadow (ofList fs) U) :=
     Module.Finite.of_injective (Submodule.inclusion (linShadow_le_quotHomogPiece hU))
       (Submodule.inclusion_injective _)
   have hdim_U_sub : Module.finrank Dᵐᵒᵖ U_sub = Module.finrank K U := by
@@ -9319,17 +9302,17 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       Submodule.map_comap_eq_self (by rwa [Submodule.range_subtype])
     rw [← finrank_map_of_injective _ (Submodule.subtype_injective _) U_sub, hmap]
     exact finrank_extSubR rfl hIC_eq hI_mem U
-  have hdim_W_sub : Module.finrank Dᵐᵒᵖ W_sub = Module.finrank K (linShadow (Ideal.ofList fs) U) := by
+  have hdim_W_sub : Module.finrank Dᵐᵒᵖ W_sub = Module.finrank K (linShadow (ofList fs) U) := by
     have hmap : W_sub.map (nQuotPieceR SD.I_C (t + 1)).subtype =
-        extSubR hI_mem (linShadow (Ideal.ofList fs) U) :=
+        extSubR hI_mem (linShadow (ofList fs) U) :=
       Submodule.map_comap_eq_self (by rwa [Submodule.range_subtype])
     rw [← finrank_map_of_injective _ (Submodule.subtype_injective _) W_sub, hmap]
-    exact finrank_extSubR rfl hIC_eq hI_mem (linShadow (Ideal.ofList fs) U)
+    exact finrank_extSubR rfl hIC_eq hI_mem (linShadow (ofList fs) U)
   let F_U (α : yExpSet ps t) : Submodule Dᵐᵒᵖ (nQuotPieceR SD.I_C t) :=
-    U_sub ⊓ ⨅ β ∈ (Finset.univ : Finset (yExpSet ps t)).filter (fun β => grlexKey β.1 < grlexKey α.1),
+    U_sub ⊓ ⨅ β ∈ (univ : Finset (yExpSet ps t)).filter (fun β => grlexKey β.1 < grlexKey α.1),
       LinearMap.ker (coord t β)
   let F_W (α : yExpSet ps (t + 1)) : Submodule Dᵐᵒᵖ (nQuotPieceR SD.I_C (t + 1)) :=
-    W_sub ⊓ ⨅ β ∈ (Finset.univ : Finset (yExpSet ps (t + 1))).filter (fun β => grlexKey β.1 < grlexKey α.1),
+    W_sub ⊓ ⨅ β ∈ (univ : Finset (yExpSet ps (t + 1))).filter (fun β => grlexKey β.1 < grlexKey α.1),
       LinearMap.ker (coord (t + 1) β)
   let U_layer (α : yExpSet ps t) : Submodule Dᵐᵒᵖ (NPoly q D ⧸ SD.I_V) :=
     ((F_U α).map (coord t α)).map (nQuotPieceR SD.I_V (t - ∑ j, α.1 j)).subtype
@@ -9337,30 +9320,30 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
     ((F_W α).map (coord (t + 1) α)).map (nQuotPieceR SD.I_V (t + 1 - ∑ j, α.1 j)).subtype
   have hdim_U_layers : Module.finrank K U = ∑ α : yExpSet ps t, Module.finrank Dᵐᵒᵖ (U_layer α) := by
     rw [← hdim_U_sub]
-    have htele := finrank_eq_sum_graded_layers (Finset.univ : Finset (yExpSet ps t))
+    have htele := finrank_eq_sum_graded_layers (univ : Finset (yExpSet ps t))
       (fun α : yExpSet ps t => grlexKey α.1)
       (fun α β h => Subtype.ext (grlexKey_injective h))
       (fun α => nQuotPieceR SD.I_V (t - ∑ j, α.1 j)) (coord t) U_sub (by
         intro x _ h0
         apply Subtype.ext; rw [hbC_expand t x]
-        refine Finset.sum_eq_zero fun γ _ => ?_
-        rw [h0 γ (Finset.mem_univ γ), map_zero, mul_zero, map_zero])
+        refine sum_eq_zero fun γ _ => ?_
+        rw [h0 γ (mem_univ γ), map_zero, mul_zero, map_zero])
     rw [htele]
-    refine Finset.sum_congr rfl fun α _ => ?_
+    refine sum_congr rfl fun α _ => ?_
     rw [finrank_map_of_injective _ (Submodule.subtype_injective _)]
-  have hdim_W_layers : Module.finrank K (linShadow (Ideal.ofList fs) U) =
+  have hdim_W_layers : Module.finrank K (linShadow (ofList fs) U) =
       ∑ α : yExpSet ps (t + 1), Module.finrank Dᵐᵒᵖ (W_layer α) := by
     rw [← hdim_W_sub]
-    have htele := finrank_eq_sum_graded_layers (Finset.univ : Finset (yExpSet ps (t + 1)))
+    have htele := finrank_eq_sum_graded_layers (univ : Finset (yExpSet ps (t + 1)))
       (fun α : yExpSet ps (t + 1) => grlexKey α.1)
       (fun α β h => Subtype.ext (grlexKey_injective h))
       (fun α => nQuotPieceR SD.I_V (t + 1 - ∑ j, α.1 j)) (coord (t + 1)) W_sub (by
         intro x _ h0
         apply Subtype.ext; rw [hbC_expand (t + 1) x]
-        refine Finset.sum_eq_zero fun γ _ => ?_
-        rw [h0 γ (Finset.mem_univ γ), map_zero, mul_zero, map_zero])
+        refine sum_eq_zero fun γ _ => ?_
+        rw [h0 γ (mem_univ γ), map_zero, mul_zero, map_zero])
     rw [htele]
-    refine Finset.sum_congr rfl fun α _ => ?_
+    refine sum_congr rfl fun α _ => ?_
     rw [finrank_map_of_injective _ (Submodule.subtype_injective _)]
   have hinc1 : ∀ (α : yExpSet ps t) (α' : yExpSet ps (t + 1)), α'.1 = α.1 →
       nLinShadowR SD.I_V SD.I_V_mul_X (U_layer α) ≤ W_layer α' := by
@@ -9377,18 +9360,18 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
           change nIsHomogeneous (nX i * p) (t + 1); rw [← heq]
           exact (nIsHomogeneous_nX i).mul hp, rfl⟩⟩
     have hx'_W : x' ∈ W_sub := by
-      change nQuotMulLeft SD.I_C (nX i) (SD.I_C_mul_X i) x.1 ∈ extSubR hI_mem (linShadow (Ideal.ofList fs) U)
+      change nQuotMulLeft SD.I_C (nX i) (SD.I_C_mul_X i) x.1 ∈ extSubR hI_mem (linShadow (ofList fs) U)
       have hX_pencil : nX i = nLinearPencil (fun k : Fin q => if k = i then (1 : D) else 0) := by
         unfold nLinearPencil
-        rw [Finset.sum_eq_single i]
+        rw [sum_eq_single i]
         · simp [map_one]
         · intro k _ hne; simp [hne, map_zero]
-        · intro hnot; exact absurd (Finset.mem_univ i) hnot
+        · intro hnot; exact absurd (mem_univ i) hnot
       have hmul_eq : nQuotMulLeft SD.I_C (nX i) (SD.I_C_mul_X i) x.1 =
           nQuotMulLeft SD.I_C (nLinearPencil (fun k => if k = i then 1 else 0))
             (by rw [← hX_pencil]; exact SD.I_C_mul_X i) x.1 := by
         obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective SD.I_C x.1
-        rw [← hp, ← Submodule.mkQ_apply, nQuotMulLeft_mk, nQuotMulLeft_mk, hX_pencil]
+        rw [← hp, ← mkQ_apply, nQuotMulLeft_mk, nQuotMulLeft_mk, hX_pencil]
       rw [hmul_eq]
       exact eq_scalar hI_mem _ _ U ⟨x.1, hxU, rfl⟩
     have hx'_coord : ∀ (β : yExpSet ps (t + 1)), grlexKey β.1 ≤ grlexKey α'.1 →
@@ -9407,7 +9390,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         rw [AddSubmonoidClass.coe_finsetSum]
         change nQuotMulLeft SD.I_C (nX i) (SD.I_C_mul_X i) x.1 = _
         rw [hbC_expand t x, map_sum]
-        refine Finset.sum_congr rfl fun γ _ => ?_
+        refine sum_congr rfl fun γ _ => ?_
         rw [nQuotMulLeft_mk, ← mul_assoc, nX_comm_all i, mul_assoc]
       rw [hx'_eq, map_sum, AddSubmonoidClass.coe_finsetSum]
       have hterm : ∀ γ : yExpSet ps t,
@@ -9418,12 +9401,12 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         intro γ
         by_cases hγ_lt : grlexKey γ.1 < grlexKey α.1
         · have h0 : coord t γ x = 0 := by
-            have hx_zero' : x ∈ ⨅ β ∈ Finset.univ.filter (fun β : yExpSet ps t => grlexKey β.1 < grlexKey α.1),
+            have hx_zero' : x ∈ ⨅ β ∈ univ.filter (fun β : yExpSet ps t => grlexKey β.1 < grlexKey α.1),
                 LinearMap.ker (coord t β) := hx_zero
             rw [Submodule.mem_iInf] at hx_zero'
             have hmem := hx_zero' γ
             rw [Submodule.mem_iInf] at hmem
-            exact hmem (Finset.mem_filter.mpr ⟨Finset.mem_univ γ, hγ_lt⟩)
+            exact hmem (mem_filter.mpr ⟨mem_univ γ, hγ_lt⟩)
           have hne : γ ≠ α := fun h => ne_of_lt hγ_lt (by rw [h])
           have hp0 : piece_γ γ = 0 := by
             apply Subtype.ext; simp [piece_γ, h0]
@@ -9436,7 +9419,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             ⟨nQuotMulLeft SD.I_V (nX i) (SD.I_V_mul_X i) (coord t γ x).1, by
               rw [hdeg_succ]
               exact nLinShadowR_le_nQuotPieceR (U := nQuotPieceR SD.I_V (t - ∑ j, γ.1 j)) le_rfl
-                (Submodule.mem_iSup_of_mem i ⟨(coord t γ x).1, (coord t γ x).2, rfl⟩)⟩
+                (mem_iSup_of_mem i ⟨(coord t γ x).1, (coord t γ x).2, rfl⟩)⟩
           let γ' : yExpSet ps (t + 1) :=
             ⟨γ.1, mem_yExpSet.mpr ⟨(mem_yExpSet.mp γ.2).1, by omega⟩⟩
           let diff_p : NPoly q D := nX i * liftVec (t - ∑ j, γ.1 j) (coord t γ x) -
@@ -9452,7 +9435,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             rw [sub_eq_add_neg]
             exact h1.add hneg
           have hdiff_IV : diff_p ∈ SD.I_V := by
-            rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, hliftVec_mk]
+            rw [← Submodule.Quotient.mk_eq_zero, ← mkQ_apply, map_sub, hliftVec_mk]
             change SD.I_V.mkQ (nX i * liftVec (t - ∑ j, γ.1 j) (coord t γ x)) -
               nQuotMulLeft SD.I_V (nX i) (SD.I_V_mul_X i) (coord t γ x).1 = 0
             rw [← hliftVec_mk (t - ∑ j, γ.1 j) (coord t γ x), nQuotMulLeft_mk, sub_self]
@@ -9503,16 +9486,16 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             simp only [hnot, ↓reduceIte]
       simp_rw [hterm]
       by_cases hβα : β.1 = α.1
-      · rw [Finset.sum_eq_single α]
+      · rw [sum_eq_single α]
         · simp only [hβα, and_self, ↓reduceIte]
         · intro γ _ hne; simp only [hne, false_and, ↓reduceIte]
-        · intro hnot; exact absurd (Finset.mem_univ α) hnot
+        · intro hnot; exact absurd (mem_univ α) hnot
       · simp only [hβα, ↓reduceIte]
-        refine Finset.sum_eq_zero fun γ _ => ?_
+        refine sum_eq_zero fun γ _ => ?_
         simp only [and_false, ↓reduceIte]
     have hx'_FW : x' ∈ F_W α' := by
       refine ⟨hx'_W, (Submodule.mem_iInf _).mpr fun β => (Submodule.mem_iInf _).mpr fun hβ => ?_⟩
-      have hβ_lt : grlexKey β.1 < grlexKey α'.1 := (Finset.mem_filter.mp hβ).2
+      have hβ_lt : grlexKey β.1 < grlexKey α'.1 := (mem_filter.mp hβ).2
       have hne : β.1 ≠ α.1 := fun h => ne_of_lt hβ_lt (by rw [h, hαeq])
       apply Subtype.ext
       rw [hx'_coord β (le_of_lt hβ_lt)]
@@ -9555,11 +9538,11 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
           exact (SD.Y_hom j).mul hp, rfl⟩⟩
     have hx'_W : x' ∈ W_sub := by
       change nQuotMulLeft SD.I_C (SD.Y j) hIC_mulYj x.1 ∈
-        extSubR hI_mem (linShadow (Ideal.ofList fs) U)
+        extSubR hI_mem (linShadow (ofList fs) U)
       have hmul_eq : nQuotMulLeft SD.I_C (SD.Y j) hIC_mulYj x.1 =
           nQuotMulLeft SD.I_C (nLinearPencil (bs j_r)) (by rw [← hYj_eq]; exact hIC_mulYj) x.1 := by
         obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective SD.I_C x.1
-        rw [← hp, ← Submodule.mkQ_apply, nQuotMulLeft_mk, nQuotMulLeft_mk, hYj_eq]
+        rw [← hp, ← mkQ_apply, nQuotMulLeft_mk, nQuotMulLeft_mk, hYj_eq]
       rw [hmul_eq]
       exact eq_scalar hI_mem (bs j_r) _ U ⟨x.1, hxU, rfl⟩
     have hx'_coord : ∀ (β : yExpSet ps (t + 1)), grlexKey β.1 ≤ grlexKey α.1 →
@@ -9575,7 +9558,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         rw [AddSubmonoidClass.coe_finsetSum]
         change nQuotMulLeft SD.I_C _ hIC_mulYj x.1 = _
         rw [hbC_expand t x, map_sum]
-        refine Finset.sum_congr rfl fun γ _ => ?_
+        refine sum_congr rfl fun γ _ => ?_
         rw [nQuotMulLeft_mk, ← mul_assoc, SD.yProd_comm_Y j]
       rw [hx'_eq, map_sum, AddSubmonoidClass.coe_finsetSum]
       have hterm : ∀ γ : yExpSet ps t,
@@ -9583,12 +9566,12 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         intro γ
         by_cases hγ_lt : grlexKey γ.1 < grlexKey α_prev.1
         · have h0 : coord t γ x = 0 := by
-            have hx_zero' : x ∈ ⨅ β ∈ Finset.univ.filter (fun β : yExpSet ps t => grlexKey β.1 < grlexKey α_prev.1),
+            have hx_zero' : x ∈ ⨅ β ∈ univ.filter (fun β : yExpSet ps t => grlexKey β.1 < grlexKey α_prev.1),
                 LinearMap.ker (coord t β) := hx_zero
             rw [Submodule.mem_iInf] at hx_zero'
             have hmem := hx_zero' γ
             rw [Submodule.mem_iInf] at hmem
-            exact hmem (Finset.mem_filter.mpr ⟨Finset.mem_univ γ, hγ_lt⟩)
+            exact hmem (mem_filter.mpr ⟨mem_univ γ, hγ_lt⟩)
           have hne : γ ≠ α_prev := fun h => ne_of_lt hγ_lt (by rw [h])
           have hp0 : piece_γ γ = 0 := by apply Subtype.ext; simp [piece_γ, h0]
           rw [hp0, map_zero, ZeroMemClass.coe_zero]
@@ -9639,7 +9622,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             have hp0 : piece_γ γ = 0 := by
               apply Subtype.ext
               dsimp only [piece_γ]
-              rw [ZeroMemClass.coe_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+              rw [ZeroMemClass.coe_zero, mkQ_apply, Submodule.Quotient.mk_eq_zero]
               exact SD.yProd_mem_I_C_of_ge (not_lt.mp hlt_d) _
             rw [hp0, map_zero, ZeroMemClass.coe_zero]
             have hnot : ¬ (γ = α_prev ∧ β = α) := by
@@ -9648,16 +9631,16 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             simp only [hnot, ↓reduceIte]
       simp_rw [hterm]
       by_cases hβα : β = α
-      · rw [Finset.sum_eq_single α_prev]
+      · rw [sum_eq_single α_prev]
         · simp only [hβα, and_self, ↓reduceIte]
         · intro γ _ hne; simp only [hne, false_and, ↓reduceIte]
-        · intro hnot; exact absurd (Finset.mem_univ α_prev) hnot
+        · intro hnot; exact absurd (mem_univ α_prev) hnot
       · simp only [hβα, ↓reduceIte]
-        refine Finset.sum_eq_zero fun γ _ => ?_
+        refine sum_eq_zero fun γ _ => ?_
         simp only [and_false, ↓reduceIte]
     have hx'_FW : x' ∈ F_W α := by
       refine ⟨hx'_W, (Submodule.mem_iInf _).mpr fun β => (Submodule.mem_iInf _).mpr fun hβ => ?_⟩
-      have hβ_lt : grlexKey β.1 < grlexKey α.1 := (Finset.mem_filter.mp hβ).2
+      have hβ_lt : grlexKey β.1 < grlexKey α.1 := (mem_filter.mp hβ).2
       have hne : β ≠ α := fun h => ne_of_lt hβ_lt (by rw [h])
       apply Subtype.ext
       rw [hx'_coord β (le_of_lt hβ_lt)]
@@ -9720,11 +9703,11 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         rintro _ ⟨x, _, rfl⟩; exact x.2)
     rw [prefixSet_card, min_eq_left hle]
   let M : Finset (Fin q → ℕ) :=
-    (Finset.univ : Finset (yExpSet ps t)).biUnion fun α => (M_α α).image fun γ => concatVec γ α.1
+    (univ : Finset (yExpSet ps t)).biUnion fun α => (M_α α).image fun γ => concatVec γ α.1
   have hM_sub : M ⊆ boxLayer a_full t := by
     intro v hv
     rcases Finset.mem_biUnion.mp hv with ⟨α, _, hvα⟩
-    rcases Finset.mem_image.mp hvα with ⟨γ, hγ, rfl⟩
+    rcases mem_image.mp hvα with ⟨γ, hγ, rfl⟩
     have hγ_box := mem_boxLayer.mp (prefixSet_subset _ _ _ hγ)
     rw [mem_boxLayer]
     constructor
@@ -9734,26 +9717,26 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       · rw [List.getElem_append_right (not_lt.mp hi)]
         have hlt := (mem_yExpSet.mp α.2).1 ⟨i.val - m, by omega⟩
         dsimp only [m] at hlt ⊢; omega
-    · have hsplit := (Finset.sum_filter_add_sum_filter_not Finset.univ
+    · have hsplit := (Finset.sum_filter_add_sum_filter_not univ
         (fun i : Fin q => i.val < m) (concatVec γ α.1)).symm
       rw [hsplit]
-      have h1 : ∑ i ∈ Finset.univ.filter (fun i : Fin q => i.val < m), concatVec γ α.1 i = ∑ i : Fin m, γ i := by
-        refine Finset.sum_bij (fun i hi => ⟨i.val, (Finset.mem_filter.mp hi).2⟩) ?_ ?_ ?_ ?_
-        · intro _ _; exact Finset.mem_univ _
+      have h1 : ∑ i ∈ univ.filter (fun i : Fin q => i.val < m), concatVec γ α.1 i = ∑ i : Fin m, γ i := by
+        refine sum_bij (fun i hi => ⟨i.val, (mem_filter.mp hi).2⟩) ?_ ?_ ?_ ?_
+        · intro _ _; exact mem_univ _
         · intro i₁ _ i₂ _ h
           have hv : i₁.val = i₂.val := congrArg (fun x : Fin m => x.val) h
           exact Fin.ext hv
         · intro i _; exact ⟨⟨i.val, by omega⟩, by simp [i.isLt], Fin.ext rfl⟩
-        · intro i hi; simp [concatVec, (Finset.mem_filter.mp hi).2]
-      have h2 : ∑ i ∈ Finset.univ.filter (fun i : Fin q => ¬ i.val < m), concatVec γ α.1 i = ∑ j : Fin ps.length, α.1 j := by
-        refine Finset.sum_bij (fun i hi => ⟨i.val - m, by
-          have := (Finset.mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
-        · intro _ _; exact Finset.mem_univ _
+        · intro i hi; simp [concatVec, (mem_filter.mp hi).2]
+      have h2 : ∑ i ∈ univ.filter (fun i : Fin q => ¬ i.val < m), concatVec γ α.1 i = ∑ j : Fin ps.length, α.1 j := by
+        refine sum_bij (fun i hi => ⟨i.val - m, by
+          have := (mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
+        · intro _ _; exact mem_univ _
         · intro i₁ hi₁ i₂ hi₂ h
-          have h1 := (Finset.mem_filter.mp hi₁).2; have h2 := (Finset.mem_filter.mp hi₂).2
+          have h1 := (mem_filter.mp hi₁).2; have h2 := (mem_filter.mp hi₂).2
           have hv := congrArg Fin.val h; dsimp at hv; exact Fin.ext (by omega)
         · intro j _; exact ⟨⟨m + j.val, by omega⟩, by simp, Fin.ext (by simp)⟩
-        · intro i hi; simp [concatVec, (Finset.mem_filter.mp hi).2]
+        · intro i hi; simp [concatVec, (mem_filter.mp hi).2]
       rw [h1, h2, hγ_box.2]
       have hle := (mem_yExpSet.mp α.2).2; omega
   have hM_card : M.card = Module.finrank K U := by
@@ -9762,21 +9745,21 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       change Disjoint _ _
       rw [Finset.disjoint_left]
       intro v h1 h2
-      rcases Finset.mem_image.mp h1 with ⟨γ₁, _, rfl⟩
-      rcases Finset.mem_image.mp h2 with ⟨γ₂, _, heq⟩
+      rcases mem_image.mp h1 with ⟨γ₁, _, rfl⟩
+      rcases mem_image.mp h2 with ⟨γ₂, _, heq⟩
       exact hne (Subtype.ext (hconcat_inj _ _ _ _ heq).2.symm))]
-    refine Finset.sum_congr rfl fun α _ => ?_
+    refine sum_congr rfl fun α _ => ?_
     rw [Finset.card_image_of_injective _ (fun γ₁ γ₂ h => (hconcat_inj _ _ _ _ h).1), hM_α_card α]
   let sliceShadow (α : yExpSet ps (t + 1)) : Finset (Fin m → ℕ) :=
     (shadow a_full M).image (fun v => fun i : Fin m => v ⟨i.val, by omega⟩) |>.filter fun γ =>
       concatVec γ α.1 ∈ shadow a_full M
   have hshadow_card : (shadow a_full M).card =
       ∑ α : yExpSet ps (t + 1), (sliceShadow α).card := by
-    have hbi : (Finset.univ : Finset (yExpSet ps (t + 1))).biUnion
+    have hbi : (univ : Finset (yExpSet ps (t + 1))).biUnion
         (fun α => (sliceShadow α).image fun γ => concatVec γ α.1) = shadow a_full M := by
       ext v
-      simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image, sliceShadow,
-        Finset.mem_filter]
+      simp only [Finset.mem_biUnion, mem_univ, true_and, mem_image, sliceShadow,
+        mem_filter]
       constructor
       · rintro ⟨α, γ, ⟨_, hmem⟩, rfl⟩; exact hmem
       · intro hv
@@ -9797,7 +9780,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
               ⟨fun j => ⟨m + j.val, by omega⟩, fun a b h => Fin.ext (by
                 have := congrArg Fin.val h; dsimp at this; omega)⟩
             calc ∑ j : Fin ps.length, α_v j
-                = ∑ i ∈ Finset.univ.map emb, v i := by rw [Finset.sum_map]; rfl
+                = ∑ i ∈ univ.map emb, v i := by rw [Finset.sum_map]; rfl
               _ ≤ ∑ i : Fin q, v i := Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
         have hv_concat : concatVec (fun i : Fin m => v ⟨i.val, by omega⟩) α_v = v := by
           ext i; dsimp only [concatVec, α_v]; split_ifs with hi
@@ -9810,10 +9793,10 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
       change Disjoint _ _
       rw [Finset.disjoint_left]
       intro v h1 h2
-      rcases Finset.mem_image.mp h1 with ⟨γ₁, _, rfl⟩
-      rcases Finset.mem_image.mp h2 with ⟨γ₂, _, heq⟩
+      rcases mem_image.mp h1 with ⟨γ₁, _, rfl⟩
+      rcases mem_image.mp h2 with ⟨γ₂, _, heq⟩
       exact hne (Subtype.ext (hconcat_inj _ _ _ _ heq).2.symm))]
-    refine Finset.sum_congr rfl fun α _ => ?_
+    refine sum_congr rfl fun α _ => ?_
     rw [Finset.card_image_of_injective _ (fun γ₁ γ₂ h => (hconcat_inj _ _ _ _ h).1)]
   have hslice_le : ∀ α : yExpSet ps (t + 1),
       (sliceShadow α).card ≤ Module.finrank Dᵐᵒᵖ (W_layer α) := by
@@ -9835,14 +9818,14 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             have h1 := incCoord_sum (decCoord α.1 j) j
             rw [hinc] at h1; have := (mem_yExpSet.mp α.2).2; omega⟩
       else ∅
-    have hsub_union : sliceShadow α ⊆ P_same ∪ (Finset.univ : Finset (Fin ps.length)).biUnion P_step := by
+    have hsub_union : sliceShadow α ⊆ P_same ∪ (univ : Finset (Fin ps.length)).biUnion P_step := by
       intro γ hγ
-      have hmem : concatVec γ α.1 ∈ shadow a_full M := (Finset.mem_filter.mp hγ).2
+      have hmem : concatVec γ α.1 ∈ shadow a_full M := (mem_filter.mp hγ).2
       rcases Finset.mem_biUnion.mp hmem with ⟨v, hvM, hv_inc⟩
-      rcases Finset.mem_image.mp hv_inc with ⟨k, hk_flt, hk_eq⟩
+      rcases mem_image.mp hv_inc with ⟨k, hk_flt, hk_eq⟩
       rcases Finset.mem_biUnion.mp hvM with ⟨β, _, hvβ⟩
-      rcases Finset.mem_image.mp hvβ with ⟨γ₀, hγ₀, rfl⟩
-      have hlt_k : concatVec γ₀ β.1 k < a_full k := (Finset.mem_filter.mp hk_flt).2
+      rcases mem_image.mp hvβ with ⟨γ₀, hγ₀, rfl⟩
+      have hlt_k : concatVec γ₀ β.1 k < a_full k := (mem_filter.mp hk_flt).2
       by_cases hkm : k.val < m
       ·
         have hβα : β.1 = α.1 := by
@@ -9859,9 +9842,9 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         simp only [P_same, hα_le, ↓reduceDIte]
         have hβ_eq : β = ⟨α.1, mem_yExpSet.mpr ⟨(mem_yExpSet.mp α.2).1, hα_le⟩⟩ := Subtype.ext hβα
         rw [← hβ_eq]
-        refine Finset.mem_biUnion.mpr ⟨γ₀, hγ₀, Finset.mem_image.mpr ⟨⟨k.val, hkm⟩, ?_, ?_⟩⟩
-        · rw [Finset.mem_filter]
-          refine ⟨Finset.mem_univ _, ?_⟩
+        refine Finset.mem_biUnion.mpr ⟨γ₀, hγ₀, mem_image.mpr ⟨⟨k.val, hkm⟩, ?_, ?_⟩⟩
+        · rw [mem_filter]
+          refine ⟨mem_univ _, ?_⟩
           dsimp only [concatVec, a_full, a_e, ds] at hlt_k ⊢
           simp only [hkm, ↓reduceDIte, List.getElem_append_left hkm] at hlt_k
           exact hlt_k
@@ -9907,7 +9890,7 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
             simpa [concatVec, hnot] using h
         rw [Finset.mem_union]
         right
-        refine Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, ?_⟩
+        refine Finset.mem_biUnion.mpr ⟨j, mem_univ j, ?_⟩
         simp only [P_step, hj_pos, ↓reduceDIte]
         have hβ_sub : β = ⟨decCoord α.1 j, by rw [← hβ_dec]; exact β.2⟩ := Subtype.ext hβ_dec
         rwa [hγ_eq, ← hβ_sub]
@@ -9963,14 +9946,14 @@ theorem lem_layer {K L D : Type*} [Field K] [Field L] [Algebra K L]
         rcases isPrefix_total ih.2 (hP_step_pref j) with hle | hle
         · rw [Finset.union_eq_right.mpr hle]; exact ⟨hP_step_card j, hP_step_pref j⟩
         · rw [Finset.union_eq_left.mpr hle]; exact ih
-    exact le_trans (Finset.card_le_card hsub_union) (hunion_le Finset.univ).1
+    exact le_trans (Finset.card_le_card hsub_union) (hunion_le univ).1
   rw [hshadow_full_eq, ← hM_card]
   calc boxShadowFn a_full t M.card
       ≤ (shadow a_full M).card := clements_lindstrom ha_full_mono hM_sub
     _ = ∑ α : yExpSet ps (t + 1), (sliceShadow α).card := hshadow_card
     _ ≤ ∑ α : yExpSet ps (t + 1), Module.finrank Dᵐᵒᵖ (W_layer α) :=
         Finset.sum_le_sum fun α _ => hslice_le α
-    _ = Module.finrank K (linShadow (Ideal.ofList fs) U) := hdim_W_layers.symm
+    _ = Module.finrank K (linShadow (ofList fs) U) := hdim_W_layers.symm
 end LeadingLayers
 end EGH
 
@@ -10196,13 +10179,13 @@ noncomputable def mvEval₂AlgHom {k R S σ : Type*} [CommSemiring k] [CommSemir
   { toRingHom := MvPolynomial.eval₂Hom f.toRingHom g
     commutes' := fun c => by
       change MvPolynomial.eval₂Hom f.toRingHom g (MvPolynomial.C (algebraMap k R c)) = _
-      rw [MvPolynomial.eval₂Hom_C]
+      rw [eval₂Hom_C]
       exact f.commutes c }
 @[simp]
 lemma mvEval₂AlgHom_C {k R S σ : Type*} [CommSemiring k] [CommSemiring R] [CommSemiring S]
     [Algebra k R] [Algebra k S] (f : R →ₐ[k] S) (g : σ → S) (r : R) :
     mvEval₂AlgHom f g (MvPolynomial.C r) = f r :=
-  MvPolynomial.eval₂Hom_C f.toRingHom g r
+  eval₂Hom_C f.toRingHom g r
 @[simp]
 lemma mvEval₂AlgHom_X {k R S σ : Type*} [CommSemiring k] [CommSemiring R] [CommSemiring S]
     [Algebra k R] [Algebra k S] (f : R →ₐ[k] S) (g : σ → S) (i : σ) :
@@ -10306,18 +10289,18 @@ lemma isBasepointFree_baseChange_of_pow_X {q d : ℕ} {k L : Type*} [Field k] [F
       systemIdeal (baseChangeSystem (L := L) F) := by
     have h1 : MvPolynomial.map (algebraMap k L) ((MvPolynomial.X i : MvPolynomial (Fin q) k) ^ M) ∈
         (systemIdeal F).map (MvPolynomial.map (algebraMap k L)) :=
-      Ideal.mem_map_of_mem _ hXM
-    simpa [map_pow, MvPolynomial.map_X] using hmap_le h1
+      mem_map_of_mem _ hXM
+    simpa [map_pow, map_X] using hmap_le h1
   by_contra hall; push Not at hall
   have hzero : ∀ p ∈ systemIdeal (baseChangeSystem (L := L) F), MvPolynomial.eval v p = 0 := by
     intro p hp
     unfold systemIdeal at hp
-    refine Submodule.span_induction ?_ (by simp)
+    refine span_induction ?_ (by simp)
       (fun a b _ _ ha hb => by rw [map_add, ha, hb, add_zero])
       (fun a b _ hb => by rw [smul_eq_mul, map_mul, hb, mul_zero]) hp
     rintro _ ⟨f, hfF, rfl⟩; exact hall f hfF
   have h0 := hzero _ hXM_L
-  rw [map_pow, MvPolynomial.eval_X] at h0
+  rw [map_pow, eval_X] at h0
   exact pow_ne_zero M hvi h0
 lemma isBasepointFree_baseChange {q d : ℕ} {k L : Type*} [Field k] [IsAlgClosed k]
     [Field L] [Algebra k L] {F : Submodule k (homogPiece q k d)} (hF : IsBasepointFree F) :
@@ -10329,7 +10312,7 @@ def slotDeg {d q : ℕ} (s : Fin d) (m : (Fin d × Fin q) →₀ ℕ) : ℕ :=
   ∑ i : Fin q, m (s, i)
 lemma slotDeg_add {d q : ℕ} (s : Fin d) (m₁ m₂ : (Fin d × Fin q) →₀ ℕ) :
     slotDeg s (m₁ + m₂) = slotDeg s m₁ + slotDeg s m₂ := by
-  simp [slotDeg, Finset.sum_add_distrib]
+  simp [slotDeg, sum_add_distrib]
 def IsSlotHomog {d q : ℕ} {k : Type*} [CommRing k] (s : Fin d) (deg : ℕ)
     (f : MvPolynomial (Fin d × Fin q) k) : Prop :=
   ∀ m ∈ f.support, slotDeg s m = deg
@@ -10349,42 +10332,42 @@ lemma isSlotHomog_mul_factors {d q : ℕ} {k : Type*} [CommRing k] [IsDomain k]
   let g_min := slotDeg s m_gmin
   let h_min := slotDeg s m_hmin
   let g_hi : MvPolynomial (Fin d × Fin q) k :=
-    ∑ m ∈ g.support.filter (fun m => slotDeg s m = g_max), MvPolynomial.monomial m (g.coeff m)
+    ∑ m ∈ g.support.filter (fun m => slotDeg s m = g_max), monomial m (g.coeff m)
   let h_hi : MvPolynomial (Fin d × Fin q) k :=
-    ∑ m ∈ h.support.filter (fun m => slotDeg s m = h_max), MvPolynomial.monomial m (h.coeff m)
+    ∑ m ∈ h.support.filter (fun m => slotDeg s m = h_max), monomial m (h.coeff m)
   have hg_hi_coeff : ∀ m, g_hi.coeff m =
       if slotDeg s m = g_max then g.coeff m else 0 := fun m => by
-    simp only [g_hi, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+    simp only [g_hi, coeff_sum, coeff_monomial]
     by_cases hm : m ∈ g.support ∧ slotDeg s m = g_max
-    · rw [Finset.sum_eq_single m]
+    · rw [sum_eq_single m]
       · simp [hm.2]
       · intro m' _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_filter.mpr hm) hnot
+      · intro hnot; exact absurd (mem_filter.mpr hm) hnot
     · split_ifs with hd
       · have hnot_mem : m ∉ g.support := fun h => hm ⟨h, hd⟩
         rw [MvPolynomial.notMem_support_iff.mp hnot_mem]
-        exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (Finset.mem_filter.mp hm').1)
+        exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (mem_filter.mp hm').1)
           simp [hne]
-      · exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hd (heq ▸ (Finset.mem_filter.mp hm').2)
+      · exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hd (heq ▸ (mem_filter.mp hm').2)
           simp [hne]
   have hh_hi_coeff : ∀ m, h_hi.coeff m =
       if slotDeg s m = h_max then h.coeff m else 0 := fun m => by
-    simp only [h_hi, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+    simp only [h_hi, coeff_sum, coeff_monomial]
     by_cases hm : m ∈ h.support ∧ slotDeg s m = h_max
-    · rw [Finset.sum_eq_single m]
+    · rw [sum_eq_single m]
       · simp [hm.2]
       · intro m' _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_filter.mpr hm) hnot
+      · intro hnot; exact absurd (mem_filter.mpr hm) hnot
     · split_ifs with hd
       · have hnot_mem : m ∉ h.support := fun h => hm ⟨h, hd⟩
         rw [MvPolynomial.notMem_support_iff.mp hnot_mem]
-        exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (Finset.mem_filter.mp hm').1)
+        exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (mem_filter.mp hm').1)
           simp [hne]
-      · exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hd (heq ▸ (Finset.mem_filter.mp hm').2)
+      · exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hd (heq ▸ (mem_filter.mp hm').2)
           simp [hne]
   have hg_hi_ne : g_hi ≠ 0 := fun h0 =>
     (MvPolynomial.mem_support_iff.mp hmgmax_mem) (by
@@ -10413,7 +10396,7 @@ lemma isSlotHomog_mul_factors {d q : ℕ} {k : Type*} [CommRing k] [IsDomain k]
     rw [MvPolynomial.mem_support_iff]
     have heq : (g * h).coeff m_top = (g_hi * h_hi).coeff m_top := by
       rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
-      refine Finset.sum_congr rfl fun ab hab => ?_
+      refine sum_congr rfl fun ab hab => ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
       rw [hg_hi_coeff, hh_hi_coeff]
       by_cases ha_s : ab.1 ∈ g.support
@@ -10430,42 +10413,42 @@ lemma isSlotHomog_mul_factors {d q : ℕ} {k : Type*} [CommRing k] [IsDomain k]
     rw [heq]; exact MvPolynomial.mem_support_iff.mp hm_top
   have hmax_sum : g_max + h_max = deg := by rw [← hm_top_deg]; exact hgh m_top hm_top_in_gh
   let g_lo : MvPolynomial (Fin d × Fin q) k :=
-    ∑ m ∈ g.support.filter (fun m => slotDeg s m = g_min), MvPolynomial.monomial m (g.coeff m)
+    ∑ m ∈ g.support.filter (fun m => slotDeg s m = g_min), monomial m (g.coeff m)
   let h_lo : MvPolynomial (Fin d × Fin q) k :=
-    ∑ m ∈ h.support.filter (fun m => slotDeg s m = h_min), MvPolynomial.monomial m (h.coeff m)
+    ∑ m ∈ h.support.filter (fun m => slotDeg s m = h_min), monomial m (h.coeff m)
   have hg_lo_coeff : ∀ m, g_lo.coeff m =
       if slotDeg s m = g_min then g.coeff m else 0 := fun m => by
-    simp only [g_lo, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+    simp only [g_lo, coeff_sum, coeff_monomial]
     by_cases hm : m ∈ g.support ∧ slotDeg s m = g_min
-    · rw [Finset.sum_eq_single m]
+    · rw [sum_eq_single m]
       · simp [hm.2]
       · intro m' _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_filter.mpr hm) hnot
+      · intro hnot; exact absurd (mem_filter.mpr hm) hnot
     · split_ifs with hd
       · have hnot_mem : m ∉ g.support := fun h => hm ⟨h, hd⟩
         rw [MvPolynomial.notMem_support_iff.mp hnot_mem]
-        exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (Finset.mem_filter.mp hm').1)
+        exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (mem_filter.mp hm').1)
           simp [hne]
-      · exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hd (heq ▸ (Finset.mem_filter.mp hm').2)
+      · exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hd (heq ▸ (mem_filter.mp hm').2)
           simp [hne]
   have hh_lo_coeff : ∀ m, h_lo.coeff m =
       if slotDeg s m = h_min then h.coeff m else 0 := fun m => by
-    simp only [h_lo, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+    simp only [h_lo, coeff_sum, coeff_monomial]
     by_cases hm : m ∈ h.support ∧ slotDeg s m = h_min
-    · rw [Finset.sum_eq_single m]
+    · rw [sum_eq_single m]
       · simp [hm.2]
       · intro m' _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_filter.mpr hm) hnot
+      · intro hnot; exact absurd (mem_filter.mpr hm) hnot
     · split_ifs with hd
       · have hnot_mem : m ∉ h.support := fun h => hm ⟨h, hd⟩
         rw [MvPolynomial.notMem_support_iff.mp hnot_mem]
-        exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (Finset.mem_filter.mp hm').1)
+        exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hnot_mem (heq ▸ (mem_filter.mp hm').1)
           simp [hne]
-      · exact Finset.sum_eq_zero fun m' hm' => by
-          have hne : m' ≠ m := fun heq => hd (heq ▸ (Finset.mem_filter.mp hm').2)
+      · exact sum_eq_zero fun m' hm' => by
+          have hne : m' ≠ m := fun heq => hd (heq ▸ (mem_filter.mp hm').2)
           simp [hne]
   have hg_lo_ne : g_lo ≠ 0 := fun h0 =>
     (MvPolynomial.mem_support_iff.mp hmgmin_mem) (by
@@ -10493,7 +10476,7 @@ lemma isSlotHomog_mul_factors {d q : ℕ} {k : Type*} [CommRing k] [IsDomain k]
     rw [MvPolynomial.mem_support_iff]
     have heq : (g * h).coeff m_bot = (g_lo * h_lo).coeff m_bot := by
       rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
-      refine Finset.sum_congr rfl fun ab hab => ?_
+      refine sum_congr rfl fun ab hab => ?_
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
       rw [hg_lo_coeff, hh_lo_coeff]
       by_cases ha_s : ab.1 ∈ g.support
@@ -10527,9 +10510,9 @@ noncomputable def prodLinearForms {q d : ℕ} {k : Type*} [Field k]
       intro S; induction S using Finset.induction_on with
       | empty => simp [MvPolynomial.isHomogeneous_one]
       | @insert a S ha ih =>
-        rw [Finset.prod_insert ha, Finset.card_insert_of_notMem ha, add_comm]
+        rw [prod_insert ha, Finset.card_insert_of_notMem ha, add_comm]
         exact (hlin a).mul ih
-    simpa using hprod Finset.univ⟩
+    simpa using hprod univ⟩
 noncomputable def contractionFormPoly {q d : ℕ} {k : Type*} [Field k]
     (F : Submodule k (homogPiece q k d))
     (lam : (homogPiece q k d ⧸ F) →ₗ[k] k) :
@@ -10551,26 +10534,26 @@ lemma eval_contractionFormPoly {q d : ℕ} {k : Type*} [Field k]
         (∏ s : Fin d, v s (idx s)) • (prodLinearForms fun s => Pi.single (idx s) (1 : k)).1 := by
     simp only [prodLinearForms]
     rw [Fintype.prod_sum]
-    refine Finset.sum_congr rfl fun idx _ => ?_
+    refine sum_congr rfl fun idx _ => ?_
     have hsingle : ∀ s : Fin d,
         ∑ i : Fin q, MvPolynomial.C ((Pi.single (idx s) (1 : k) : Fin q → k) i) * MvPolynomial.X i =
           (MvPolynomial.X (idx s) : MvPolynomial (Fin q) k) := fun s => by
-      rw [Finset.sum_eq_single (idx s)]
+      rw [sum_eq_single (idx s)]
       · simp
       · intro i _ hne; simp [Pi.single_eq_of_ne hne]
-      · intro hnot; exact absurd (Finset.mem_univ _) hnot
+      · intro hnot; exact absurd (mem_univ _) hnot
     simp_rw [hsingle]
-    rw [MvPolynomial.smul_eq_C_mul, map_prod, ← Finset.prod_mul_distrib]
+    rw [smul_eq_C_mul, map_prod, ← Finset.prod_mul_distrib]
   have hprod_sub : prodLinearForms v =
       ∑ idx : Fin d → Fin q,
         (∏ s : Fin d, v s (idx s)) • prodLinearForms (fun s => Pi.single (idx s) (1 : k)) := by
     apply Subtype.ext; rw [AddSubmonoidClass.coe_finsetSum, hprod_expand]
     rfl
   rw [hprod_sub, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun idx _ => ?_
-  rw [map_mul, MvPolynomial.eval_C, map_prod, map_smul, map_smul, smul_eq_mul, mul_comm]
+  refine sum_congr rfl fun idx _ => ?_
+  rw [map_mul, eval_C, map_prod, map_smul, map_smul, smul_eq_mul, mul_comm]
   congr 1
-  refine Finset.prod_congr rfl fun s _ => ?_
+  refine prod_congr rfl fun s _ => ?_
   simp [Function.uncurry]
 lemma contractionFormPoly_isSlotHomog {q d : ℕ} {k : Type*} [Field k]
     (F : Submodule k (homogPiece q k d))
@@ -10579,32 +10562,32 @@ lemma contractionFormPoly_isSlotHomog {q d : ℕ} {k : Type*} [Field k]
   intro m hm
   have hne : (contractionFormPoly F lam).coeff m ≠ 0 := MvPolynomial.mem_support_iff.mp hm
   unfold contractionFormPoly at hne
-  rw [MvPolynomial.coeff_sum] at hne
+  rw [coeff_sum] at hne
   obtain ⟨idx, _, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
   have hmon : (∏ t : Fin d, (MvPolynomial.X (t, idx t) : MvPolynomial (Fin d × Fin q) k)) =
-      MvPolynomial.monomial (∑ t : Fin d, Finsupp.single (t, idx t) 1) 1 := by
+      monomial (∑ t : Fin d, Finsupp.single (t, idx t) 1) 1 := by
     have hp : ∀ S : Finset (Fin d),
         (∏ t ∈ S, (MvPolynomial.X (t, idx t) : MvPolynomial (Fin d × Fin q) k)) =
-        MvPolynomial.monomial (∑ t ∈ S, Finsupp.single (t, idx t) 1) 1 := by
+        monomial (∑ t ∈ S, Finsupp.single (t, idx t) 1) 1 := by
       intro S; induction S using Finset.induction_on with
       | empty => simp [MvPolynomial.monomial_zero']
       | @insert a S ha ih =>
-        rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, MvPolynomial.X,
+        rw [prod_insert ha, sum_insert ha, ih, MvPolynomial.X,
           MvPolynomial.monomial_mul, one_mul]
-    exact hp Finset.univ
-  rw [hmon, MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.coeff_monomial] at hterm
+    exact hp univ
+  rw [hmon, MvPolynomial.C_mul_monomial, mul_one, coeff_monomial] at hterm
   have hm_eq : ∑ t : Fin d, Finsupp.single (t, idx t) 1 = m := by
     by_contra hne'; exact hterm (by simp [hne'])
   rw [← hm_eq]
   unfold slotDeg
-  simp only [Finsupp.finsetSum_apply, Finsupp.single_apply]
-  rw [Finset.sum_comm, Finset.sum_eq_single s]
-  · rw [Finset.sum_eq_single (idx s)]
+  simp only [finsetSum_apply, single_apply]
+  rw [sum_comm, sum_eq_single s]
+  · rw [sum_eq_single (idx s)]
     · simp
     · intro i _ hne'; simp [hne'.symm]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
-  · intro t _ hne'; refine Finset.sum_eq_zero fun i _ => ?_; simp [hne']
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
+  · intro t _ hne'; refine sum_eq_zero fun i _ => ?_; simp [hne']
+  · intro hnot; exact absurd (mem_univ _) hnot
 lemma contractionFormPoly_ne_zero {q d : ℕ} {k : Type*} [Field k]
     {F : Submodule k (homogPiece q k d)} {lam : (homogPiece q k d ⧸ F) →ₗ[k] k}
     (hlam : lam ≠ 0) :
@@ -10622,7 +10605,7 @@ lemma contractionFormPoly_ne_zero {q d : ℕ} {k : Type*} [Field k]
     exact hev
   have hf_mon : ∀ (n : ℕ) (m : Fin q →₀ ℕ), m.degree = n →
       ∃ idx : Fin n → Fin q, (prodLinearForms fun s => Pi.single (idx s) (1 : k)).1 =
-        MvPolynomial.monomial m 1 := by
+        monomial m 1 := by
     intro n
     induction n with
     | zero =>
@@ -10633,7 +10616,7 @@ lemma contractionFormPoly_ne_zero {q d : ℕ} {k : Type*} [Field k]
           unfold Finsupp.degree
           have hmem : i ∈ m.support := Finsupp.mem_support_iff.mpr hi
           exact lt_of_lt_of_le (Nat.pos_of_ne_zero hi)
-            (Finset.single_le_sum (fun _ _ => Nat.zero_le _) hmem)
+            (single_le_sum (fun _ _ => Nat.zero_le _) hmem)
         omega
       subst hm0
       exact ⟨Fin.elim0, by simp [prodLinearForms, MvPolynomial.monomial_zero']⟩
@@ -10643,7 +10626,7 @@ lemma contractionFormPoly_ne_zero {q d : ℕ} {k : Type*} [Field k]
         by_contra hall; push Not at hall
         have : m.degree = 0 := by
           unfold Finsupp.degree
-          exact Finset.sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
+          exact sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
         omega
       rcases hex with ⟨i₀, hi₀⟩
       let m' : Fin q →₀ ℕ := m - Finsupp.single i₀ 1
@@ -10659,28 +10642,28 @@ lemma contractionFormPoly_ne_zero {q d : ℕ} {k : Type*} [Field k]
       simp only [prodLinearForms, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
       have hlast : ∑ i : Fin q, MvPolynomial.C ((Pi.single i₀ (1 : k) : Fin q → k) i) * MvPolynomial.X i =
           (MvPolynomial.X i₀ : MvPolynomial (Fin q) k) := by
-        rw [Finset.sum_eq_single i₀]
+        rw [sum_eq_single i₀]
         · simp
         · intro i _ hne; simp [Pi.single_eq_of_ne hne]
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
+        · intro hnot; exact absurd (mem_univ _) hnot
       rw [hlast]
       change (prodLinearForms fun s => Pi.single (idx' s) (1 : k)).1 * MvPolynomial.X i₀ = _
       rw [hidx', MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, ← hm'_eq]
   have hsub : f = ∑ m ∈ f.1.support.attach,
-      (f.1.coeff m.1) • (⟨MvPolynomial.monomial m.1 1,
+      (f.1.coeff m.1) • (⟨monomial m.1 1,
         MvPolynomial.isHomogeneous_monomial 1
           (deg_of_homog f.2 (MvPolynomial.mem_support_iff.mp m.2))⟩ : homogPiece q k d) := by
     apply Subtype.ext
     rw [AddSubmonoidClass.coe_finsetSum]
     conv_lhs => rw [f.1.as_sum]
-    rw [← Finset.sum_attach]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    simp [MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial]
+    rw [← sum_attach]
+    refine sum_congr rfl fun m _ => ?_
+    simp [smul_eq_C_mul, MvPolynomial.C_mul_monomial]
   rw [hsub, map_sum, map_sum]
-  refine Finset.sum_eq_zero fun m _ => ?_
+  refine sum_eq_zero fun m _ => ?_
   rw [map_smul, map_smul, smul_eq_mul]
   obtain ⟨idx, hidx⟩ := hf_mon d m.1 (deg_of_homog f.2 (MvPolynomial.mem_support_iff.mp m.2))
-  have heq : (⟨MvPolynomial.monomial m.1 1,
+  have heq : (⟨monomial m.1 1,
       MvPolynomial.isHomogeneous_monomial 1
         (deg_of_homog f.2 (MvPolynomial.mem_support_iff.mp m.2))⟩ : homogPiece q k d) =
       prodLinearForms (fun s => Pi.single (idx s) (1 : k)) := Subtype.ext hidx.symm
@@ -10704,9 +10687,9 @@ lemma contractionFormPoly_eq_sum_contractionPolys {q d' : ℕ} {k : Type*} [Fiel
         MvPolynomial.X (Fin.last d', i) := by
   classical
   unfold contractionFormPoly contractionPolys embedInitSlots
-  simp only [map_sum, map_mul, MvPolynomial.rename_C, map_prod, MvPolynomial.rename_X,
-    Finset.sum_mul]
-  rw [Finset.sum_comm]
+  simp only [map_sum, map_mul, rename_C, map_prod, rename_X,
+    sum_mul]
+  rw [sum_comm]
   let e : (Fin (d' + 1) → Fin q) ≃ (Fin d' → Fin q) × Fin q :=
     { toFun := fun idx => (Fin.init idx, idx (Fin.last d'))
       invFun := fun p => Fin.snoc p.1 p.2
@@ -10736,8 +10719,8 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
   let H : MvPolynomial (Fin (d' + 1) × Fin q) k :=
     ∑ i : Fin q, embedInitSlots d' q k (Q i) * MvPolynomial.X (Fin.last d', i)
   have hfact : contractionFormPoly F lam = G * H := by
-    rw [contractionFormPoly_eq_sum_contractionPolys, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [contractionFormPoly_eq_sum_contractionPolys, mul_sum]
+    refine sum_congr rfl fun i _ => ?_
     rw [hQ i, map_mul, mul_assoc]
   have hf_ne : contractionFormPoly F lam ≠ 0 := contractionFormPoly_ne_zero hlam
   have hG_ne : G ≠ 0 := left_ne_zero_of_mul (hfact ▸ hf_ne)
@@ -10750,7 +10733,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
     have hdeg_m : slotDeg (Fin.last d') m = dg (Fin.last d') := hG_hom (Fin.last d') m hm
     rw [← hdeg_m]
     unfold slotDeg
-    refine Finset.sum_eq_zero fun i _ => ?_
+    refine sum_eq_zero fun i _ => ?_
     have hcoeff : (embedInitSlots d' q k g).coeff m ≠ 0 := MvPolynomial.mem_support_iff.mp hm
     unfold embedInitSlots at hcoeff
     obtain ⟨m₀, hm₀_eq, _⟩ := MvPolynomial.coeff_rename_ne_zero _ _ _ hcoeff
@@ -10775,7 +10758,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
       have hi0 : (Finsupp.mapDomain (fun p : Fin d' × Fin q => (Fin.castSucc p.1, p.2)) m)
           (Fin.castSucc s, i) = 0 := by
         unfold slotDeg at h0
-        exact Nat.eq_zero_of_le_zero (h0 ▸ Finset.single_le_sum (f := fun j => (Finsupp.mapDomain _ m) (Fin.castSucc s, j)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))
+        exact Nat.eq_zero_of_le_zero (h0 ▸ single_le_sum (f := fun j => (Finsupp.mapDomain _ m) (Fin.castSucc s, j)) (fun _ _ => Nat.zero_le _) (mem_univ i))
       change (Finsupp.mapDomain (fun p : Fin d' × Fin q => (Fin.castSucc p.1, p.2)) m)
           ((fun p : Fin d' × Fin q => (Fin.castSucc p.1, p.2)) (s, i)) = 0 at hi0
       rw [Finsupp.mapDomain_apply hinj] at hi0
@@ -10796,9 +10779,9 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
         MvPolynomial.eval (Function.uncurry v) P := by
     intro P s hP v u
     rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq']
-    refine Finset.sum_congr rfl fun m hm => ?_
+    refine sum_congr rfl fun m hm => ?_
     congr 1
-    refine Finset.prod_congr rfl fun p _ => ?_
+    refine prod_congr rfl fun p _ => ?_
     by_cases hmp : m p = 0
     · simp [hmp]
     · by_cases hps : p.1 = s
@@ -10807,7 +10790,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
         unfold slotDeg at h0
         rcases p with ⟨s', i⟩; dsimp at hps; subst hps
         have hle : m (s', i) ≤ ∑ j : Fin q, m (s', j) :=
-          Finset.single_le_sum (f := fun j => m (s', j)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+          single_le_sum (f := fun j => m (s', j)) (fun _ _ => Nat.zero_le _) (mem_univ i)
         omega
       · simp [Function.uncurry, Function.update, hps]
   have heval_lin : ∀ (P : MvPolynomial (Fin (d' + 1) × Fin q) k) (s : Fin (d' + 1)),
@@ -10818,32 +10801,32 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
       toFun := fun u => MvPolynomial.eval (Function.uncurry (Function.update v s u)) P
       map_add' := fun u₁ u₂ => by
         simp only [MvPolynomial.eval_eq']
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun m hm => ?_
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun m hm => ?_
         rw [← mul_add]; congr 1
         have h1 := hP m hm
         have hex : ∃ i₀ : Fin q, m (s, i₀) = 1 ∧ ∀ i : Fin q, i ≠ i₀ → m (s, i) = 0 := by
           have hpos : ∃ i₀ : Fin q, 0 < m (s, i₀) := by
             by_contra hall; push Not at hall
-            have : slotDeg s m = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+            have : slotDeg s m = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
             omega
           rcases hpos with ⟨i₀, hi₀⟩
-          have hrest : ∑ i ∈ Finset.univ.erase i₀, m (s, i) = 0 := by
-            have := Finset.add_sum_erase Finset.univ (fun i => m (s, i)) (Finset.mem_univ i₀)
+          have hrest : ∑ i ∈ univ.erase i₀, m (s, i) = 0 := by
+            have := Finset.add_sum_erase univ (fun i => m (s, i)) (mem_univ i₀)
             unfold slotDeg at h1; omega
           have hi₀_eq : m (s, i₀) = 1 := by
-            have := Finset.add_sum_erase Finset.univ (fun i => m (s, i)) (Finset.mem_univ i₀)
+            have := Finset.add_sum_erase univ (fun i => m (s, i)) (mem_univ i₀)
             unfold slotDeg at h1; omega
           refine ⟨i₀, hi₀_eq, fun i hne => ?_⟩
-          exact (Finset.sum_eq_zero_iff.mp hrest) i (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ i⟩)
+          exact (Finset.sum_eq_zero_iff.mp hrest) i (Finset.mem_erase.mpr ⟨hne, mem_univ i⟩)
         rcases hex with ⟨i₀, hi₀_1, hi₀_rest⟩
-        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (s, i₀)),
-          ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (s, i₀)),
-          ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (s, i₀))]
+        rw [← Finset.mul_prod_erase univ _ (mem_univ (s, i₀)),
+          ← Finset.mul_prod_erase univ _ (mem_univ (s, i₀)),
+          ← Finset.mul_prod_erase univ _ (mem_univ (s, i₀))]
         have hrest_eq : ∀ u : Fin q → k,
-            ∏ x ∈ Finset.univ.erase (s, i₀), Function.uncurry (Function.update v s u) x ^ m x =
-              ∏ x ∈ Finset.univ.erase (s, i₀), Function.uncurry v x ^ m x := fun u => by
-          refine Finset.prod_congr rfl fun x hx => ?_
+            ∏ x ∈ univ.erase (s, i₀), Function.uncurry (Function.update v s u) x ^ m x =
+              ∏ x ∈ univ.erase (s, i₀), Function.uncurry v x ^ m x := fun u => by
+          refine prod_congr rfl fun x hx => ?_
           by_cases hmx : m x = 0
           · simp [hmx]
           · have hne : x ≠ (s, i₀) := (Finset.mem_erase.mp hx).1
@@ -10855,30 +10838,30 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
         rw [hrest_eq (u₁ + u₂), hrest_eq u₁, hrest_eq u₂, hi₀_1, pow_one, pow_one, pow_one, ← add_mul]
         simp [Function.uncurry]
       map_smul' := fun c u => by
-        simp only [RingHom.id_apply, smul_eq_mul, MvPolynomial.eval_eq', Finset.mul_sum]
-        refine Finset.sum_congr rfl fun m hm => ?_
+        simp only [RingHom.id_apply, smul_eq_mul, MvPolynomial.eval_eq', mul_sum]
+        refine sum_congr rfl fun m hm => ?_
         have h1 := hP m hm
         have hex : ∃ i₀ : Fin q, m (s, i₀) = 1 ∧ ∀ i : Fin q, i ≠ i₀ → m (s, i) = 0 := by
           have hpos : ∃ i₀ : Fin q, 0 < m (s, i₀) := by
             by_contra hall; push Not at hall
-            have : slotDeg s m = 0 := Finset.sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
+            have : slotDeg s m = 0 := sum_eq_zero fun i _ => Nat.eq_zero_of_le_zero (hall i)
             omega
           rcases hpos with ⟨i₀, hi₀⟩
-          have hrest : ∑ i ∈ Finset.univ.erase i₀, m (s, i) = 0 := by
-            have := Finset.add_sum_erase Finset.univ (fun i => m (s, i)) (Finset.mem_univ i₀)
+          have hrest : ∑ i ∈ univ.erase i₀, m (s, i) = 0 := by
+            have := Finset.add_sum_erase univ (fun i => m (s, i)) (mem_univ i₀)
             unfold slotDeg at h1; omega
           have hi₀_eq : m (s, i₀) = 1 := by
-            have := Finset.add_sum_erase Finset.univ (fun i => m (s, i)) (Finset.mem_univ i₀)
+            have := Finset.add_sum_erase univ (fun i => m (s, i)) (mem_univ i₀)
             unfold slotDeg at h1; omega
           refine ⟨i₀, hi₀_eq, fun i hne => ?_⟩
-          exact (Finset.sum_eq_zero_iff.mp hrest) i (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ i⟩)
+          exact (Finset.sum_eq_zero_iff.mp hrest) i (Finset.mem_erase.mpr ⟨hne, mem_univ i⟩)
         rcases hex with ⟨i₀, hi₀_1, hi₀_rest⟩
-        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (s, i₀)),
-          ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (s, i₀))]
+        rw [← Finset.mul_prod_erase univ _ (mem_univ (s, i₀)),
+          ← Finset.mul_prod_erase univ _ (mem_univ (s, i₀))]
         have hrest_eq : ∀ u' : Fin q → k,
-            ∏ x ∈ Finset.univ.erase (s, i₀), Function.uncurry (Function.update v s u') x ^ m x =
-              ∏ x ∈ Finset.univ.erase (s, i₀), Function.uncurry v x ^ m x := fun u' => by
-          refine Finset.prod_congr rfl fun x hx => ?_
+            ∏ x ∈ univ.erase (s, i₀), Function.uncurry (Function.update v s u') x ^ m x =
+              ∏ x ∈ univ.erase (s, i₀), Function.uncurry v x ^ m x := fun u' => by
+          refine prod_congr rfl fun x hx => ?_
           by_cases hmx : m x = 0
           · simp [hmx]
           · have hne : x ≠ (s, i₀) := (Finset.mem_erase.mp hx).1
@@ -10918,8 +10901,8 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
           MvPolynomial.eval (Function.uncurry (Function.update v s₁ u)) G := by
       intro u
       rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq']
-      refine Finset.sum_congr rfl fun m hm => ?_
-      congr 1; refine Finset.prod_congr rfl fun p _ => ?_
+      refine sum_congr rfl fun m hm => ?_
+      congr 1; refine prod_congr rfl fun p _ => ?_
       rcases p with ⟨s', i'⟩
       by_cases hmp : m (s', i') = 0
       · simp [hmp]
@@ -10931,14 +10914,14 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
           have hdg0 : dg s' = 0 := by have := hsum_d s'; omega
           have h0 := hG_hom s' m hm; rw [hdg0] at h0; unfold slotDeg at h0
           have hle : m (s', i') ≤ ∑ j : Fin q, m (s', j) :=
-            Finset.single_le_sum (f := fun j => m (s', j)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i')
+            single_le_sum (f := fun j => m (s', j)) (fun _ _ => Nat.zero_le _) (mem_univ i')
           omega
     have hHw : ∀ u : Fin q → k,
         MvPolynomial.eval (Function.uncurry (Function.update w s₂ u)) H = b u := by
       intro u
       rw [← hb_eq, MvPolynomial.eval_eq', MvPolynomial.eval_eq']
-      refine Finset.sum_congr rfl fun m hm => ?_
-      congr 1; refine Finset.prod_congr rfl fun p _ => ?_
+      refine sum_congr rfl fun m hm => ?_
+      congr 1; refine prod_congr rfl fun p _ => ?_
       rcases p with ⟨s', i'⟩
       by_cases hmp : m (s', i') = 0
       · simp [hmp]
@@ -10947,7 +10930,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
           have hdh0 : dh s' = 0 := by have := hsum_d s'; omega
           have h0 := hH_hom s' m hm; rw [hdh0] at h0; unfold slotDeg at h0
           have hle : m (s', i') ≤ ∑ j : Fin q, m (s', j) :=
-            Finset.single_le_sum (f := fun j => m (s', j)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i')
+            single_le_sum (f := fun j => m (s', j)) (fun _ _ => Nat.zero_le _) (mem_univ i')
           omega
         · by_cases hps : s' = s₂
           · simp [Function.uncurry, Function.update, hps]
@@ -10994,7 +10977,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
     have hu : u = ∑ i : Fin q, u i • Pi.single i (1 : k) := by
       ext j; simp [Finset.sum_apply, Pi.single_apply]
     conv_lhs => rw [hu, map_sum]
-    refine Finset.sum_congr rfl fun i _ => by rw [map_smul, smul_eq_mul]
+    refine sum_congr rfl fun i _ => by rw [map_smul, smul_eq_mul]
   have hp_ne : p ≠ 0 := by
     intro hp0
     apply hb_ne
@@ -11004,10 +10987,10 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
   rcases hex_i0 with ⟨i₀, hi₀⟩
   let u₀ : Fin q → k := Pi.single i₀ (p i₀)⁻¹
   have hbu₀ : b u₀ = 1 := by
-    rw [hb_eval, Finset.sum_eq_single i₀]
+    rw [hb_eval, sum_eq_single i₀]
     · simp [u₀, inv_mul_cancel₀ hi₀]
     · intro i _ hne; simp [u₀, Pi.single_eq_of_ne hne]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
   let γ : k := MvPolynomial.eval (Function.uncurry fun _ : Fin (d' + 1) => u₀) (contractionFormPoly F lam)
   have hQ_rank1 : ∀ v : Fin (d' + 1) → Fin q → k,
       MvPolynomial.eval (Function.uncurry v) (contractionFormPoly F lam) =
@@ -11021,7 +11004,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
       | empty => intro v; simp
       | @insert a S ha ih =>
         intro v
-        rw [ih v, Finset.prod_insert ha, mul_assoc, mul_left_comm]
+        rw [ih v, prod_insert ha, mul_assoc, mul_left_comm]
         congr 1
         let w : Fin (d' + 1) → Fin q → k := fun s => if s ∈ S then u₀ else v s
         have hwa : w a = v a := by simp [w, ha]
@@ -11043,7 +11026,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
         · subst hsa; simp
         · simp [hsa, w]
     intro v
-    simpa [γ] using hind Finset.univ v
+    simpa [γ] using hind univ v
   have hγ_ne : γ ≠ 0 := by
     intro hγ0
     apply hf_ne
@@ -11061,23 +11044,23 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
       intro idx
       rw [← eval_contractionFormPoly, hQ_rank1, mul_comm]
       congr 1
-      simp only [prodLinearForms, map_prod, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
-      refine Finset.prod_congr rfl fun s _ => ?_
+      simp only [prodLinearForms, map_prod, map_sum, map_mul, eval_C, eval_X]
+      refine prod_congr rfl fun s _ => ?_
       rw [hb_eval]
     have hP_sum : P = ∑ m ∈ P.1.support.attach,
-        (P.1.coeff m.1) • (⟨MvPolynomial.monomial m.1 1,
+        (P.1.coeff m.1) • (⟨monomial m.1 1,
           MvPolynomial.isHomogeneous_monomial 1
             (deg_of_homog P.2 (MvPolynomial.mem_support_iff.mp m.2))⟩ :
             homogPiece q k (d' + 1)) := by
       apply Subtype.ext
       rw [AddSubmonoidClass.coe_finsetSum]
       conv_lhs => rw [P.1.as_sum]
-      rw [← Finset.sum_attach]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      simp [MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial]
+      rw [← sum_attach]
+      refine sum_congr rfl fun m _ => ?_
+      simp [smul_eq_C_mul, MvPolynomial.C_mul_monomial]
     have hdeg_mon : ∀ (n : ℕ) (m : Fin q →₀ ℕ), m.degree = n →
         ∃ idx : Fin n → Fin q, (prodLinearForms fun s => Pi.single (idx s) (1 : k)).1 =
-          MvPolynomial.monomial m 1 := by
+          monomial m 1 := by
       intro n; induction n with
       | zero =>
         intro m hm
@@ -11086,14 +11069,14 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
           have hpos : 0 < m.degree := by
             unfold Finsupp.degree
             exact lt_of_lt_of_le (Nat.pos_of_ne_zero hi)
-              (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hi))
+              (single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hi))
           omega
         subst hm0; exact ⟨Fin.elim0, by simp [prodLinearForms, MvPolynomial.monomial_zero']⟩
       | succ n ih =>
         intro m hm
         have hex : ∃ i : Fin q, 0 < m i := by
           by_contra hall; push Not at hall
-          have : m.degree = 0 := Finset.sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
+          have : m.degree = 0 := sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
           omega
         rcases hex with ⟨j, hj⟩
         let m' := m - Finsupp.single j 1
@@ -11109,21 +11092,21 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
         simp only [prodLinearForms, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
         have hlast : ∑ i : Fin q, MvPolynomial.C ((Pi.single j (1 : k) : Fin q → k) i) * MvPolynomial.X i =
             (MvPolynomial.X j : MvPolynomial (Fin q) k) := by
-          rw [Finset.sum_eq_single j]
+          rw [sum_eq_single j]
           · simp
           · intro i _ hne; simp [Pi.single_eq_of_ne hne]
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          · intro hnot; exact absurd (mem_univ _) hnot
         rw [hlast]
         change (prodLinearForms fun s => Pi.single (idx' s) (1 : k)).1 * MvPolynomial.X j = _
         rw [hidx', MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, ← hm'_eq]
     conv_lhs => rw [hP_sum]
     conv_rhs => rw [hP_sum]
     simp only [map_sum, map_smul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
-      smul_eq_mul, Finset.mul_sum, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C]
-    refine Finset.sum_congr rfl fun m _ => ?_
+      smul_eq_mul, mul_sum, smul_eq_C_mul, map_mul, eval_C]
+    refine sum_congr rfl fun m _ => ?_
     obtain ⟨idx, hidx⟩ := hdeg_mon (d' + 1) m.1
       (deg_of_homog P.2 (MvPolynomial.mem_support_iff.mp m.2))
-    have heq : (⟨MvPolynomial.monomial m.1 1,
+    have heq : (⟨monomial m.1 1,
         MvPolynomial.isHomogeneous_monomial 1
           (deg_of_homog P.2 (MvPolynomial.mem_support_iff.mp m.2))⟩ :
           homogPiece q k (d' + 1)) = prodLinearForms (fun s => Pi.single (idx s) (1 : k)) :=
@@ -11132,7 +11115,7 @@ theorem lem_contract_not_dvd {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
     ring
   obtain ⟨f, hfF, hfeval⟩ := hF p hp_ne
   have h0 : lam (F.mkQ f) = 0 := by
-    rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero F).mpr hfF, map_zero]
+    rw [mkQ_apply, (Submodule.Quotient.mk_eq_zero F).mpr hfF, map_zero]
   rw [hlam_eval f] at h0
   exact hfeval ((mul_eq_zero.mp h0).resolve_left hγ_ne)
 noncomputable def contractionIdeal {q d' : ℕ} {k : Type*} [Field k]
@@ -11151,7 +11134,7 @@ theorem lem_contract_trdeg {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
     intro hbot
     apply contractionFormPoly_ne_zero hlam
     rw [contractionFormPoly_eq_sum_contractionPolys]
-    refine Finset.sum_eq_zero fun i _ => ?_
+    refine sum_eq_zero fun i _ => ?_
     have hi : contractionPolys F lam i ∈ P := hP (Ideal.subset_span ⟨i, rfl⟩)
     rw [hbot, Submodule.mem_bot] at hi
     rw [hi, map_zero, zero_mul]
@@ -11204,7 +11187,7 @@ theorem lem_contract_trdeg {q d' : ℕ} {k : Type*} [Field k] [Infinite k]
     apply ne_of_lt hQg_strict
     apply le_antisymm hQg_le
     intro x hx
-    have hx0 : Ideal.Quotient.mk Qg x ∈ Pbar := Ideal.mem_map_of_mem _ hx
+    have hx0 : Ideal.Quotient.mk Qg x ∈ Pbar := mem_map_of_mem _ hx
     rw [hbot, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem] at hx0
     exact hx0
   have hft_Qg : Algebra.FiniteType k (MvPolynomial (Fin d' × Fin q) k ⧸ Qg) :=
@@ -11275,7 +11258,7 @@ noncomputable def piCoord (j : Fin I.c) : homogPiece q k d →ₗ[k] k :=
   ((I.bW.coord j).comp I.F.mkQ)
 noncomputable def piCoordMon (j : Fin I.c) (m : Fin q →₀ ℕ) : k :=
   if hm : m.degree = d then
-    I.piCoord j ⟨MvPolynomial.monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩
+    I.piCoord j ⟨monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩
   else 0
 noncomputable def applyPiCoord {R : Type*} [CommRing R] [Algebra k R]
     (j : Fin I.c) (P : MvPolynomial (Fin q) R) : R :=
@@ -11284,7 +11267,7 @@ lemma applyPiCoord_eq_sum {R : Type*} [CommRing R] [Algebra k R]
     (j : Fin I.c) (P : MvPolynomial (Fin q) R) (S : Finset (Fin q →₀ ℕ)) (hS : P.support ⊆ S) :
     I.applyPiCoord j P = ∑ m ∈ S, P.coeff m * algebraMap k R (I.piCoordMon j m) := by
   unfold applyPiCoord
-  refine Finset.sum_subset hS fun m _ hm => ?_
+  refine sum_subset hS fun m _ hm => ?_
   rw [MvPolynomial.notMem_support_iff.mp hm, zero_mul]
 lemma applyPiCoord_zero {R : Type*} [CommRing R] [Algebra k R] (j : Fin I.c) :
     I.applyPiCoord j (0 : MvPolynomial (Fin q) R) = 0 := by
@@ -11297,8 +11280,8 @@ lemma applyPiCoord_add {R : Type*} [CommRing R] [Algebra k R]
   rw [I.applyPiCoord_eq_sum j (P + Q) S (MvPolynomial.support_add.trans Finset.Subset.rfl),
     I.applyPiCoord_eq_sum j P S Finset.subset_union_left,
     I.applyPiCoord_eq_sum j Q S Finset.subset_union_right,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m _ => by simp only [MvPolynomial.coeff_add, add_mul]
+    ← sum_add_distrib]
+  refine sum_congr rfl fun m _ => by simp only [MvPolynomial.coeff_add, add_mul]
 lemma applyPiCoord_sum {R : Type*} [CommRing R] [Algebra k R] {ι : Type*}
     (j : Fin I.c) (s : Finset ι) (f : ι → MvPolynomial (Fin q) R) :
     I.applyPiCoord j (∑ a ∈ s, f a) = ∑ a ∈ s, I.applyPiCoord j (f a) := by
@@ -11306,42 +11289,42 @@ lemma applyPiCoord_sum {R : Type*} [CommRing R] [Algebra k R] {ι : Type*}
   induction s using Finset.induction_on with
   | empty => simp [applyPiCoord_zero]
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, applyPiCoord_add, ih]
+    rw [sum_insert ha, sum_insert ha, applyPiCoord_add, ih]
 lemma applyPiCoord_C_mul {R : Type*} [CommRing R] [Algebra k R]
     (j : Fin I.c) (r : R) (P : MvPolynomial (Fin q) R) :
     I.applyPiCoord j (MvPolynomial.C r * P) = r * I.applyPiCoord j P := by
   have hsub : (MvPolynomial.C r * P).support ⊆ P.support := fun m hm => by
     rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul] at hm
     exact MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hm)
-  rw [I.applyPiCoord_eq_sum j (MvPolynomial.C r * P) P.support hsub, applyPiCoord, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_C_mul, mul_assoc]
+  rw [I.applyPiCoord_eq_sum j (MvPolynomial.C r * P) P.support hsub, applyPiCoord, mul_sum]
+  refine sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_C_mul, mul_assoc]
 lemma applyPiCoord_map {R S : Type*} [CommRing R] [CommRing S] [Algebra k R] [Algebra k S]
     (φ : R →ₐ[k] S) (j : Fin I.c) (P : MvPolynomial (Fin q) R) :
     φ (I.applyPiCoord j P) = I.applyPiCoord j (MvPolynomial.map φ.toRingHom P) := by
   have hsub : (MvPolynomial.map φ.toRingHom P).support ⊆ P.support := fun m hm => by
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_map] at hm
+    rw [MvPolynomial.mem_support_iff, coeff_map] at hm
     exact MvPolynomial.mem_support_iff.mpr fun h0 => hm (by rw [h0, map_zero])
   rw [applyPiCoord, map_sum, I.applyPiCoord_eq_sum j _ P.support hsub]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [map_mul, MvPolynomial.coeff_map, AlgHom.commutes]
+  refine sum_congr rfl fun m _ => ?_
+  rw [map_mul, coeff_map, AlgHom.commutes]
   rfl
 lemma applyPiCoord_homogPiece (j : Fin I.c) (P : homogPiece q k d) :
     I.applyPiCoord j P.1 = I.piCoord j P := by
   unfold applyPiCoord
   have hP : P = ∑ m ∈ P.1.support.attach,
-      (P.1.coeff m.1) • (⟨MvPolynomial.monomial m.1 1,
+      (P.1.coeff m.1) • (⟨monomial m.1 1,
         MvPolynomial.isHomogeneous_monomial 1
           (deg_of_homog P.2 (MvPolynomial.mem_support_iff.mp m.2))⟩ :
           homogPiece q k d) := by
     apply Subtype.ext
     rw [AddSubmonoidClass.coe_finsetSum]
     conv_lhs => rw [P.1.as_sum]
-    rw [← Finset.sum_attach]
-    refine Finset.sum_congr rfl fun m _ => by
-      simp [MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial]
+    rw [← sum_attach]
+    refine sum_congr rfl fun m _ => by
+      simp [smul_eq_C_mul, MvPolynomial.C_mul_monomial]
   conv_rhs => rw [hP, map_sum]
-  rw [← Finset.sum_attach]
-  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [← sum_attach]
+  refine sum_congr rfl fun m _ => ?_
   have hdeg : m.1.degree = d := deg_of_homog P.2 (MvPolynomial.mem_support_iff.mp m.2)
   rw [map_smul, smul_eq_mul]
   simp [piCoordMon, hdeg]
@@ -11358,25 +11341,25 @@ lemma incEqs_eq_phiMatrix_mul (o : Fin N → Fin d) (j : Fin I.c) :
   classical
   unfold incEqs cyclicSumPoly
   rw [applyPiCoord_sum, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [← Finset.mul_prod_erase Finset.univ (slotLinearForm (k := k) b) (Finset.mem_univ (o b))]
-  have hret : ∏ a ∈ Finset.univ.erase (o b), slotLinearForm (k := k) b a =
+  refine sum_congr rfl fun b _ => ?_
+  rw [← Finset.mul_prod_erase univ (slotLinearForm (k := k) b) (mem_univ (o b))]
+  have hret : ∏ a ∈ univ.erase (o b), slotLinearForm (k := k) b a =
       MvPolynomial.map (embedBase (q := q) o).toRingHom (retainedProd' (q := q) o b) := by
     unfold retainedProd'
     rw [map_prod]
     refine Finset.prod_bij (fun a ha => ⟨a, (Finset.mem_erase.mp ha).1⟩)
-      (fun _ _ => Finset.mem_univ _)
+      (fun _ _ => mem_univ _)
       (fun _ _ _ _ h => congrArg Subtype.val h)
-      (fun a _ => ⟨a.1, Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
+      (fun a _ => ⟨a.1, Finset.mem_erase.mpr ⟨a.2, mem_univ _⟩, Subtype.ext rfl⟩)
       (fun a ha => ?_)
-    simp only [slotLinearForm, map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, embedBase, MvPolynomial.rename_X]
-  rw [hret, slotLinearForm, Finset.sum_mul, applyPiCoord_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [slotLinearForm, map_sum, map_mul, map_C, map_X,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, embedBase, rename_X]
+  rw [hret, slotLinearForm, sum_mul, applyPiCoord_sum]
+  refine sum_congr rfl fun i _ => ?_
   rw [mul_assoc, applyPiCoord_C_mul, mul_comm]
   congr 1
   unfold phiMatrix
-  rw [applyPiCoord_map, map_mul, MvPolynomial.map_X]
+  rw [applyPiCoord_map, map_mul, map_X]
 noncomputable def minorPoly (o : Fin N → Fin d) (cols : Fin I.c → Fin N × Fin q) :
     PolyBase q o k :=
   Matrix.det ((I.phiMatrix o).submatrix id cols)
@@ -11431,7 +11414,7 @@ lemma exists_vecMul_eq_zero_of_all_minors_zero {c : ℕ} {ι : Type*} [Fintype �
       have hx : x = ∑ j : Fin c, x j • Pi.single j (1 : L) := by
         ext j; simp [Finset.sum_apply, Pi.single_apply]
       rw [hx, map_sum, LinearMap.zero_apply]
-      refine Finset.sum_eq_zero fun j _ => by
+      refine sum_eq_zero fun j _ => by
         rw [map_smul, show φ (Pi.single j 1) = μ j from rfl, congrFun h0 j, Pi.zero_apply, smul_zero]
     apply hno μ hμ_ne
     ext p
@@ -11547,7 +11530,7 @@ lemma trdeg_iSup_le {K₀ L : Type*} [Field K₀] [Field L] [Algebra K₀ L]
       exact isAlgebraic_algebraMap c⟩
     rw [trdeg_eq_zero]
   | @insert b S hb ih =>
-    rw [Finset.sum_insert hb]
+    rw [sum_insert hb]
     have heq : (⨆ a ∈ insert b S, A a) = A b ⊔ ⨆ a ∈ S, A a :=
       le_antisymm
         (iSup₂_le fun a ha => by
@@ -11577,8 +11560,8 @@ lemma trdeg_iSup_univ_le {K₀ L ι : Type*} [Field K₀] [Field L] [Algebra K�
     (hfin : ∀ i : ι, trdeg K₀ (A i) < Cardinal.aleph0) :
     trdegNat K₀ ↥(⨆ i : ι, A i) ≤ Fintype.card ι * bound ∧
       trdeg K₀ ↥(⨆ i : ι, A i) < Cardinal.aleph0 := by
-  have h1 := trdeg_iSup_le (K₀ := K₀) (L := L) Finset.univ A
-  have htop_eq : (⨆ i ∈ (Finset.univ : Finset ι), A i) = ⨆ i : ι, A i := by
+  have h1 := trdeg_iSup_le (K₀ := K₀) (L := L) univ A
+  have htop_eq : (⨆ i ∈ (univ : Finset ι), A i) = ⨆ i : ι, A i := by
     simp
   rw [htop_eq] at h1
   have hsum_lt : (∑ i : ι, trdeg K₀ (A i)) < Cardinal.aleph0 := by
@@ -11597,11 +11580,11 @@ lemma trdeg_iSup_univ_le {K₀ L ι : Type*} [Field K₀] [Field L] [Algebra K�
       intro S; induction S using Finset.induction_on with
       | empty => simp
       | @insert a S ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha]
+        rw [sum_insert ha, sum_insert ha]
         have hS_lt : (∑ i ∈ S, trdeg K₀ (A i)) < Cardinal.aleph0 :=
           lt_of_le_of_lt (Finset.sum_le_sum_of_subset (Finset.subset_univ S)) hsum_lt
         rw [Cardinal.toNat_add (hfin a) hS_lt, ih]; rfl
-    exact hind Finset.univ
+    exact hind univ
   rw [hsum_toNat] at htoNat
   refine ⟨?_, lt_of_le_of_lt h1 hsum_lt⟩
   calc trdegNat K₀ ↥(⨆ i : ι, A i)
@@ -11625,17 +11608,17 @@ lemma aeval_contractionPolys_eq {q d' : ℕ} {K₀ L : Type*} [Field K₀] [Fiel
         ∏ s : Fin d', val (s, idx s) := by
   unfold contractionPolys
   rw [map_sum]
-  refine Finset.sum_congr rfl fun idx _ => ?_
+  refine sum_congr rfl fun idx _ => ?_
   rw [map_mul, MvPolynomial.aeval_C, map_prod]
   congr 1
-  refine Finset.prod_congr rfl fun s _ => MvPolynomial.aeval_X val (s, idx s)
+  refine prod_congr rfl fun s _ => aeval_X val (s, idx s)
 lemma prodLinearForms_snoc_map {q d' : ℕ} {k F : Type*} [Field k] [Field F] [Algebra k F]
     (idx : Fin d' → Fin q) (i : Fin q) :
     (prodLinearForms (Fin.snoc (fun s => Pi.single (idx s) (1 : F)) (Pi.single i (1 : F)))).1 =
       MvPolynomial.map (algebraMap k F)
         (prodLinearForms (Fin.snoc (fun s => Pi.single (idx s) (1 : k)) (Pi.single i (1 : k)))).1 := by
-  simp only [prodLinearForms, map_prod, map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X]
-  refine Finset.prod_congr rfl fun s _ => Finset.sum_congr rfl fun r _ => ?_
+  simp only [prodLinearForms, map_prod, map_sum, map_mul, map_C, map_X]
+  refine prod_congr rfl fun s _ => sum_congr rfl fun r _ => ?_
   congr 1
   refine Fin.lastCases ?_ ?_ s
   · by_cases hr : r = i <;> simp [hr]
@@ -11654,7 +11637,7 @@ lemma algebraMap_lam₀_snoc_eq {q d' N : ℕ} {k K₀ L : Type*}
       ∑ j : Fin I.c, algebraMap K₀ L (ν₀ j) * algebraMap k L (I.piCoord j (prodLinearForms
         (Fin.snoc (fun s => Pi.single (idx s) (1 : k)) (Pi.single i (1 : k))))) := by
   rw [hlam₀_eval, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine sum_congr rfl fun j _ => ?_
   rw [map_mul, prodLinearForms_snoc_map (k := k) (F := K₀)]
   have hmapK₀ : I.applyPiCoord j (MvPolynomial.map (algebraMap k K₀)
         (prodLinearForms (Fin.snoc (fun s => Pi.single (idx s) (1 : k)) (Pi.single i (1 : k)))).1) =
@@ -11671,18 +11654,18 @@ lemma exists_lam₀_of_coord {q d N : ℕ} {k F : Type*} [Field k] [Field F] [Al
   let lam_raw : homogPiece q F d →ₗ[F] F :=
     { toFun := fun f => ∑ j : Fin I.c, ν j * I.applyPiCoord j f.1
       map_add' := fun f₁ f₂ => by
-        simp only [Submodule.coe_add, applyPiCoord_add, mul_add, Finset.sum_add_distrib]
+        simp only [Submodule.coe_add, applyPiCoord_add, mul_add, sum_add_distrib]
       map_smul' := fun r f => by
-        simp only [RingHom.id_apply, smul_eq_mul, SetLike.val_smul, MvPolynomial.smul_eq_C_mul,
-          applyPiCoord_C_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring }
+        simp only [RingHom.id_apply, smul_eq_mul, SetLike.val_smul, smul_eq_C_mul,
+          applyPiCoord_C_mul, mul_sum]
+        refine sum_congr rfl fun j _ => by ring }
   have hlam_F₀ : F₀ ≤ LinearMap.ker lam_raw := by
     unfold F₀ baseChangeSystem
     rw [Submodule.span_le]
     rintro _ ⟨f, hfF, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker]
     dsimp only [lam_raw, LinearMap.coe_mk, AddHom.coe_mk]
-    refine Finset.sum_eq_zero fun j _ => ?_
+    refine sum_eq_zero fun j _ => ?_
     have hmap : I.applyPiCoord j (MvPolynomial.map (algebraMap k F) f.1) =
         algebraMap k F (I.applyPiCoord j f.1) := (I.applyPiCoord_map (Algebra.ofId k F) j f.1).symm
     rw [hmap, I.applyPiCoord_homogPiece]
@@ -11707,19 +11690,19 @@ lemma exists_lam₀_of_coord {q d N : ℕ} {k F : Type*} [Field k] [Field F] [Al
       rw [I.applyPiCoord_homogPiece]
       unfold piCoord
       change I.bW.coord j (I.F.mkQ f₀) = _
-      rw [Submodule.mkQ_apply, hf₀, Module.Basis.coord_apply, Module.Basis.repr_self]
+      rw [mkQ_apply, hf₀, Module.Basis.coord_apply, Module.Basis.repr_self]
       by_cases hj : j = j₀
-      · subst hj; rw [Finsupp.single_eq_same]; simp
-      · rw [Finsupp.single_eq_of_ne hj]; simp [hj]
+      · subst hj; rw [single_eq_same]; simp
+      · rw [single_eq_of_ne hj]; simp [hj]
     rw [hmap, hval_k]
     by_cases hj : j = j₀
     · simp only [hj, ↓reduceIte, map_one]
     · simp only [hj, ↓reduceIte, map_zero]
   simp_rw [hterm] at hv
-  rw [Finset.sum_eq_single j₀] at hv
+  rw [sum_eq_single j₀] at hv
   · simp only [↓reduceIte, mul_one, hν_j0] at hv; exact one_ne_zero hv
   · intro j _ hne; simp only [hne, ↓reduceIte, mul_zero]
-  · intro hnot; exact absurd (Finset.mem_univ j₀) hnot
+  · intro hnot; exact absurd (mem_univ j₀) hnot
 lemma trdeg_le_of_kernel_field {q d' N : ℕ} {k : Type u} [Field k] [IsAlgClosed k]
     (I : IncidenceSetup q (d' + 1) N k) (hc : 0 < I.c) (hd'_pos : 1 ≤ d') (o : Fin N → Fin (d' + 1))
     (P : Ideal (PolyBase q o k)) [P.IsPrime]
@@ -11765,7 +11748,7 @@ lemma trdeg_le_of_kernel_field {q d' N : ℕ} {k : Type u} [Field k] [IsAlgClose
                   (Fin.snoc (fun s => Pi.single (idx s) (1 : k)) (Pi.single i (1 : k))))) := by
           intro j
           dsimp only [M_L, Matrix.map_apply, phiMatrix]
-          rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, I.applyPiCoord_map ev j, map_mul, MvPolynomial.map_X]
+          rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, I.applyPiCoord_map ev j, map_mul, map_X]
           have hret_ev : MvPolynomial.map ev.toRingHom (retainedProd' o b) =
               ∏ s : Fin d', ∑ i' : Fin q,
                 MvPolynomial.C (ξ ⟨(b, (o b).succAbove s, i'), Fin.succAbove_ne (o b) s⟩) * MvPolynomial.X i' := by
@@ -11773,16 +11756,16 @@ lemma trdeg_le_of_kernel_field {q d' N : ℕ} {k : Type u} [Field k] [IsAlgClose
             rw [map_prod]
             symm
             refine Finset.prod_bij (fun s _ => ⟨(o b).succAbove s, Fin.succAbove_ne (o b) s⟩)
-              (fun _ _ => Finset.mem_univ _)
+              (fun _ _ => mem_univ _)
               (fun s₁ _ s₂ _ h => Fin.succAbove_right_injective (congrArg Subtype.val h))
               (fun a _ => by
                 obtain ⟨s, hs⟩ := Fin.exists_succAbove_eq a.2
-                exact ⟨s, Finset.mem_univ _, Subtype.ext hs⟩)
+                exact ⟨s, mem_univ _, Subtype.ext hs⟩)
               (fun s _ => by
-                simp only [map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X,
+                simp only [map_sum, map_mul, map_C, map_X,
                   AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ξ])
-          rw [hret_ev, Fintype.prod_sum, Finset.mul_sum, I.applyPiCoord_sum]
-          refine Finset.sum_congr rfl fun idx _ => ?_
+          rw [hret_ev, Fintype.prod_sum, mul_sum, I.applyPiCoord_sum]
+          refine sum_congr rfl fun idx _ => ?_
           have hprod_mul : (∏ s : Fin d', MvPolynomial.C (ξ ⟨(b, (o b).succAbove s, idx s),
                 Fin.succAbove_ne (o b) s⟩) * (MvPolynomial.X (idx s) : MvPolynomial (Fin q) L)) =
               MvPolynomial.C (∏ s : Fin d', ξ ⟨(b, (o b).succAbove s, idx s),
@@ -11798,27 +11781,27 @@ lemma trdeg_le_of_kernel_field {q d' N : ℕ} {k : Type u} [Field k] [IsAlgClose
               map_mul, map_prod]
             rw [mul_comm]
             congr 1
-            · refine Finset.prod_congr rfl fun s _ => ?_
-              rw [Finset.sum_eq_single (idx s)]
+            · refine prod_congr rfl fun s _ => ?_
+              rw [sum_eq_single (idx s)]
               · simp
               · intro i' _ hne; simp [Pi.single_eq_of_ne hne]
-              · intro hnot; exact absurd (Finset.mem_univ _) hnot
-            · rw [Finset.sum_eq_single i]
+              · intro hnot; exact absurd (mem_univ _) hnot
+            · rw [sum_eq_single i]
               · simp
               · intro i' _ hne; simp [Pi.single_eq_of_ne hne]
-              · intro hnot; exact absurd (Finset.mem_univ _) hnot
+              · intro hnot; exact absurd (mem_univ _) hnot
           have hmapL : I.applyPiCoord j (MvPolynomial.map (algebraMap k L)
                 (prodLinearForms (Fin.snoc (fun s => Pi.single (idx s) (1 : k)) (Pi.single i (1 : k)))).1) =
               algebraMap k L (I.applyPiCoord j
                 (prodLinearForms (Fin.snoc (fun s => Pi.single (idx s) (1 : k)) (Pi.single i (1 : k)))).1) :=
             (I.applyPiCoord_map (Algebra.ofId k L) j _).symm
           rw [hmon_snoc, hmapL, I.applyPiCoord_homogPiece]
-        conv_rhs => rw [Finset.sum_congr rfl fun j _ => by rw [hM_expand j, Finset.mul_sum]]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun idx _ => ?_
+        conv_rhs => rw [sum_congr rfl fun j _ => by rw [hM_expand j, mul_sum]]
+        rw [sum_comm]
+        refine sum_congr rfl fun idx _ => ?_
         have hlam_snoc := I.algebraMap_lam₀_snoc_eq (K₀ := K₀) (L := L) lam₀ ν₀ hlam₀_eval idx i
-        rw [hlam_snoc, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun j _ => by ring
+        rw [hlam_snoc, sum_mul]
+        refine sum_congr rfl fun j _ => by ring
       rw [hev_eq, hν_mul b i]
     have htr := lem_contract_trdeg hd'_pos hF₀ hlam₀_ne Q_b hQb_le
     rw [trdegNat_range_eq_quot (evBlock b)]
@@ -11851,7 +11834,7 @@ lemma trdeg_le_of_kernel_field {q d' N : ℕ} {k : Type u} [Field k] [IsAlgClose
         refine ⟨MvPolynomial.X (s, i), ?_⟩
         change evBlock b (MvPolynomial.X (s, i)) = _
         dsimp only [evBlock]
-        rw [MvPolynomial.aeval_X]
+        rw [aeval_X]
         dsimp only [ξ]
         congr 2; apply Subtype.ext; simp [hs]
       exact le_iSup (fun b' => AlgHom.range (evBlock b')) b hmem_b
@@ -11929,14 +11912,14 @@ theorem prop_chart_badBase_trdeg [IsAlgClosed k] (hc : 0 < I.c) (o : Fin N → F
     intro b i
     have h1 := congrFun hμ_mul (b, i)
     simp only [Matrix.vecMul, dotProduct, Pi.zero_apply] at h1
-    simp only [ν, mul_assoc, ← Finset.mul_sum, h1, mul_zero]
-  let S_ν : Finset L := (Finset.univ.erase j₀).image ν
+    simp only [ν, mul_assoc, ← mul_sum, h1, mul_zero]
+  let S_ν : Finset L := (univ.erase j₀).image ν
   let K₀ : IntermediateField k L := IntermediateField.adjoin k (S_ν : Set L)
   have hν_mem : ∀ j : Fin I.c, ν j ∈ K₀ := fun j => by
     by_cases hj : j = j₀
     · subst hj; rw [hν_j0]; exact K₀.one_mem
-    · exact IntermediateField.subset_adjoin k _ (Finset.mem_coe.mpr (Finset.mem_image.mpr
-        ⟨j, Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩, rfl⟩))
+    · exact IntermediateField.subset_adjoin k _ (Finset.mem_coe.mpr (mem_image.mpr
+        ⟨j, Finset.mem_erase.mpr ⟨hj, mem_univ j⟩, rfl⟩))
   have hK₀_card_le : trdeg k K₀ ≤ (S_ν.card : Cardinal) := by
     let U_ν : Set K₀ := Set.range fun x : S_ν => (⟨x.1, IntermediateField.subset_adjoin k _ x.2⟩ : K₀)
     have halg : Algebra.IsAlgebraic (Algebra.adjoin k U_ν) K₀ :=
@@ -11949,7 +11932,7 @@ theorem prop_chart_badBase_trdeg [IsAlgClosed k] (hc : 0 < I.c) (o : Fin N → F
     lt_of_le_of_lt hK₀_card_le (Cardinal.natCast_lt_aleph0)
   have htr_K₀ : trdegNat k K₀ ≤ I.c - 1 := by
     have hS_card : S_ν.card ≤ I.c - 1 := by
-      calc S_ν.card ≤ (Finset.univ.erase j₀).card := Finset.card_image_le
+      calc S_ν.card ≤ (univ.erase j₀).card := Finset.card_image_le
         _ = I.c - 1 := by simp [Finset.card_erase_of_mem]
     unfold trdegNat
     have htoNat := Cardinal.toNat_le_toNat hK₀_card_le (Cardinal.natCast_lt_aleph0 (n := S_ν.card))
@@ -11966,7 +11949,7 @@ theorem prop_chart_badAll_trdeg [IsAlgClosed k] (hc : 0 < I.c) (o : Fin N → Fi
   let P_base : Ideal (PolyBase q o k) := Ideal.comap (embedBase o).toRingHom P
   have hPb_prime : P_base.IsPrime := Ideal.comap_isPrime _ P
   have hPb_le : I.badBaseIdeal o ≤ P_base := by
-    intro f hf; exact hP (Ideal.mem_map_of_mem _ hf)
+    intro f hf; exact hP (mem_map_of_mem _ hf)
   have hbase_tr := I.prop_chart_badBase_trdeg hc o P_base hPb_le
   let B := PolyAll N d q k ⧸ P
   let A := PolyBase q o k ⧸ P_base
@@ -12013,7 +11996,7 @@ theorem prop_chart_badAll_trdeg [IsAlgClosed k] (hc : 0 < I.c) (o : Fin N → Fi
       have hs_eq : Cardinal.mk s = trdeg k A := hs.cardinalMk_eq_trdeg
       exact le_trans hle (le_trans Cardinal.mk_image_le (le_of_eq hs_eq))
     exact le_antisymm h2 h1
-  let omSet : Finset L := Finset.univ.image fun p : Fin N × Fin q =>
+  let omSet : Finset L := univ.image fun p : Fin N × Fin q =>
     (IsScalarTower.toAlgHom k B L) (Ideal.Quotient.mk P (MvPolynomial.X (p.1, o p.1, p.2)))
   let A_om : Subalgebra K₀ L := Algebra.adjoin K₀ (omSet : Set L)
   have hB_in : ∀ x : B, algebraMap B L x ∈ A_om := by
@@ -12035,7 +12018,7 @@ theorem prop_chart_badAll_trdeg [IsAlgClosed k] (hc : 0 < I.c) (o : Fin N → Fi
       rcases p with ⟨b, a_slot, i⟩
       by_cases ha : a_slot = o b
       · subst ha
-        exact Algebra.subset_adjoin (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(b, i), Finset.mem_univ _, rfl⟩))
+        exact Algebra.subset_adjoin (Finset.mem_coe.mpr (mem_image.mpr ⟨(b, i), mem_univ _, rfl⟩))
       · have hmemK : (IsScalarTower.toAlgHom k B L) (Ideal.Quotient.mk P (MvPolynomial.X (b, a_slot, i))) ∈ K₀ := by
           refine IntermediateField.subset_adjoin k _ ⟨Ideal.Quotient.mk P_base (MvPolynomial.X ⟨(b, a_slot, i), ha⟩), ?_⟩
           change (IsScalarTower.toAlgHom k B L) (embA (Ideal.Quotient.mk P_base (MvPolynomial.X ⟨(b, a_slot, i), ha⟩))) = _
@@ -12122,7 +12105,7 @@ lemma chartSolveHom_X_base (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fi
     I.chartSolveHom o cols (MvPolynomial.X p.1) =
       MvPolynomial.C (algebraMap (PolyBase q o k) (Localization.Away (I.minorPoly o cols)) (MvPolynomial.X p)) := by
   unfold chartSolveHom
-  rw [MvPolynomial.aeval_X]
+  rw [aeval_X]
   rw [dif_pos p.2]
 lemma chartSolveHom_embedBase (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fin q)
     (g : PolyBase q o k) :
@@ -12130,7 +12113,7 @@ lemma chartSolveHom_embedBase (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N ×
       MvPolynomial.C (algebraMap (PolyBase q o k) (Localization.Away (I.minorPoly o cols)) g) := by
   induction g using MvPolynomial.induction_on with
   | C a =>
-    rw [embedBase, MvPolynomial.rename_C]
+    rw [embedBase, rename_C]
     change (I.chartSolveHom o cols) (algebraMap k (PolyAll N d q k) a) =
       MvPolynomial.C (algebraMap (PolyBase q o k) (Localization.Away (I.minorPoly o cols))
         (algebraMap k (PolyBase q o k) a))
@@ -12138,7 +12121,7 @@ lemma chartSolveHom_embedBase (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N ×
     rfl
   | add a b iha ihb => rw [map_add, map_add, map_add, map_add, iha, ihb]
   | mul_X a p iha =>
-    rw [map_mul, map_mul, map_mul, map_mul, iha, embedBase, MvPolynomial.rename_X, I.chartSolveHom_X_base]
+    rw [map_mul, map_mul, map_mul, map_mul, iha, embedBase, rename_X, I.chartSolveHom_X_base]
 lemma chartSolveHom_X_piv (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fin q) (r : Fin I.c) :
     let Δ := I.minorPoly o cols
     let R_Δ := Localization.Away Δ
@@ -12151,7 +12134,7 @@ lemma chartSolveHom_X_piv (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fin
       - ∑ f : I.FreeIdx cols, MvPolynomial.C ((Ainv * B) r f) * MvPolynomial.X f := by
   intro Δ R_Δ loc A Ainv B
   unfold chartSolveHom
-  rw [MvPolynomial.aeval_X]
+  rw [aeval_X]
   have hnot : ¬ (o (cols r).1 ≠ o (cols r).1) := not_not.mpr rfl
   have hr_mem : ∃ s : Fin I.c, cols s = ((cols r).1, (cols r).2) := ⟨r, rfl⟩
   simp only [hnot, hr_mem, ↓reduceDIte]
@@ -12160,7 +12143,7 @@ lemma chartSolveHom_X_piv (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fin
 lemma chartSolveHom_X_free (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fin q) (f : I.FreeIdx cols) :
     I.chartSolveHom o cols (MvPolynomial.X (f.1.1, o f.1.1, f.1.2)) = MvPolynomial.X f := by
   unfold chartSolveHom
-  rw [MvPolynomial.aeval_X]
+  rw [aeval_X]
   have hnot : ¬ (o f.1.1 ≠ o f.1.1) := not_not.mpr rfl
   have hf_not : ¬ ∃ s : Fin I.c, cols s = (f.1.1, f.1.2) := f.2
   simp only [hnot, hf_not, ↓reduceDIte]
@@ -12186,21 +12169,21 @@ lemma chartSolveHom_incEqs (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fi
       rw [mul_comm]; exact IsLocalization.Away.mul_invSelf Δ
     rw [hinv, one_smul]
   rw [I.incEqs_eq_phiMatrix_mul o j, map_sum]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p : Fin N × Fin q => p ∈ Set.range cols)]
-  have hsum_piv : ∑ p ∈ Finset.univ.filter (fun p : Fin N × Fin q => p ∈ Set.range cols),
+  rw [← Finset.sum_filter_add_sum_filter_not univ (fun p : Fin N × Fin q => p ∈ Set.range cols)]
+  have hsum_piv : ∑ p ∈ univ.filter (fun p : Fin N × Fin q => p ∈ Set.range cols),
       I.chartSolveHom o cols (embedBase o (I.phiMatrix o j p) * MvPolynomial.X (p.1, o p.1, p.2)) =
       - ∑ f : I.FreeIdx cols, MvPolynomial.C (B j f) * MvPolynomial.X f := by
-    have hbij : ∑ p ∈ Finset.univ.filter (fun p : Fin N × Fin q => p ∈ Set.range cols),
+    have hbij : ∑ p ∈ univ.filter (fun p : Fin N × Fin q => p ∈ Set.range cols),
         I.chartSolveHom o cols (embedBase o (I.phiMatrix o j p) * MvPolynomial.X (p.1, o p.1, p.2)) =
         ∑ r : Fin I.c, MvPolynomial.C (A j r) *
           (- ∑ f : I.FreeIdx cols, MvPolynomial.C ((Ainv * B) r f) * MvPolynomial.X f) := by
       symm
-      refine Finset.sum_bij (fun r _ => cols r)
-        (fun r _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨r, rfl⟩⟩)
+      refine sum_bij (fun r _ => cols r)
+        (fun r _ => mem_filter.mpr ⟨mem_univ _, ⟨r, rfl⟩⟩)
         (fun r₁ _ r₂ _ h => cols.injective h)
         (fun p hp => by
-          rcases (Finset.mem_filter.mp hp).2 with ⟨r, hr⟩
-          exact ⟨r, Finset.mem_univ _, hr⟩)
+          rcases (mem_filter.mp hp).2 with ⟨r, hr⟩
+          exact ⟨r, mem_univ _, hr⟩)
         (fun r _ => ?_)
       rw [map_mul, I.chartSolveHom_embedBase, I.chartSolveHom_X_piv]
       rfl
@@ -12212,30 +12195,30 @@ lemma chartSolveHom_incEqs (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × Fi
     have h1 : ∑ r : Fin I.c, MvPolynomial.C (aE r) * (- ∑ f : I.FreeIdx cols, MvPolynomial.C (abE r f) * MvPolynomial.X f) =
         - ∑ r : Fin I.c, ∑ f : I.FreeIdx cols, MvPolynomial.C (aE r * abE r f) * MvPolynomial.X f := by
       rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun r _ => ?_
+      refine sum_congr rfl fun r _ => ?_
       calc MvPolynomial.C (aE r) * (- ∑ f : I.FreeIdx cols, MvPolynomial.C (abE r f) * MvPolynomial.X f)
           = - (MvPolynomial.C (aE r) * ∑ f : I.FreeIdx cols, MvPolynomial.C (abE r f) * MvPolynomial.X f) :=
             mul_neg _ _
         _ = - ∑ f : I.FreeIdx cols, MvPolynomial.C (aE r) * (MvPolynomial.C (abE r f) * MvPolynomial.X f) := by
-            congr 1; exact Finset.mul_sum _ _ _
+            congr 1; exact mul_sum _ _ _
         _ = - ∑ f : I.FreeIdx cols, MvPolynomial.C (aE r * abE r f) * MvPolynomial.X f := by
-            congr 1; refine Finset.sum_congr rfl fun f _ => by rw [← mul_assoc, map_mul]
-    rw [h1, Finset.sum_comm]
+            congr 1; refine sum_congr rfl fun f _ => by rw [← mul_assoc, map_mul]
+    rw [h1, sum_comm]
     congr 1
-    refine Finset.sum_congr rfl fun f _ => ?_
-    rw [← Finset.sum_mul, ← map_sum]
+    refine sum_congr rfl fun f _ => ?_
+    rw [← sum_mul, ← map_sum]
     congr 2
     have hmul : (A * (Ainv * B)) j f = B j f := by
       rw [← Matrix.mul_assoc, hA_mul_Ainv, Matrix.one_mul]
     rw [← hmul, Matrix.mul_apply]
-  have hsum_free : ∑ p ∈ Finset.univ.filter (fun p : Fin N × Fin q => p ∉ Set.range cols),
+  have hsum_free : ∑ p ∈ univ.filter (fun p : Fin N × Fin q => p ∉ Set.range cols),
       I.chartSolveHom o cols (embedBase o (I.phiMatrix o j p) * MvPolynomial.X (p.1, o p.1, p.2)) =
       ∑ f : I.FreeIdx cols, MvPolynomial.C (B j f) * MvPolynomial.X f := by
     symm
-    refine Finset.sum_bij (fun f _ => f.1)
-      (fun f _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2⟩)
+    refine sum_bij (fun f _ => f.1)
+      (fun f _ => mem_filter.mpr ⟨mem_univ _, f.2⟩)
       (fun f₁ _ f₂ _ h => Subtype.ext h)
-      (fun p hp => ⟨⟨p, (Finset.mem_filter.mp hp).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun p hp => ⟨⟨p, (mem_filter.mp hp).2⟩, mem_univ _, rfl⟩)
       (fun f _ => ?_)
     rw [map_mul, I.chartSolveHom_embedBase, I.chartSolveHom_X_free]
     rfl
@@ -12357,33 +12340,33 @@ noncomputable def chartPolyEquiv (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N
             have hj_mem : I.incEqs j ∈ I.incIdeal := Ideal.subset_span ⟨j, rfl⟩
             rw [Ideal.Quotient.eq_zero_iff_mem.mpr hj_mem, map_zero]
           rw [I.incEqs_eq_phiMatrix_mul o j, map_sum, map_sum] at hj0
-          rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+          rw [← Finset.sum_filter_add_sum_filter_not univ
             (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols)] at hj0
-          have h1 : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols),
+          have h1 : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols),
               algebraMap X_ring X_loc (Ideal.Quotient.mk I.incIdeal
                 (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
               ∑ s : Fin I.c, baseLocToX (A j s) * vPiv s := by
             symm
-            refine Finset.sum_bij (fun s _ => cols s)
-              (fun s _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨s, rfl⟩⟩)
+            refine sum_bij (fun s _ => cols s)
+              (fun s _ => mem_filter.mpr ⟨mem_univ _, ⟨s, rfl⟩⟩)
               (fun s₁ _ s₂ _ h => cols.injective h)
               (fun q_idx hq => by
-                rcases (Finset.mem_filter.mp hq).2 with ⟨s, hs⟩
-                exact ⟨s, Finset.mem_univ _, hs⟩)
+                rcases (mem_filter.mp hq).2 with ⟨s, hs⟩
+                exact ⟨s, mem_univ _, hs⟩)
               (fun s _ => by
                 rw [map_mul, map_mul]
                 congr 1
                 change baseLocToX (algebraMap (PolyBase q o k) R_Δ (I.phiMatrix o j (cols s))) = _
                 rw [locAwayLiftₐ_apply]; rfl)
-          have h2 : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range cols),
+          have h2 : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range cols),
               algebraMap X_ring X_loc (Ideal.Quotient.mk I.incIdeal
                 (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
               ∑ f : I.FreeIdx cols, baseLocToX (B j f) * vFree f := by
             symm
-            refine Finset.sum_bij (fun f _ => f.1)
-              (fun f _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2⟩)
+            refine sum_bij (fun f _ => f.1)
+              (fun f _ => mem_filter.mpr ⟨mem_univ _, f.2⟩)
               (fun f₁ _ f₂ _ h => Subtype.ext h)
-              (fun q_idx hq => ⟨⟨q_idx, (Finset.mem_filter.mp hq).2⟩, Finset.mem_univ _, rfl⟩)
+              (fun q_idx hq => ⟨⟨q_idx, (mem_filter.mp hq).2⟩, mem_univ _, rfl⟩)
               (fun f _ => by
                 rw [map_mul, map_mul]
                 congr 1
@@ -12393,41 +12376,41 @@ noncomputable def chartPolyEquiv (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N
         have hsum_Ainv : (∑ j : Fin I.c, baseLocToX (Ainv r j) *
             ((∑ s : Fin I.c, baseLocToX (A j s) * vPiv s) +
              (∑ f : I.FreeIdx cols, baseLocToX (B j f) * vFree f))) = 0 :=
-          Finset.sum_eq_zero fun j _ => by rw [hrel_j j, mul_zero]
+          sum_eq_zero fun j _ => by rw [hrel_j j, mul_zero]
         have hpart1 : ∑ j : Fin I.c, baseLocToX (Ainv r j) * ∑ s : Fin I.c, baseLocToX (A j s) * vPiv s =
             vPiv r := by
-          rw [Finset.sum_congr rfl fun j _ =>
-            (Finset.mul_sum _ _ _).trans (Finset.sum_congr rfl fun s _ =>
+          rw [sum_congr rfl fun j _ =>
+            (mul_sum _ _ _).trans (sum_congr rfl fun s _ =>
               (mul_assoc _ _ _).symm.trans (congrArg (· * _) (map_mul _ _ _).symm))]
-          rw [Finset.sum_comm]
-          rw [Finset.sum_eq_single r]
-          · rw [← Finset.sum_mul, ← map_sum]
+          rw [sum_comm]
+          rw [sum_eq_single r]
+          · rw [← sum_mul, ← map_sum]
             have h1 : (∑ j : Fin I.c, Ainv r j * A j r) = 1 := by
               have := congrFun (congrFun hAinv_mul_A r) r
               simpa [Matrix.mul_apply] using this
             rw [h1, map_one, one_mul]
           · intro s _ hne
-            rw [← Finset.sum_mul, ← map_sum]
+            rw [← sum_mul, ← map_sum]
             have h0 : (∑ j : Fin I.c, Ainv r j * A j s) = 0 := by
               have := congrFun (congrFun hAinv_mul_A r) s
               simpa [Matrix.mul_apply, hne.symm] using this
             rw [h0, map_zero, zero_mul]
-          · intro hnot; exact absurd (Finset.mem_univ r) hnot
+          · intro hnot; exact absurd (mem_univ r) hnot
         have hpart2 : ∑ j : Fin I.c, baseLocToX (Ainv r j) * ∑ f : I.FreeIdx cols, baseLocToX (B j f) * vFree f =
             ∑ f : I.FreeIdx cols, baseLocToX ((Ainv * B) r f) * vFree f := by
-          rw [Finset.sum_congr rfl fun j _ =>
-            (Finset.mul_sum _ _ _).trans (Finset.sum_congr rfl fun f _ =>
+          rw [sum_congr rfl fun j _ =>
+            (mul_sum _ _ _).trans (sum_congr rfl fun f _ =>
               (mul_assoc _ _ _).symm.trans (congrArg (· * _) (map_mul _ _ _).symm))]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun f _ => ?_
-          rw [← Finset.sum_mul, ← map_sum, Matrix.mul_apply]
-        simp_rw [mul_add, Finset.sum_add_distrib] at hsum_Ainv
+          rw [sum_comm]
+          refine sum_congr rfl fun f _ => ?_
+          rw [← sum_mul, ← map_sum, Matrix.mul_apply]
+        simp_rw [mul_add, sum_add_distrib] at hsum_Ainv
         rw [hpart1, hpart2] at hsum_Ainv
         have hv_eq : - ∑ f : I.FreeIdx cols, baseLocToX ((Ainv * B) r f) * vFree f = vPiv r :=
           neg_eq_iff_add_eq_zero.mpr (by rw [add_comm]; exact hsum_Ainv)
         refine Eq.trans ?_ hv_eq
         congr 1
-        refine Finset.sum_congr rfl fun f _ => ?_
+        refine sum_congr rfl fun f _ => ?_
         rw [map_mul, show bwd (MvPolynomial.C _) = baseLocToX _ from mvEval₂AlgHom_C _ _ _,
           show bwd (MvPolynomial.X f) = vFree f from mvEval₂AlgHom_X _ _ f]
       · have hp_eq : p = (p.1, o p.1, p.2.2) := by rcases p with ⟨b, a, i⟩; dsimp at hbase ⊢; rw [hbase]
@@ -12483,15 +12466,15 @@ lemma ker_chartSolveHom_spec (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × 
         have halg : φT = (MvPolynomial.mapAlgHom (IsScalarTower.toAlgHom k (PolyBase q o k) R_Δ)).comp e1.toAlgHom := by
           apply MvPolynomial.algHom_ext
           intro x; rcases x with p | f
-          · simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, φT, MvPolynomial.aeval_X, e1,
-              AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+          · simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, φT, aeval_X, e1,
+              AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply, rename_X,
               Equiv.sumComm_apply, Sum.swap_inl, MvPolynomial.sumAlgEquiv_X_inr,
-              MvPolynomial.mapAlgHom_apply, MvPolynomial.map_C]
+              MvPolynomial.mapAlgHom_apply, map_C]
             rfl
-          · simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, φT, MvPolynomial.aeval_X, e1,
-              AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+          · simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, φT, aeval_X, e1,
+              AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply, rename_X,
               Equiv.sumComm_apply, Sum.swap_inr, MvPolynomial.sumAlgEquiv_X_inl,
-              MvPolynomial.mapAlgHom_apply, MvPolynomial.map_X]
+              MvPolynomial.mapAlgHom_apply, map_X]
         exact congrArg DFunLike.coe halg
       rw [hcomp]
       exact hmap_inj.comp e1.injective
@@ -12502,9 +12485,9 @@ lemma ker_chartSolveHom_spec (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × 
     have hcomp_T : (I.chartSolveHom o cols).comp ψT = φT := by
       apply MvPolynomial.algHom_ext; intro x
       rcases x with p | f
-      · simp only [AlgHom.comp_apply, ψT, φT, MvPolynomial.aeval_X]
+      · simp only [AlgHom.comp_apply, ψT, φT, aeval_X]
         exact I.chartSolveHom_X_base o cols p
-      · simp only [AlgHom.comp_apply, ψT, φT, MvPolynomial.aeval_X]
+      · simp only [AlgHom.comp_apply, ψT, φT, aeval_X]
         exact I.chartSolveHom_X_free o cols f
     have hker_eq : P = RingHom.ker (I.chartSolveHom o cols).rangeRestrict.toRingHom := by
       ext x; simp [P, Subtype.ext_iff]
@@ -12545,11 +12528,11 @@ lemma ker_chartSolveHom_spec (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × 
     have htoFrac_comp : toFracT.comp φT = IsScalarTower.toAlgHom k T (FractionRing T) := by
       apply MvPolynomial.algHom_ext; intro x
       rcases x with p | f
-      · simp only [AlgHom.comp_apply, φT, MvPolynomial.aeval_X, toFracT, mvEval₂AlgHom_C]
+      · simp only [AlgHom.comp_apply, φT, aeval_X, toFracT, mvEval₂AlgHom_C]
         rw [locAwayLiftₐ_apply]
         change (IsScalarTower.toAlgHom k T (FractionRing T)) (MvPolynomial.rename Sum.inl (MvPolynomial.X p)) = _
-        rw [MvPolynomial.rename_X]
-      · simp only [AlgHom.comp_apply, φT, MvPolynomial.aeval_X, toFracT, mvEval₂AlgHom_X]
+        rw [rename_X]
+      · simp only [AlgHom.comp_apply, φT, aeval_X, toFracT, mvEval₂AlgHom_X]
         rfl
     have htoFrac_inj : Function.Injective toFracT := by
       intro y₁ y₂ hy
@@ -12580,47 +12563,47 @@ lemma ker_chartSolveHom_spec (o : Fin N → Fin d) (cols : Fin I.c ↪ Fin N × 
       have hex_t : ∃ t : T, MvPolynomial.C ((algebraMap (PolyBase q o k) R_Δ Δ) ^ n) * y = φT t := by
         let t_sum : T := ∑ m ∈ y.support.attach,
           MvPolynomial.rename Sum.inl (Classical.choose (hn m.1 m.2)) *
-            MvPolynomial.monomial (Finsupp.mapDomain Sum.inr m.1) 1
+            monomial (Finsupp.mapDomain Sum.inr m.1) 1
         refine ⟨t_sum, ?_⟩
         ext m
         have hφ_mon : ∀ (g : PolyBase q o k) (u : I.FreeIdx cols →₀ ℕ),
-            φT (MvPolynomial.rename Sum.inl g * MvPolynomial.monomial (Finsupp.mapDomain Sum.inr u) 1) =
-              MvPolynomial.monomial u (algebraMap (PolyBase q o k) R_Δ g) := by
+            φT (MvPolynomial.rename Sum.inl g * monomial (Finsupp.mapDomain Sum.inr u) 1) =
+              monomial u (algebraMap (PolyBase q o k) R_Δ g) := by
           intro g u
           rw [map_mul]
           have h1 : φT (MvPolynomial.rename Sum.inl g) = MvPolynomial.C (algebraMap (PolyBase q o k) R_Δ g) := by
             induction g using MvPolynomial.induction_on with
             | C a =>
-              rw [MvPolynomial.rename_C]
+              rw [rename_C]
               change φT (algebraMap k T a) =
                 MvPolynomial.C (algebraMap (PolyBase q o k) R_Δ (algebraMap k (PolyBase q o k) a))
               rw [AlgHom.commutes, ← IsScalarTower.algebraMap_apply k (PolyBase q o k) R_Δ]
               rfl
             | add a b iha ihb => simp only [map_add, iha, ihb]
             | mul_X a p iha =>
-              rw [map_mul, map_mul, iha, MvPolynomial.rename_X, map_mul, map_mul]
+              rw [map_mul, map_mul, iha, rename_X, map_mul, map_mul]
               congr 1
               dsimp only [φT]
-              rw [MvPolynomial.aeval_X]
-          have h2 : φT (MvPolynomial.monomial (Finsupp.mapDomain Sum.inr u) 1) = MvPolynomial.monomial u 1 := by
+              rw [aeval_X]
+          have h2 : φT (monomial (Finsupp.mapDomain Sum.inr u) 1) = monomial u 1 := by
             rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.aeval_C, map_one, one_mul,
               Finsupp.prod_mapDomain_index (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
             rw [MvPolynomial.monomial_eq, map_one, one_mul]
             simp only [Finsupp.prod, map_prod, map_pow]
-            refine Finset.prod_congr rfl fun f _ => ?_
+            refine prod_congr rfl fun f _ => ?_
             dsimp only [φT]
-            rw [MvPolynomial.aeval_X]
+            rw [aeval_X]
           rw [h1, h2, MvPolynomial.C_mul_monomial, mul_one]
-        simp only [t_sum, map_sum, hφ_mon, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
+        simp only [t_sum, map_sum, hφ_mon, coeff_sum, coeff_monomial,
           MvPolynomial.coeff_C_mul]
         by_cases hm : m ∈ y.support
-        · rw [Finset.sum_eq_single ⟨m, hm⟩]
+        · rw [sum_eq_single ⟨m, hm⟩]
           · simp only [↓reduceIte]; exact Classical.choose_spec (hn m hm)
           · intro m' _ hne; have : m'.1 ≠ m := fun h => hne (Subtype.ext h); simp [this]
           · intro hnot; exact absurd (Finset.mem_attach _ ⟨m, hm⟩) hnot
         · rw [MvPolynomial.notMem_support_iff.mp hm, mul_zero]
           symm
-          refine Finset.sum_eq_zero fun m' _ => ?_
+          refine sum_eq_zero fun m' _ => ?_
           have : m'.1 ≠ m := fun h => hm (h ▸ m'.2); simp [this]
       rcases hex_t with ⟨t, ht⟩
       have ht0 : toFracT (φT t) = 0 := by rw [← ht, map_mul, hy0, mul_zero]
@@ -12700,9 +12683,9 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
   classical
   obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by have := I.hd; omega⟩
   let M_d' : Finset (Fin q →₀ ℕ) :=
-    (boxLayer (fun _ : Fin q => d') d').image (fun α => Finsupp.equivFunOnFinite.symm α)
+    (boxLayer (fun _ : Fin q => d') d').image (fun α => equivFunOnFinite.symm α)
   have hM_mem : ∀ m : Fin q →₀ ℕ, m.degree = d' ↔ m ∈ M_d' := fun m => by
-    simp only [M_d', Finset.mem_image, mem_boxLayer]
+    simp only [M_d', mem_image, mem_boxLayer]
     constructor
     · intro hdeg
       refine ⟨fun i => m i, ⟨fun i => ?_, ?_⟩, ?_⟩
@@ -12710,33 +12693,33 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
           unfold Finsupp.degree
           by_cases hm : m i = 0
           · omega
-          · exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hm)
+          · exact single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hm)
         dsimp only; omega
       · rw [← hdeg]
         change ∑ i : Fin q, m i = ∑ i ∈ m.support, m i
         symm
-        exact Finset.sum_subset (Finset.subset_univ m.support) fun i _ hi =>
+        exact sum_subset (Finset.subset_univ m.support) fun i _ hi =>
           Finsupp.notMem_support_iff.mp hi
       · ext i; simp
     · rintro ⟨α, ⟨_, hsum⟩, rfl⟩
       rw [← hsum]
-      change ∑ i ∈ (Finsupp.equivFunOnFinite.symm α).support, (Finsupp.equivFunOnFinite.symm α) i = ∑ i : Fin q, α i
-      exact (Finset.sum_subset (Finset.subset_univ _) fun i _ hi =>
-        Finsupp.notMem_support_iff.mp hi).trans (Finset.sum_congr rfl fun i _ => rfl)
+      change ∑ i ∈ (equivFunOnFinite.symm α).support, (equivFunOnFinite.symm α) i = ∑ i : Fin q, α i
+      exact (sum_subset (Finset.subset_univ _) fun i _ hi =>
+        Finsupp.notMem_support_iff.mp hi).trans (sum_congr rfl fun i _ => rfl)
   have hM_card : M_d'.card ≤ Module.finrank k (homogPiece q k d') := by
     let monFun (m : M_d') : homogPiece q k d' :=
-      ⟨MvPolynomial.monomial m.1 1, MvPolynomial.isHomogeneous_monomial 1 ((hM_mem m.1).mpr m.2)⟩
+      ⟨monomial m.1 1, MvPolynomial.isHomogeneous_monomial 1 ((hM_mem m.1).mpr m.2)⟩
     have hli : LinearIndependent k monFun := by
       rw [Fintype.linearIndependent_iff]
       intro c hc m
       have h1 := congrArg (fun p : homogPiece q k d' => p.1.coeff m.1) hc
-      simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, MvPolynomial.smul_eq_C_mul,
-        MvPolynomial.coeff_sum, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial,
+      simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, smul_eq_C_mul,
+        coeff_sum, MvPolynomial.coeff_C_mul, coeff_monomial,
         ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, monFun] at h1
-      rw [Finset.sum_eq_single m] at h1
+      rw [sum_eq_single m] at h1
       · simpa using h1
       · intro m' _ hne; have : m'.1 ≠ m.1 := fun h => hne (Subtype.ext h); simp [this]
-      · intro hnot; exact absurd (Finset.mem_univ m) hnot
+      · intro hnot; exact absurd (mem_univ m) hnot
     have h1 := hli.fintype_card_le_finrank
     simpa [Fintype.card_coe] using h1
   have hcard_le_blocks : M_d'.card ≤ Fintype.card {b : Fin N // b ≠ b₀} := by
@@ -12748,21 +12731,21 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
   rcases hex_emb with ⟨embB⟩
   have hmon_factor : ∀ (n : ℕ) (m : Fin q →₀ ℕ), m.degree = n →
       ∃ idx : Fin n → Fin q, (∏ s : Fin n, (MvPolynomial.X (idx s) : MvPolynomial (Fin q) k)) =
-        MvPolynomial.monomial m 1 := by
+        monomial m 1 := by
     intro n; induction n with
     | zero =>
       intro m hm
       have hm0 : m = 0 := by
         ext i; by_contra hi
         have hpos : 0 < m.degree := lt_of_lt_of_le (Nat.pos_of_ne_zero hi)
-          (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hi))
+          (single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hi))
         omega
       subst hm0; exact ⟨Fin.elim0, by simp [MvPolynomial.monomial_zero']⟩
     | succ n ih =>
       intro m hm
       have hex : ∃ i : Fin q, 0 < m i := by
         by_contra hall; push Not at hall
-        have : m.degree = 0 := Finset.sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
+        have : m.degree = 0 := sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
         omega
       rcases hex with ⟨j, hj⟩
       let m' := m - Finsupp.single j 1
@@ -12779,7 +12762,7 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
       simp only [Fin.snoc_castSucc, Fin.snoc_last]
       rw [hidx', MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, ← hm'_eq]
   have hidx_ex : ∀ m : M_d', ∃ idx : Fin d' → Fin q,
-      (∏ s : Fin d', (MvPolynomial.X (idx s) : MvPolynomial (Fin q) k)) = MvPolynomial.monomial m.1 1 :=
+      (∏ s : Fin d', (MvPolynomial.X (idx s) : MvPolynomial (Fin q) k)) = monomial m.1 1 :=
     fun m => hmon_factor d' m.1 ((hM_mem m.1).mpr m.2)
   choose idxOf hidxOf using hidx_ex
   let ξ₀ : BaseIdx q o → k := fun ⟨⟨b, a, i⟩, hne⟩ =>
@@ -12795,7 +12778,7 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
     simp only [ξ₀, hno, ↓reduceDIte]
   have hret_m : ∀ m : M_d',
       MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o (embB m).1) =
-        MvPolynomial.monomial m.1 1 := by
+        monomial m.1 1 := by
     intro m
     let b := (embB m).1
     unfold retainedProd'
@@ -12806,20 +12789,20 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
         ∏ s : Fin d', (MvPolynomial.X (idxOf m s) : MvPolynomial (Fin q) k) := by
       symm
       refine Finset.prod_bij (fun s _ => ⟨(o b).succAbove s, Fin.succAbove_ne (o b) s⟩)
-        (fun _ _ => Finset.mem_univ _)
+        (fun _ _ => mem_univ _)
         (fun s₁ _ s₂ _ h => Fin.succAbove_right_injective (congrArg Subtype.val h))
-        (fun a _ => by obtain ⟨s, hs⟩ := Fin.exists_succAbove_eq a.2; exact ⟨s, Finset.mem_univ _, Subtype.ext hs⟩)
+        (fun a _ => by obtain ⟨s, hs⟩ := Fin.exists_succAbove_eq a.2; exact ⟨s, mem_univ _, Subtype.ext hs⟩)
         (fun s _ => ?_)
-      simp only [map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X, MvPolynomial.eval_X]
+      simp only [map_sum, map_mul, map_C, map_X, eval_X]
       have hex_m : ∃ m' : M_d', (embB m').1 = b := ⟨m, rfl⟩
       have hch : Classical.choose hex_m = m := embB.injective (Subtype.ext (Classical.choose_spec hex_m))
       have hs_eq : Classical.choose (Fin.exists_succAbove_eq (Fin.succAbove_ne (o b) s)) = s :=
         Fin.succAbove_right_injective (Classical.choose_spec (Fin.exists_succAbove_eq (Fin.succAbove_ne (o b) s)))
-      rw [Finset.sum_eq_single (idxOf m s)]
+      rw [sum_eq_single (idxOf m s)]
       · dsimp only [ξ₀]; simp only [hex_m, ↓reduceDIte, hch, hs_eq, ↓reduceIte, map_one, one_mul]
       · intro i _ hne
         dsimp only [ξ₀]; simp only [hex_m, ↓reduceDIte, hch, hs_eq, hne, ↓reduceIte, map_zero, zero_mul]
-      · intro hnot; exact absurd (Finset.mem_univ _) hnot
+      · intro hnot; exact absurd (mem_univ _) hnot
     rw [hbij, hidxOf m]
   have hsurj : ∀ g : homogPiece q k (d' + 1), ∃ v : Fin N → Fin q → k, v b₀ = 0 ∧
       (∑ b : Fin N, (∑ i : Fin q, MvPolynomial.C (v b i) * MvPolynomial.X i) *
@@ -12828,11 +12811,11 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
     have hmon_hit : ∀ u : Fin q →₀ ℕ, u.degree = d' + 1 →
         ∃ (b : Fin N) (i : Fin q), b ≠ b₀ ∧
           (MvPolynomial.X i : MvPolynomial (Fin q) k) *
-            MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b) = MvPolynomial.monomial u 1 := by
+            MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b) = monomial u 1 := by
       intro u hu
       have hex : ∃ i : Fin q, 0 < u i := by
         by_contra hall; push Not at hall
-        have : u.degree = 0 := Finset.sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
+        have : u.degree = 0 := sum_eq_zero fun x _ => Nat.eq_zero_of_le_zero (hall x)
         omega
       rcases hex with ⟨i, hi⟩
       let m := u - Finsupp.single i 1
@@ -12854,41 +12837,41 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
     have hhit_spec : ∀ u : g.1.support, hit_b u ≠ b₀ ∧
         (MvPolynomial.X (hit_i u) : MvPolynomial (Fin q) k) *
           MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o (hit_b u)) =
-            MvPolynomial.monomial u.1 1 := fun u =>
+            monomial u.1 1 := fun u =>
       Classical.choose_spec (Classical.choose_spec (hmon_hit u.1 (deg_of_homog g.2 (MvPolynomial.mem_support_iff.mp u.2))))
     let v : Fin N → Fin q → k := fun b i =>
       ∑ u : g.1.support, if hit_b u = b ∧ hit_i u = i then coeff_of u else 0
     refine ⟨v, ?_, ?_⟩
     · ext i; simp only [v, Pi.zero_apply]
-      refine Finset.sum_eq_zero fun u _ => ?_
+      refine sum_eq_zero fun u _ => ?_
       have hne : hit_b u ≠ b₀ := (hhit_spec u).1
       simp [hne]
     · have hswap : ∑ b : Fin N, ∑ i : Fin q, ∑ u : g.1.support,
           MvPolynomial.C (if hit_b u = b ∧ hit_i u = i then coeff_of u else 0) * MvPolynomial.X i *
             MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b) =
-          ∑ u : g.1.support, MvPolynomial.monomial u.1 (coeff_of u) := by
-        rw [Finset.sum_comm]
-        simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (Fin q)))]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun u _ => ?_
-        rw [Finset.sum_eq_single (hit_b u)]
-        · rw [Finset.sum_eq_single (hit_i u)]
+          ∑ u : g.1.support, monomial u.1 (coeff_of u) := by
+        rw [sum_comm]
+        simp_rw [sum_comm (s := (univ : Finset (Fin q)))]
+        rw [sum_comm]
+        refine sum_congr rfl fun u _ => ?_
+        rw [sum_eq_single (hit_b u)]
+        · rw [sum_eq_single (hit_i u)]
           · simp only [and_self, ↓reduceIte, mul_assoc, (hhit_spec u).2, MvPolynomial.C_mul_monomial, mul_one]
           · intro i _ hne; simp [hne.symm]
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
-        · intro b _ hne; refine Finset.sum_eq_zero fun i _ => by simp [hne.symm]
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          · intro hnot; exact absurd (mem_univ _) hnot
+        · intro b _ hne; refine sum_eq_zero fun i _ => by simp [hne.symm]
+        · intro hnot; exact absurd (mem_univ _) hnot
       have hlhs : ∑ b : Fin N, (∑ i : Fin q, MvPolynomial.C (v b i) * MvPolynomial.X i) *
           MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b) =
           ∑ b : Fin N, ∑ i : Fin q, ∑ u : g.1.support,
             MvPolynomial.C (if hit_b u = b ∧ hit_i u = i then coeff_of u else 0) * MvPolynomial.X i *
               MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b) := by
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [v, map_sum, Finset.sum_mul]
+        refine sum_congr rfl fun b _ => ?_
+        rw [sum_mul]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [v, map_sum, sum_mul]
       rw [hlhs, hswap]
-      conv_rhs => rw [g.1.as_sum, ← Finset.sum_attach]
+      conv_rhs => rw [g.1.as_sum, ← sum_attach]
       rfl
   let A_av : Matrix (Fin I.c) {p : Fin N × Fin q // p.1 ≠ b₀} k :=
     fun j p => MvPolynomial.eval ξ₀ (I.phiMatrix o j p.1)
@@ -12900,25 +12883,25 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
     obtain ⟨g₀, hg₀⟩ := Submodule.Quotient.mk_surjective I.F (I.bW j₀)
     obtain ⟨v, hv_b0, hv_eq⟩ := hsurj g₀
     have hnonzero : ∑ j : Fin I.c, μ j * I.applyPiCoord j g₀.1 = μ j₀ := by
-      rw [Finset.sum_eq_single j₀]
+      rw [sum_eq_single j₀]
       · rw [I.applyPiCoord_homogPiece]; unfold piCoord
         change μ j₀ * I.bW.coord j₀ (I.F.mkQ g₀) = μ j₀
-        rw [Submodule.mkQ_apply, hg₀]; simp
+        rw [mkQ_apply, hg₀]; simp
       · intro j _ hne; rw [I.applyPiCoord_homogPiece]; unfold piCoord
         change μ j * I.bW.coord j (I.F.mkQ g₀) = 0
-        rw [Submodule.mkQ_apply, hg₀, Module.Basis.coord_apply, Module.Basis.repr_self,
-          Finsupp.single_eq_of_ne hne, mul_zero]
-      · intro hnot; exact absurd (Finset.mem_univ _) hnot
+        rw [mkQ_apply, hg₀, Module.Basis.coord_apply, Module.Basis.repr_self,
+          single_eq_of_ne hne, mul_zero]
+      · intro hnot; exact absurd (mem_univ _) hnot
     have hzero : ∑ j : Fin I.c, μ j * I.applyPiCoord j g₀.1 = 0 := by
       rw [← hv_eq]
-      simp_rw [I.applyPiCoord_sum, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_eq_zero fun b _ => ?_
+      simp_rw [I.applyPiCoord_sum, mul_sum]
+      rw [sum_comm]
+      refine sum_eq_zero fun b _ => ?_
       by_cases hb : b = b₀
       · subst hb; simp [hv_b0, I.applyPiCoord_zero]
-      · simp_rw [Finset.sum_mul, I.applyPiCoord_sum, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_eq_zero fun i _ => ?_
+      · simp_rw [sum_mul, I.applyPiCoord_sum, mul_sum]
+        rw [sum_comm]
+        refine sum_eq_zero fun i _ => ?_
         have hterm : ∀ j : Fin I.c,
             I.applyPiCoord j (MvPolynomial.C (v b i) * MvPolynomial.X i *
               MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b)) =
@@ -12927,11 +12910,11 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
           congr 1
           dsimp only [A_av, phiMatrix]
           rw [← congrFun (MvPolynomial.aeval_eq_eval ξ₀) _,
-            I.applyPiCoord_map (MvPolynomial.aeval ξ₀) j, map_mul, MvPolynomial.map_X]
+            I.applyPiCoord_map (MvPolynomial.aeval ξ₀) j, map_mul, map_X]
           have hmeq : MvPolynomial.map (MvPolynomial.aeval (R := k) ξ₀).toRingHom (retainedProd' o b) =
               MvPolynomial.map (MvPolynomial.eval ξ₀) (retainedProd' o b) := by
             ext m
-            rw [MvPolynomial.coeff_map, MvPolynomial.coeff_map]
+            rw [coeff_map, coeff_map]
             exact congrFun (MvPolynomial.aeval_eq_eval ξ₀) _
           rw [hmeq]
         simp_rw [hterm]
@@ -12939,7 +12922,7 @@ lemma exists_surj_point_avoiding_block (o : Fin N → Fin d) (b₀ : Fin N) :
         simp only [Matrix.vecMul, dotProduct, Pi.zero_apply] at h1
         calc ∑ j : Fin I.c, μ j * (v b i * A_av j ⟨(b, i), hb⟩)
             = v b i * ∑ j : Fin I.c, μ j * A_av j ⟨(b, i), hb⟩ := by
-                rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => by ring
+                rw [mul_sum]; refine sum_congr rfl fun j _ => by ring
           _ = 0 := by rw [h1, mul_zero]
     exact hj₀ (hnonzero.symm.trans hzero)
   have hex_cols : ∃ cols_av : Fin I.c → {p : Fin N × Fin q // p.1 ≠ b₀},
@@ -13009,7 +12992,7 @@ theorem mainPrime_not_ge_badAllIdeal [IsAlgClosed k] (o : Fin N → Fin d) :
       have hmem : (1 : PolyBase q o k) ∈ I.badBaseIdeal o := by
         rw [← hdet1]; exact Ideal.subset_span ⟨cols0, rfl⟩
       unfold badAllIdeal
-      simpa using Ideal.mem_map_of_mem (embedBase o).toRingHom hmem
+      simpa using mem_map_of_mem (embedBase o).toRingHom hmem
     exact Ideal.IsPrime.ne_top I.mainPrime_isPrime (Ideal.eq_top_of_isUnit_mem _ (hle h1) isUnit_one)
   · intro hle
     have hbad := I.prop_chart_badAll_trdeg (Nat.pos_of_ne_zero hc) o I.mainPrime hle
@@ -13036,12 +13019,12 @@ theorem mainPrime_not_ge_goodBadIdeal [IsAlgClosed k] : ¬ (I.goodBadIdeal ≤ I
       exact Ideal.eq_top_of_isUnit_mem _ (h1 (by simp)) isUnit_one
     | @insert o S ho ih =>
       intro hle'
-      rw [Finset.prod_insert ho] at hle'
+      rw [prod_insert ho] at hle'
       rcases (Ideal.IsPrime.mul_le I.mainPrime_isPrime).mp hle' with h1 | h2
       · exact ⟨o, Finset.mem_insert_self o S, h1⟩
       · obtain ⟨o', ho'S, hle''⟩ := ih h2
         exact ⟨o', Finset.mem_insert_of_mem ho'S, hle''⟩
-  obtain ⟨o, _, ho_le⟩ := hprod Finset.univ hle
+  obtain ⟨o, _, ho_le⟩ := hprod univ hle
   exact I.mainPrime_not_ge_badAllIdeal o ho_le
 theorem mainPrime_eq_ker_chartSolveHom [IsAlgClosed k] (o : Fin N → Fin d)
     (cols : Fin I.c ↪ Fin N × Fin q) (hΔ : I.minorPoly o cols ≠ 0) :
@@ -13061,7 +13044,7 @@ theorem mainPrime_eq_ker_chartSolveHom [IsAlgClosed k] (o : Fin N → Fin d)
         have hmem : (1 : PolyBase q I.defaultO k) ∈ I.badBaseIdeal I.defaultO := by
           rw [← hdet1]; exact Ideal.subset_span ⟨cols0, rfl⟩
         unfold badAllIdeal
-        simpa using Ideal.mem_map_of_mem (embedBase I.defaultO).toRingHom hmem
+        simpa using mem_map_of_mem (embedBase I.defaultO).toRingHom hmem
       exact Ideal.IsPrime.ne_top hP_prime (Ideal.eq_top_of_isUnit_mem _ (hle h1) isUnit_one)
     · intro hle
       have hbad := I.prop_chart_badAll_trdeg (Nat.pos_of_ne_zero hc) I.defaultO P hle
@@ -13171,7 +13154,7 @@ lemma eval_eq_zero_of_mem_mainPrime [IsAlgClosed k] (o : Fin N → Fin d)
   obtain ⟨m, hm⟩ := I.pow_minor_mul_mem_incIdeal_of_mem_ker o cols hf
   have hinc_ev : ∀ p ∈ I.incIdeal, MvPolynomial.eval ξ p = 0 := by
     intro p hp; unfold incIdeal at hp
-    refine Submodule.span_induction ?_ (by simp)
+    refine span_induction ?_ (by simp)
       (fun a b _ _ ha hb => by rw [map_add, ha, hb, add_zero])
       (fun a b _ hb => by rw [smul_eq_mul, map_mul, hb, mul_zero]) hp
     rintro _ ⟨j, rfl⟩; exact hinc j
@@ -13184,7 +13167,7 @@ theorem prop_chart_dominant_h [IsAlgClosed k] {b : ℕ}
     let coordOf (r : Fin b) (P : MvPolynomial (Fin q) (PolyAll N d q k)) : PolyAll N d q k :=
       ∑ m ∈ P.support, P.coeff m *
         MvPolynomial.C (if hm : m.degree = d then
-          bF.coord r (projF ⟨MvPolynomial.monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
+          bF.coord r (projF ⟨monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
         else 0)
     AlgebraicIndependent k fun r : Fin b =>
       Ideal.Quotient.mk I.mainPrime (coordOf r cyclicSumPoly) := by
@@ -13205,25 +13188,25 @@ theorem prop_chart_dominant_h [IsAlgClosed k] {b : ℕ}
         g_w.1.1 := by
       unfold cyclicSumPoly
       rw [map_sum, ← hv_eq]
-      refine Finset.sum_congr rfl fun b_idx _ => ?_
-      rw [← Finset.mul_prod_erase Finset.univ (slotLinearForm (k := k) b_idx) (Finset.mem_univ (o b_idx)),
+      refine sum_congr rfl fun b_idx _ => ?_
+      rw [← Finset.mul_prod_erase univ (slotLinearForm (k := k) b_idx) (mem_univ (o b_idx)),
         map_mul, map_prod]
       congr 1
-      · simp only [slotLinearForm, map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X,
-          MvPolynomial.eval_X]
-        refine Finset.sum_congr rfl fun i _ => ?_
+      · simp only [slotLinearForm, map_sum, map_mul, map_C, map_X,
+          eval_X]
+        refine sum_congr rfl fun i _ => ?_
         simp [ξ]
       · unfold retainedProd'
         rw [map_prod]
         refine Finset.prod_bij (fun a ha => ⟨a, (Finset.mem_erase.mp ha).1⟩)
-          (fun _ _ => Finset.mem_univ _)
+          (fun _ _ => mem_univ _)
           (fun _ _ _ _ h => congrArg Subtype.val h)
-          (fun a _ => ⟨a.1, Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
+          (fun a _ => ⟨a.1, Finset.mem_erase.mpr ⟨a.2, mem_univ _⟩, Subtype.ext rfl⟩)
           (fun a ha => ?_)
         have hne : a ≠ o b_idx := (Finset.mem_erase.mp ha).1
-        simp only [slotLinearForm, map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X,
-          MvPolynomial.eval_X]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [slotLinearForm, map_sum, map_mul, map_C, map_X,
+          eval_X]
+        refine sum_congr rfl fun i _ => ?_
         simp [ξ, hne]
     have hinc_ξ : ∀ j : Fin I.c, MvPolynomial.eval ξ (I.incEqs j) = 0 := fun j => by
       unfold incEqs
@@ -13231,7 +13214,7 @@ theorem prop_chart_dominant_h [IsAlgClosed k] {b : ℕ}
       have hm_eq : MvPolynomial.map (MvPolynomial.aeval ξ).toRingHom
           (cyclicSumPoly (N := N) (d := d) (q := q) (k := k)) =
           MvPolynomial.map (MvPolynomial.eval ξ) cyclicSumPoly := by
-        ext m; rw [MvPolynomial.coeff_map, MvPolynomial.coeff_map]
+        ext m; rw [coeff_map, coeff_map]
         exact congrFun (MvPolynomial.aeval_eq_eval ξ) _
       rw [hm_eq, hcyc_ξ, I.applyPiCoord_homogPiece]
       unfold piCoord; simp [(Submodule.Quotient.mk_eq_zero I.F).mpr g_w.2]
@@ -13241,8 +13224,8 @@ theorem prop_chart_dominant_h [IsAlgClosed k] {b : ℕ}
         | C a => simp [embedBase]
         | add a b iha ihb => simp only [map_add, iha, ihb]
         | mul_X a p iha =>
-          rw [map_mul, map_mul, map_mul, iha, embedBase, MvPolynomial.rename_X, MvPolynomial.eval_X,
-            MvPolynomial.eval_X]
+          rw [map_mul, map_mul, map_mul, iha, embedBase, rename_X, eval_X,
+            eval_X]
           simp [ξ, p.2]
       rw [hev_base]; exact hΔ_ne
     have hcoord_ξ : ∀ r : Fin b, MvPolynomial.eval ξ (coordOf r cyclicSumPoly) = w r := by
@@ -13250,47 +13233,47 @@ theorem prop_chart_dominant_h [IsAlgClosed k] {b : ℕ}
       have hsub_supp : (MvPolynomial.map (MvPolynomial.eval ξ)
           (cyclicSumPoly (N := N) (d := d) (q := q) (k := k))).support ⊆
           (cyclicSumPoly (N := N) (d := d) (q := q) (k := k)).support := fun m hm => by
-        rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_map] at hm
+        rw [MvPolynomial.mem_support_iff, coeff_map] at hm
         exact MvPolynomial.mem_support_iff.mpr fun h0 => hm (by rw [h0, map_zero])
       have h1 : MvPolynomial.eval ξ (coordOf r cyclicSumPoly) =
           ∑ m ∈ g_w.1.1.support, g_w.1.1.coeff m *
             (if hm : m.degree = d then
-              bF.coord r (projF ⟨MvPolynomial.monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
+              bF.coord r (projF ⟨monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
             else 0) := by
         dsimp only [coordOf]
         rw [map_sum, ← hcyc_ξ]
         symm
-        refine (Finset.sum_subset hsub_supp fun m _ hm => ?_).trans (Finset.sum_congr rfl fun m _ => ?_)
+        refine (sum_subset hsub_supp fun m _ hm => ?_).trans (sum_congr rfl fun m _ => ?_)
         · rw [MvPolynomial.notMem_support_iff] at hm
           rw [hm, zero_mul]
-        · rw [map_mul, MvPolynomial.eval_C, MvPolynomial.coeff_map]
+        · rw [map_mul, eval_C, coeff_map]
       rw [h1]
       let gw_hom : homogPiece q k d := g_w.1
       have hgw_expand : gw_hom = ∑ m ∈ gw_hom.1.support.attach,
-          (gw_hom.1.coeff m.1) • (⟨MvPolynomial.monomial m.1 1,
+          (gw_hom.1.coeff m.1) • (⟨monomial m.1 1,
             MvPolynomial.isHomogeneous_monomial 1
               (deg_of_homog gw_hom.2 (MvPolynomial.mem_support_iff.mp m.2))⟩ :
               homogPiece q k d) := by
         apply Subtype.ext
         rw [AddSubmonoidClass.coe_finsetSum]
-        conv_lhs => rw [MvPolynomial.as_sum gw_hom.1, ← Finset.sum_attach]
-        refine Finset.sum_congr rfl fun m _ => by
-          simp [MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_monomial]
+        conv_lhs => rw [as_sum gw_hom.1, ← sum_attach]
+        refine sum_congr rfl fun m _ => by
+          simp [smul_eq_C_mul, MvPolynomial.C_mul_monomial]
       have h2 : bF.coord r (projF gw_hom) = w r := by
         change bF.coord r (projF g_w.1) = w r
         rw [hproj g_w]
         dsimp only [g_w]
-        rw [map_sum, Finset.sum_eq_single r]
+        rw [map_sum, sum_eq_single r]
         · simp
         · intro r' _ hne
           rw [map_smul, smul_eq_mul, Module.Basis.coord_apply, Module.Basis.repr_self,
-            Finsupp.single_eq_of_ne hne.symm, mul_zero]
-        · intro hnot; exact absurd (Finset.mem_univ r) hnot
+            single_eq_of_ne hne.symm, mul_zero]
+        · intro hnot; exact absurd (mem_univ r) hnot
       rw [← h2]
       conv_rhs => rw [hgw_expand]
       rw [map_sum, map_sum]
-      conv_lhs => rw [← Finset.sum_attach (s := gw_hom.1.support)]
-      refine Finset.sum_congr rfl fun m _ => ?_
+      conv_lhs => rw [← sum_attach (s := gw_hom.1.support)]
+      refine sum_congr rfl fun m _ => ?_
       have hm_deg : m.1.degree = d := deg_of_homog gw_hom.2 (MvPolynomial.mem_support_iff.mp m.2)
       rw [map_smul, map_smul, smul_eq_mul]
       simp only [hm_deg, ↓reduceDIte]
@@ -13308,7 +13291,7 @@ theorem prop_chart_dominant_h [IsAlgClosed k] {b : ℕ}
     have hcomp_ξ : (MvPolynomial.aeval ξ).comp (MvPolynomial.aeval (fun r => coordOf r cyclicSumPoly)) =
         MvPolynomial.aeval w := by
       apply MvPolynomial.algHom_ext; intro r
-      rw [AlgHom.comp_apply, MvPolynomial.aeval_X, MvPolynomial.aeval_X]
+      rw [AlgHom.comp_apply, aeval_X, aeval_X]
       exact (congrFun (MvPolynomial.aeval_eq_eval ξ) _).trans (hcoord_ξ r)
     rw [← congrFun (MvPolynomial.aeval_eq_eval w) P, ← hcomp_ξ, AlgHom.comp_apply]
     exact (congrFun (MvPolynomial.aeval_eq_eval ξ) _).trans h0
@@ -13334,13 +13317,13 @@ variable {Γ : Type} [AddCommGroup Γ] {R : Type u} [CommRing R] (G : GradedRing
 open Classical in
 lemma comp_apply_of_mem {g h : Γ} {x : R} (hx : x ∈ G.piece g) :
     G.comp x h = if g = h then x else 0 := by
-  rw [G.comp_of_mem hx, Finsupp.single_apply]
+  rw [G.comp_of_mem hx, single_apply]
 lemma comp_self_of_mem {g : Γ} {x : R} (hx : x ∈ G.piece g) :
     G.comp x g = x := by
-  rw [G.comp_of_mem hx, Finsupp.single_eq_same]
+  rw [G.comp_of_mem hx, single_eq_same]
 lemma comp_ne_of_mem {g h : Γ} {x : R} (hx : x ∈ G.piece g) (hne : g ≠ h) :
     G.comp x h = 0 := by
-  rw [G.comp_of_mem hx, Finsupp.single_eq_of_ne hne.symm]
+  rw [G.comp_of_mem hx, single_eq_of_ne hne.symm]
 lemma mem_piece_iff {g : Γ} {x : R} :
     x ∈ G.piece g ↔ ∀ h : Γ, h ≠ g → G.comp x h = 0 := by
   constructor
@@ -13350,11 +13333,11 @@ lemma mem_piece_iff {g : Γ} {x : R} :
     have hx : x = G.comp x g := by
       conv_lhs => rw [← G.sum_comp x, Finsupp.sum]
       by_cases hg : g ∈ (G.comp x).support
-      · rw [Finset.sum_eq_single g]
+      · rw [sum_eq_single g]
         · intro h _ hne; exact hall h hne
         · intro hnot; exact absurd hg hnot
       · rw [Finsupp.notMem_support_iff.mp hg]
-        refine Finset.sum_eq_zero fun h hh => hall h fun heq => hg (heq ▸ hh)
+        refine sum_eq_zero fun h hh => hall h fun heq => hg (heq ▸ hh)
     rw [hx]
     exact G.comp_mem x g
 lemma ext_comp {x y : R} (h : ∀ g : Γ, G.comp x g = G.comp y g) : x = y := by
@@ -13370,20 +13353,20 @@ lemma comp_mul_piece_left {g₁ : Γ} {r : R} (hr : r ∈ G.piece g₁) (x : R) 
     G.comp (r * x) g = r * G.comp x (g - g₁) := by
   classical
   have hmul : r * x = ∑ h ∈ (G.comp x).support, r * G.comp x h := by
-    rw [← Finset.mul_sum]; exact congrArg (r * ·) (G.sum_comp x).symm
-  rw [hmul, map_sum, Finsupp.finsetSum_apply]
+    rw [← mul_sum]; exact congrArg (r * ·) (G.sum_comp x).symm
+  rw [hmul, map_sum, finsetSum_apply]
   have hterm : ∀ h : Γ, G.comp (r * G.comp x h) g = if g₁ + h = g then r * G.comp x h else 0 := fun h =>
     G.comp_apply_of_mem (G.mul_mem hr (G.comp_mem x h))
   simp_rw [hterm]
   by_cases hm : g - g₁ ∈ (G.comp x).support
-  · rw [Finset.sum_eq_single (g - g₁)]
+  · rw [sum_eq_single (g - g₁)]
     · simp [add_sub_cancel]
     · intro h _ hne
       have : g₁ + h ≠ g := fun heq => hne (eq_sub_of_add_eq' heq)
       simp [this]
     · intro hnot; exact absurd hm hnot
   · rw [Finsupp.notMem_support_iff.mp hm, mul_zero]
-    refine Finset.sum_eq_zero fun h hh => ?_
+    refine sum_eq_zero fun h hh => ?_
     have : g₁ + h ≠ g := fun heq => hm (eq_sub_of_add_eq' heq ▸ hh)
     simp [this]
 def IsHomogIdeal (I : Ideal R) : Prop :=
@@ -13393,7 +13376,7 @@ lemma isHomogIdeal_span {S : Set R} (hS : ∀ s ∈ S, ∃ g : Γ, s ∈ G.piece
     G.IsHomogIdeal (Ideal.span S) := by
   classical
   intro x hx
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+  refine span_induction ?_ ?_ ?_ ?_ hx
   · intro s hs g
     rcases hS s hs with ⟨gs, hgs⟩
     rw [G.comp_apply_of_mem hgs]
@@ -13405,8 +13388,8 @@ lemma isHomogIdeal_span {S : Set R} (hS : ∀ s ∈ S, ∃ g : Γ, s ∈ G.piece
   · intro r a _ ha g
     rw [smul_eq_mul]
     have hmul : r * a = ∑ h ∈ (G.comp r).support, G.comp r h * a := by
-      rw [← Finset.sum_mul]; exact congrArg (· * a) (G.sum_comp r).symm
-    rw [hmul, map_sum, Finsupp.finsetSum_apply]
+      rw [← sum_mul]; exact congrArg (· * a) (G.sum_comp r).symm
+    rw [hmul, map_sum, finsetSum_apply]
     refine Ideal.sum_mem _ fun h _ => ?_
     rw [G.comp_mul_piece_left (G.comp_mem r h)]
     exact Ideal.mul_mem_left _ _ (ha (g - h))
@@ -13423,8 +13406,8 @@ lemma isHomogIdeal_mul {I J : Ideal R} (hI : G.IsHomogIdeal I) (hJ : G.IsHomogId
   refine Submodule.mul_induction_on hx ?_ ?_
   · intro a ha b hb g
     have hmul : a * b = ∑ h ∈ (G.comp a).support, G.comp a h * b := by
-      rw [← Finset.sum_mul]; exact congrArg (· * b) (G.sum_comp a).symm
-    rw [hmul, map_sum, Finsupp.finsetSum_apply]
+      rw [← sum_mul]; exact congrArg (· * b) (G.sum_comp a).symm
+    rw [hmul, map_sum, finsetSum_apply]
     refine Ideal.sum_mem _ fun h _ => ?_
     rw [G.comp_mul_piece_left (G.comp_mem a h)]
     exact Ideal.mul_mem_mul (hI a ha h) (hJ b hb (g - h))
@@ -13440,7 +13423,7 @@ lemma isHomogIdeal_finset_prod {ι : Type*} (s : Finset ι) (f : ι → Ideal R)
   induction s using Finset.induction_on with
   | empty => simpa using G.isHomogIdeal_top
   | @insert a s ha ih =>
-    rw [Finset.prod_insert ha]
+    rw [prod_insert ha]
     exact G.isHomogIdeal_mul (hf a (Finset.mem_insert_self a s))
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 open Classical in
@@ -13462,7 +13445,7 @@ noncomputable def trivial (Γ : Type) [AddCommGroup Γ] (R : Type u) [CommRing R
   comp_mem x g := by
     by_cases hg : g = 0
     · subst hg; simp
-    · simp [hg, Finsupp.single_eq_of_ne hg]
+    · simp [hg, single_eq_of_ne hg]
   sum_comp x := by simp
   comp_of_mem := by
     intro g x hx
@@ -13493,7 +13476,7 @@ noncomputable def restrict {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ') : 
     classical
     intro g₁' g₂' x y hx hy g hg
     have hx_sum := G.sum_comp x
-    rw [← hx_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply] at hg
+    rw [← hx_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply] at hg
     obtain ⟨h₁, hh₁_supp, hh₁_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hg
     rw [G.comp_mul_piece_left (G.comp_mem x h₁)] at hh₁_ne
     have hx_ne : G.comp x h₁ ≠ 0 := Finsupp.mem_support_iff.mp hh₁_supp
@@ -13512,9 +13495,9 @@ noncomputable def restrict {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ') : 
     intro x g' h hh
     change G.comp (((G.comp x).mapDomain φ) g') h ≠ 0 at hh
     have hmd : ((G.comp x).mapDomain φ) g' = ∑ g ∈ (G.comp x).support, if φ g = g' then G.comp x g else 0 := by
-      rw [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply]
-      exact Finset.sum_congr rfl fun g _ => by rw [Finsupp.single_apply]
-    rw [hmd, map_sum, Finsupp.finsetSum_apply] at hh
+      rw [Finsupp.mapDomain, Finsupp.sum, finsetSum_apply]
+      exact sum_congr rfl fun g _ => by rw [single_apply]
+    rw [hmd, map_sum, finsetSum_apply] at hh
     obtain ⟨g, _, hg_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hh
     by_cases hφ : φ g = g'
     · simp only [hφ, ↓reduceIte] at hg_ne
@@ -13534,18 +13517,18 @@ noncomputable def restrict {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ') : 
     change (G.comp x).mapDomain φ = Finsupp.single g' x
     ext h'
     have hmd : ((G.comp x).mapDomain φ) h' = ∑ g ∈ (G.comp x).support, if φ g = h' then G.comp x g else 0 := by
-      rw [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply]
-      exact Finset.sum_congr rfl fun g _ => by rw [Finsupp.single_apply]
-    rw [hmd, Finsupp.single_apply]
+      rw [Finsupp.mapDomain, Finsupp.sum, finsetSum_apply]
+      exact sum_congr rfl fun g _ => by rw [single_apply]
+    rw [hmd, single_apply]
     by_cases heq : g' = h'
     · subst heq
       simp only [↓reduceIte]
       conv_rhs => rw [← G.sum_comp x, Finsupp.sum]
-      refine Finset.sum_congr rfl fun g hg => ?_
+      refine sum_congr rfl fun g hg => ?_
       have hφ : φ g = g' := hx g (Finsupp.mem_support_iff.mp hg)
       simp [hφ]
     · simp only [heq, ↓reduceIte]
-      refine Finset.sum_eq_zero fun g hg => ?_
+      refine sum_eq_zero fun g hg => ?_
       have hφ : φ g = g' := hx g (Finsupp.mem_support_iff.mp hg)
       simp [hφ, heq]
 noncomputable def quotRing {I : Ideal R} (hI : G.IsHomogIdeal I) : GradedRingData Γ (R ⧸ I) where
@@ -13625,11 +13608,11 @@ noncomputable def polyGrading (w : Γ) : GradedRingData Γ (Polynomial R) where
   mul_mem := by
     classical
     intro g₁ g₂ p q hp hq n g₀ h
-    rw [Polynomial.coeff_mul, map_sum, Finsupp.finsetSum_apply] at h
+    rw [Polynomial.coeff_mul, map_sum, finsetSum_apply] at h
     obtain ⟨⟨i, j⟩, hij, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
     have hij_eq : i + j = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
     have hp_sum := G.sum_comp (p.coeff i)
-    rw [← hp_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply] at hne
+    rw [← hp_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply] at hne
     obtain ⟨h₁, hh₁_supp, hh₁_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
     rw [G.comp_mul_piece_left (G.comp_mem (p.coeff i) h₁)] at hh₁_ne
     have h1_ne : G.comp (p.coeff i) h₁ ≠ 0 := Finsupp.mem_support_iff.mp hh₁_supp
@@ -13649,7 +13632,7 @@ noncomputable def polyGrading (w : Γ) : GradedRingData Γ (Polynomial R) where
         intro p q
         rw [Polynomial.sum_add_index]
         · simp
-        · intro n a b; rw [map_add, Finsupp.sum_add_index']
+        · intro n a b; rw [map_add, sum_add_index']
           · intro _; simp
           · intro _ _ _; rw [map_add, Finsupp.single_add] }
   comp_mem := by
@@ -13658,37 +13641,37 @@ noncomputable def polyGrading (w : Γ) : GradedRingData Γ (Polynomial R) where
     have hcoeff : ((p.sum fun m r => (G.comp r).sum fun h₀ r₀ =>
         Finsupp.single (h₀ + (m : ℤ) • w) (Polynomial.monomial m r₀)) g).coeff n =
         if G.comp (p.coeff n) (g - (n : ℤ) • w) ≠ 0 then G.comp (p.coeff n) (g - (n : ℤ) • w) else 0 := by
-      rw [Polynomial.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
+      rw [Polynomial.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
       by_cases hn : n ∈ p.support
-      · rw [Finset.sum_eq_single n]
-        · rw [Finsupp.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
+      · rw [sum_eq_single n]
+        · rw [Finsupp.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
           by_cases hg : g - (n : ℤ) • w ∈ (G.comp (p.coeff n)).support
-          · rw [Finset.sum_eq_single (g - (n : ℤ) • w)]
+          · rw [sum_eq_single (g - (n : ℤ) • w)]
             · simp [sub_add_cancel]
             · intro h₀ _ hne
               have : h₀ + (n : ℤ) • w ≠ g := fun heq => hne (eq_sub_of_add_eq heq)
-              rw [Finsupp.single_eq_of_ne this.symm, Polynomial.coeff_zero]
+              rw [single_eq_of_ne this.symm, Polynomial.coeff_zero]
             · intro hnot; exact absurd hg hnot
           · rw [ite_eq_right_iff.mpr (fun hne => absurd (Finsupp.mem_support_iff.mpr hne) hg)]
-            refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+            refine sum_eq_zero fun h₀ hh₀ => ?_
             have : h₀ + (n : ℤ) • w ≠ g := fun heq => hg (eq_sub_of_add_eq heq ▸ hh₀)
-            rw [Finsupp.single_eq_of_ne this.symm, Polynomial.coeff_zero]
+            rw [single_eq_of_ne this.symm, Polynomial.coeff_zero]
         · intro m _ hne
-          rw [Finsupp.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
-          refine Finset.sum_eq_zero fun h₀ _ => ?_
+          rw [Finsupp.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
+          refine sum_eq_zero fun h₀ _ => ?_
           by_cases heq : h₀ + (m : ℤ) • w = g
-          · rw [heq, Finsupp.single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-          · rw [Finsupp.single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
+          · rw [heq, single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+          · rw [single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
         · intro hnot; exact absurd hn hnot
       · have hp0 : p.coeff n = 0 := Polynomial.notMem_support_iff.mp hn
         simp only [hp0, map_zero, Finsupp.zero_apply, ne_eq, not_true_eq_false, ↓reduceIte]
-        refine Finset.sum_eq_zero fun m hm => ?_
+        refine sum_eq_zero fun m hm => ?_
         have hne : m ≠ n := fun heq => hn (heq ▸ hm)
-        rw [Finsupp.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
-        refine Finset.sum_eq_zero fun h₀ _ => ?_
+        rw [Finsupp.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
+        refine sum_eq_zero fun h₀ _ => ?_
         by_cases heq : h₀ + (m : ℤ) • w = g
-        · rw [heq, Finsupp.single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-        · rw [Finsupp.single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
+        · rw [heq, single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+        · rw [single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
     change G.comp (((p.sum fun m r => (G.comp r).sum fun h₀ r₀ =>
       Finsupp.single (h₀ + (m : ℤ) • w) (Polynomial.monomial m r₀)) g).coeff n) g₀ ≠ 0 at h
     rw [hcoeff] at h
@@ -13706,16 +13689,16 @@ noncomputable def polyGrading (w : Γ) : GradedRingData Γ (Polynomial R) where
       intro ι s F; induction s using Finset.induction_on with
       | empty => simp
       | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
+        rw [sum_insert ha, sum_insert ha, sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
     change (p.sum fun n r => (G.comp r).sum fun g₀ r₀ =>
       Finsupp.single (g₀ + (n : ℤ) • w) (Polynomial.monomial n r₀)).sum (fun _ v => v) = p
     rw [Polynomial.sum, hsum_finset p.support]
     conv_rhs => rw [p.as_sum_support]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    refine sum_congr rfl fun n _ => ?_
     change (∑ g₀ ∈ (G.comp (p.coeff n)).support,
       Finsupp.single (g₀ + (n : ℤ) • w) (Polynomial.monomial n (G.comp (p.coeff n) g₀))).sum (fun _ v => v) = _
     rw [hsum_finset (G.comp (p.coeff n)).support]
-    simp_rw [Finsupp.sum_single_index]
+    simp_rw [sum_single_index]
     rw [← map_sum (Polynomial.monomial n)]
     exact congrArg (Polynomial.monomial n) (G.sum_comp (p.coeff n))
   comp_of_mem := by
@@ -13732,13 +13715,13 @@ noncomputable def polyGrading (w : Γ) : GradedRingData Γ (Polynomial R) where
           Finsupp.single (g₀ + (n : ℤ) • w) (Polynomial.monomial n (G.comp (p.coeff n) g₀)) =
           ∑ g₀ ∈ (G.comp (p.coeff n)).support,
           Finsupp.singleAddHom g (Polynomial.monomial n (G.comp (p.coeff n) g₀)) :=
-        Finset.sum_congr rfl fun g₀ hg₀ => by rw [hp n g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
+        sum_congr rfl fun g₀ hg₀ => by rw [hp n g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
       rw [hcongr, ← map_sum (Finsupp.singleAddHom g), ← map_sum (Polynomial.monomial n)]
       exact congrArg (fun r => Finsupp.single g (Polynomial.monomial n r)) (G.sum_comp (p.coeff n))
     have h2 : ∑ n ∈ p.support, Finsupp.single g (Polynomial.monomial n (p.coeff n)) =
         Finsupp.singleAddHom g (∑ n ∈ p.support, Polynomial.monomial n (p.coeff n)) := by
       rw [map_sum]; rfl
-    rw [Polynomial.sum, Finset.sum_congr rfl h1, h2, ← p.as_sum_support]
+    rw [Polynomial.sum, sum_congr rfl h1, h2, ← p.as_sum_support]
     rfl
 lemma polyGrading_C_mem (w : Γ) {g : Γ} {r : R} (hr : r ∈ G.piece g) :
     Polynomial.C r ∈ (G.polyGrading w).piece g := by
@@ -13767,37 +13750,37 @@ lemma polyGrading_comp_coeff (w : Γ) (p : Polynomial R) (g : Γ) (n : ℕ) :
   classical
   change ((p.sum fun m r => (G.comp r).sum fun h₀ r₀ =>
       Finsupp.single (h₀ + (m : ℤ) • w) (Polynomial.monomial m r₀)) g).coeff n = _
-  rw [Polynomial.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
+  rw [Polynomial.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
   by_cases hn : n ∈ p.support
-  · rw [Finset.sum_eq_single n]
-    · rw [Finsupp.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
+  · rw [sum_eq_single n]
+    · rw [Finsupp.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
       by_cases hg : g - (n : ℤ) • w ∈ (G.comp (p.coeff n)).support
-      · rw [Finset.sum_eq_single (g - (n : ℤ) • w)]
+      · rw [sum_eq_single (g - (n : ℤ) • w)]
         · simp [sub_add_cancel]
         · intro h₀ _ hne
           have : h₀ + (n : ℤ) • w ≠ g := fun heq => hne (eq_sub_of_add_eq heq)
-          rw [Finsupp.single_eq_of_ne this.symm, Polynomial.coeff_zero]
+          rw [single_eq_of_ne this.symm, Polynomial.coeff_zero]
         · intro hnot; exact absurd hg hnot
       · rw [Finsupp.notMem_support_iff.mp hg]
-        refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+        refine sum_eq_zero fun h₀ hh₀ => ?_
         have : h₀ + (n : ℤ) • w ≠ g := fun heq => hg (eq_sub_of_add_eq heq ▸ hh₀)
-        rw [Finsupp.single_eq_of_ne this.symm, Polynomial.coeff_zero]
+        rw [single_eq_of_ne this.symm, Polynomial.coeff_zero]
     · intro m _ hne
-      rw [Finsupp.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
-      refine Finset.sum_eq_zero fun h₀ _ => ?_
+      rw [Finsupp.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
+      refine sum_eq_zero fun h₀ _ => ?_
       by_cases heq : h₀ + (m : ℤ) • w = g
-      · rw [heq, Finsupp.single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-      · rw [Finsupp.single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
+      · rw [heq, single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+      · rw [single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
     · intro hnot; exact absurd hn hnot
   · have hp0 : p.coeff n = 0 := Polynomial.notMem_support_iff.mp hn
     rw [hp0, map_zero, Finsupp.zero_apply]
-    refine Finset.sum_eq_zero fun m hm => ?_
+    refine sum_eq_zero fun m hm => ?_
     have hne : m ≠ n := fun heq => hn (heq ▸ hm)
-    rw [Finsupp.sum, Finsupp.finsetSum_apply, Polynomial.finsetSum_coeff]
-    refine Finset.sum_eq_zero fun h₀ _ => ?_
+    rw [Finsupp.sum, finsetSum_apply, Polynomial.finsetSum_coeff]
+    refine sum_eq_zero fun h₀ _ => ?_
     by_cases heq : h₀ + (m : ℤ) • w = g
-    · rw [heq, Finsupp.single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-    · rw [Finsupp.single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
+    · rw [heq, single_eq_same, Polynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+    · rw [single_eq_of_ne (Ne.symm heq), Polynomial.coeff_zero]
 noncomputable def mvPolyGrading {σ : Type} (wt : σ → Γ) : GradedRingData Γ (MvPolynomial σ R) where
   piece g :=
     { carrier := { p | ∀ (m : σ →₀ ℕ) (g₀ : Γ),
@@ -13827,11 +13810,11 @@ noncomputable def mvPolyGrading {σ : Type} (wt : σ → Γ) : GradedRingData Γ
   mul_mem := by
     classical
     intro g₁ g₂ p q hp hq m g₀ h
-    rw [MvPolynomial.coeff_mul, map_sum, Finsupp.finsetSum_apply] at h
+    rw [MvPolynomial.coeff_mul, map_sum, finsetSum_apply] at h
     obtain ⟨⟨m₁, m₂⟩, hm12, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
     have hm_eq : m₁ + m₂ = m := Finset.HasAntidiagonal.mem_antidiagonal.mp hm12
     have hp_sum := G.sum_comp (p.coeff m₁)
-    rw [← hp_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply] at hne
+    rw [← hp_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply] at hne
     obtain ⟨h₁, hh₁_supp, hh₁_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
     rw [G.comp_mul_piece_left (G.comp_mem (p.coeff m₁) h₁)] at hh₁_ne
     have h1_ne : G.comp (p.coeff m₁) h₁ ≠ 0 := Finsupp.mem_support_iff.mp hh₁_supp
@@ -13840,7 +13823,7 @@ noncomputable def mvPolyGrading {σ : Type} (wt : σ → Γ) : GradedRingData Γ
     have e2 := hq m₂ (g₀ - h₁) h2_ne
     have hwt_add : m.sum (fun i n => (n : ℤ) • wt i) =
         m₁.sum (fun i n => (n : ℤ) • wt i) + m₂.sum (fun i n => (n : ℤ) • wt i) := by
-      rw [← hm_eq, Finsupp.sum_add_index']
+      rw [← hm_eq, sum_add_index']
       · intro i; simp
       · intro i a b; rw [Nat.cast_add, add_zsmul]
     calc g₀ + m.sum (fun i n => (n : ℤ) • wt i)
@@ -13850,21 +13833,21 @@ noncomputable def mvPolyGrading {σ : Type} (wt : σ → Γ) : GradedRingData Γ
   comp :=
     { toFun := fun p =>
         ∑ m ∈ p.support, (G.comp (p.coeff m)).sum fun g₀ r₀ =>
-          Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (MvPolynomial.monomial m r₀)
+          Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (monomial m r₀)
       map_zero' := by simp
       map_add' := by
         classical
         intro p q
-        rw [Finset.sum_subset MvPolynomial.support_add,
-          Finset.sum_subset Finset.subset_union_left
+        rw [sum_subset MvPolynomial.support_add,
+          sum_subset Finset.subset_union_left
             (f := fun m => (G.comp (p.coeff m)).sum fun g₀ r₀ =>
-              Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (MvPolynomial.monomial m r₀)),
-          Finset.sum_subset Finset.subset_union_right
+              Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (monomial m r₀)),
+          sum_subset Finset.subset_union_right
             (f := fun m => (G.comp (q.coeff m)).sum fun g₀ r₀ =>
-              Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (MvPolynomial.monomial m r₀)),
-          ← Finset.sum_add_distrib]
-        · refine Finset.sum_congr rfl fun m _ => ?_
-          rw [MvPolynomial.coeff_add, map_add, Finsupp.sum_add_index']
+              Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (monomial m r₀)),
+          ← sum_add_distrib]
+        · refine sum_congr rfl fun m _ => ?_
+          rw [MvPolynomial.coeff_add, map_add, sum_add_index']
           · intro g₀; simp
           · intro g₀ x y; rw [map_add, Finsupp.single_add]
         · intro m _ hm; rw [MvPolynomial.notMem_support_iff.mp hm, map_zero, Finsupp.sum_zero_index]
@@ -13875,41 +13858,41 @@ noncomputable def mvPolyGrading {σ : Type} (wt : σ → Γ) : GradedRingData Γ
     intro p g m g₀ h
     let mw : (σ →₀ ℕ) → Γ := fun u => u.sum fun i n => (n : ℤ) • wt i
     have hcoeff : ((∑ u ∈ p.support, (G.comp (p.coeff u)).sum fun h₀ r₀ =>
-        Finsupp.single (h₀ + mw u) (MvPolynomial.monomial u r₀)) g).coeff m =
+        Finsupp.single (h₀ + mw u) (monomial u r₀)) g).coeff m =
         G.comp (p.coeff m) (g - mw m) := by
-      rw [Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
+      rw [finsetSum_apply, coeff_sum]
       by_cases hm : m ∈ p.support
-      · rw [Finset.sum_eq_single m]
-        · rw [Finsupp.sum, Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
+      · rw [sum_eq_single m]
+        · rw [Finsupp.sum, finsetSum_apply, coeff_sum]
           by_cases hg : g - mw m ∈ (G.comp (p.coeff m)).support
-          · rw [Finset.sum_eq_single (g - mw m)]
+          · rw [sum_eq_single (g - mw m)]
             · simp [sub_add_cancel]
             · intro h₀ _ hne
               have : h₀ + mw m ≠ g := fun heq => hne (eq_sub_of_add_eq heq)
-              rw [Finsupp.single_eq_of_ne this.symm, MvPolynomial.coeff_zero]
+              rw [single_eq_of_ne this.symm, MvPolynomial.coeff_zero]
             · intro hnot; exact absurd hg hnot
           · rw [Finsupp.notMem_support_iff.mp hg]
-            refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+            refine sum_eq_zero fun h₀ hh₀ => ?_
             have : h₀ + mw m ≠ g := fun heq => hg (eq_sub_of_add_eq heq ▸ hh₀)
-            rw [Finsupp.single_eq_of_ne this.symm, MvPolynomial.coeff_zero]
+            rw [single_eq_of_ne this.symm, MvPolynomial.coeff_zero]
         · intro u _ hne
-          rw [Finsupp.sum, Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
-          refine Finset.sum_eq_zero fun h₀ _ => ?_
+          rw [Finsupp.sum, finsetSum_apply, coeff_sum]
+          refine sum_eq_zero fun h₀ _ => ?_
           by_cases heq : h₀ + mw u = g
-          · rw [heq, Finsupp.single_eq_same, MvPolynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-          · rw [Finsupp.single_eq_of_ne (Ne.symm heq), MvPolynomial.coeff_zero]
+          · rw [heq, single_eq_same, coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+          · rw [single_eq_of_ne (Ne.symm heq), MvPolynomial.coeff_zero]
         · intro hnot; exact absurd hm hnot
       · have hp0 : p.coeff m = 0 := MvPolynomial.notMem_support_iff.mp hm
         rw [hp0, map_zero, Finsupp.zero_apply]
-        refine Finset.sum_eq_zero fun u hu => ?_
+        refine sum_eq_zero fun u hu => ?_
         have hne : u ≠ m := fun heq => hm (heq ▸ hu)
-        rw [Finsupp.sum, Finsupp.finsetSum_apply, MvPolynomial.coeff_sum]
-        refine Finset.sum_eq_zero fun h₀ _ => ?_
+        rw [Finsupp.sum, finsetSum_apply, coeff_sum]
+        refine sum_eq_zero fun h₀ _ => ?_
         by_cases heq : h₀ + mw u = g
-        · rw [heq, Finsupp.single_eq_same, MvPolynomial.coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-        · rw [Finsupp.single_eq_of_ne (Ne.symm heq), MvPolynomial.coeff_zero]
+        · rw [heq, single_eq_same, coeff_monomial, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+        · rw [single_eq_of_ne (Ne.symm heq), MvPolynomial.coeff_zero]
     change G.comp (((∑ u ∈ p.support, (G.comp (p.coeff u)).sum fun h₀ r₀ =>
-      Finsupp.single (h₀ + mw u) (MvPolynomial.monomial u r₀)) g).coeff m) g₀ ≠ 0 at h
+      Finsupp.single (h₀ + mw u) (monomial u r₀)) g).coeff m) g₀ ≠ 0 at h
     rw [hcoeff, G.comp_apply_of_mem (G.comp_mem (p.coeff m) (g - mw m))] at h
     by_cases heq : g - mw m = g₀
     · change g₀ + mw m = g; rw [← heq, sub_add_cancel]
@@ -13922,43 +13905,43 @@ noncomputable def mvPolyGrading {σ : Type} (wt : σ → Γ) : GradedRingData Γ
       intro ι s F; induction s using Finset.induction_on with
       | empty => simp
       | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
+        rw [sum_insert ha, sum_insert ha, sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
     change (∑ m ∈ p.support, (G.comp (p.coeff m)).sum fun g₀ r₀ =>
-      Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (MvPolynomial.monomial m r₀)).sum
+      Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (monomial m r₀)).sum
       (fun _ v => v) = p
     rw [hsum_finset p.support]
     conv_rhs => rw [p.as_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
+    refine sum_congr rfl fun m _ => ?_
     change (∑ g₀ ∈ (G.comp (p.coeff m)).support,
       Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i))
-        (MvPolynomial.monomial m (G.comp (p.coeff m) g₀))).sum (fun _ v => v) = _
+        (monomial m (G.comp (p.coeff m) g₀))).sum (fun _ v => v) = _
     rw [hsum_finset (G.comp (p.coeff m)).support]
-    simp_rw [Finsupp.sum_single_index]
-    rw [← map_sum (MvPolynomial.monomial m)]
-    exact congrArg (MvPolynomial.monomial m) (G.sum_comp (p.coeff m))
+    simp_rw [sum_single_index]
+    rw [← map_sum (monomial m)]
+    exact congrArg (monomial m) (G.sum_comp (p.coeff m))
   comp_of_mem := by
     classical
     intro g p hp
     change (∑ m ∈ p.support, (G.comp (p.coeff m)).sum fun g₀ r₀ =>
-      Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (MvPolynomial.monomial m r₀)) =
+      Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (monomial m r₀)) =
       Finsupp.single g p
     have h1 : ∀ m ∈ p.support, (G.comp (p.coeff m)).sum (fun g₀ r₀ =>
-        Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (MvPolynomial.monomial m r₀)) =
-        Finsupp.single g (MvPolynomial.monomial m (p.coeff m)) := by
+        Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i)) (monomial m r₀)) =
+        Finsupp.single g (monomial m (p.coeff m)) := by
       intro m _
       rw [Finsupp.sum]
       have hcongr : ∑ g₀ ∈ (G.comp (p.coeff m)).support,
           Finsupp.single (g₀ + m.sum (fun i n => (n : ℤ) • wt i))
-            (MvPolynomial.monomial m (G.comp (p.coeff m) g₀)) =
+            (monomial m (G.comp (p.coeff m) g₀)) =
           ∑ g₀ ∈ (G.comp (p.coeff m)).support,
-          Finsupp.singleAddHom g (MvPolynomial.monomial m (G.comp (p.coeff m) g₀)) :=
-        Finset.sum_congr rfl fun g₀ hg₀ => by rw [hp m g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
-      rw [hcongr, ← map_sum (Finsupp.singleAddHom g), ← map_sum (MvPolynomial.monomial m)]
-      exact congrArg (fun r => Finsupp.single g (MvPolynomial.monomial m r)) (G.sum_comp (p.coeff m))
-    have h2 : ∑ m ∈ p.support, Finsupp.single g (MvPolynomial.monomial m (p.coeff m)) =
-        Finsupp.singleAddHom g (∑ m ∈ p.support, MvPolynomial.monomial m (p.coeff m)) := by
+          Finsupp.singleAddHom g (monomial m (G.comp (p.coeff m) g₀)) :=
+        sum_congr rfl fun g₀ hg₀ => by rw [hp m g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
+      rw [hcongr, ← map_sum (Finsupp.singleAddHom g), ← map_sum (monomial m)]
+      exact congrArg (fun r => Finsupp.single g (monomial m r)) (G.sum_comp (p.coeff m))
+    have h2 : ∑ m ∈ p.support, Finsupp.single g (monomial m (p.coeff m)) =
+        Finsupp.singleAddHom g (∑ m ∈ p.support, monomial m (p.coeff m)) := by
       rw [map_sum]; rfl
-    rw [Finset.sum_congr rfl h1, h2, ← p.as_sum]
+    rw [sum_congr rfl h1, h2, ← p.as_sum]
     rfl
 lemma mvPolyGrading_C_mem {σ : Type} (wt : σ → Γ) {g : Γ} {r : R} (hr : r ∈ G.piece g) :
     MvPolynomial.C r ∈ (G.mvPolyGrading wt).piece g := by
@@ -14018,42 +14001,42 @@ noncomputable def locGrading {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) :
     intro r n k
     dsimp only [compRaw]
     ext g
-    rw [Finsupp.sum, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.finsetSum_apply]
+    rw [Finsupp.sum, Finsupp.sum, finsetSum_apply, finsetSum_apply]
     have hpow : Δ ^ k ∈ G.piece ((k : ℤ) • w_Δ) := G.pow_mem hΔ k
     have hterm_lhs : (∑ h ∈ (G.comp (Δ ^ k * r)).support,
         (Finsupp.single (h - ((n + k : ℕ) : ℤ) • w_Δ)
           (mkLoc (G.comp (Δ ^ k * r) h) ⟨Δ ^ (n + k), n + k, rfl⟩)) g) =
         mkLoc (G.comp (Δ ^ k * r) (g + ((n + k : ℕ) : ℤ) • w_Δ)) ⟨Δ ^ (n + k), n + k, rfl⟩ := by
       by_cases hm : g + ((n + k : ℕ) : ℤ) • w_Δ ∈ (G.comp (Δ ^ k * r)).support
-      · rw [Finset.sum_eq_single (g + ((n + k : ℕ) : ℤ) • w_Δ)]
+      · rw [sum_eq_single (g + ((n + k : ℕ) : ℤ) • w_Δ)]
         · simp [add_sub_cancel_right]
         · intro h _ hne
           have : h - ((n + k : ℕ) : ℤ) • w_Δ ≠ g := fun heq => hne (eq_add_of_sub_eq heq)
-          exact Finsupp.single_eq_of_ne this.symm
+          exact single_eq_of_ne this.symm
         · intro hnot; exact absurd hm hnot
       · rw [Finsupp.notMem_support_iff.mp hm]
         have h0 : mkLoc 0 ⟨Δ ^ (n + k), n + k, rfl⟩ = 0 := Localization.mk_zero _
         rw [h0]
-        refine Finset.sum_eq_zero fun h hh => ?_
+        refine sum_eq_zero fun h hh => ?_
         have : h - ((n + k : ℕ) : ℤ) • w_Δ ≠ g := fun heq => hm (eq_add_of_sub_eq heq ▸ hh)
-        exact Finsupp.single_eq_of_ne this.symm
+        exact single_eq_of_ne this.symm
     have hterm_rhs : (∑ h ∈ (G.comp r).support,
         (Finsupp.single (h - (n : ℤ) • w_Δ)
           (mkLoc (G.comp r h) ⟨Δ ^ n, n, rfl⟩)) g) =
         mkLoc (G.comp r (g + (n : ℤ) • w_Δ)) ⟨Δ ^ n, n, rfl⟩ := by
       by_cases hm : g + (n : ℤ) • w_Δ ∈ (G.comp r).support
-      · rw [Finset.sum_eq_single (g + (n : ℤ) • w_Δ)]
+      · rw [sum_eq_single (g + (n : ℤ) • w_Δ)]
         · simp [add_sub_cancel_right]
         · intro h _ hne
           have : h - (n : ℤ) • w_Δ ≠ g := fun heq => hne (eq_add_of_sub_eq heq)
-          exact Finsupp.single_eq_of_ne this.symm
+          exact single_eq_of_ne this.symm
         · intro hnot; exact absurd hm hnot
       · rw [Finsupp.notMem_support_iff.mp hm]
         have h0 : mkLoc 0 ⟨Δ ^ n, n, rfl⟩ = 0 := Localization.mk_zero _
         rw [h0]
-        refine Finset.sum_eq_zero fun h hh => ?_
+        refine sum_eq_zero fun h hh => ?_
         have : h - (n : ℤ) • w_Δ ≠ g := fun heq => hm (eq_add_of_sub_eq heq ▸ hh)
-        exact Finsupp.single_eq_of_ne this.symm
+        exact single_eq_of_ne this.symm
     rw [hterm_lhs, hterm_rhs, G.comp_mul_piece_left hpow]
     have hsub : g + ((n + k : ℕ) : ℤ) • w_Δ - (k : ℤ) • w_Δ = g + (n : ℤ) • w_Δ := by
       rw [Nat.cast_add, add_zsmul]; abel
@@ -14112,7 +14095,7 @@ noncomputable def locGrading {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) :
         have hadd_raw : compRaw (Δ ^ n₂ * r₁ + Δ ^ n₁ * r₂) (n₁ + n₂) =
             compRaw (Δ ^ n₂ * r₁) (n₁ + n₂) + compRaw (Δ ^ n₁ * r₂) (n₁ + n₂) := by
           dsimp only [compRaw]
-          rw [map_add, Finsupp.sum_add_index']
+          rw [map_add, sum_add_index']
           · intro h; simp [mkLoc, Localization.mk_zero]
           · intro h a b
             rw [← Finsupp.single_add]
@@ -14147,14 +14130,14 @@ noncomputable def locGrading {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) :
         change compFun (mkLoc r ⟨Δ ^ n, n, rfl⟩) g ∈ G.locPieceSub hΔ g
         rw [hcompFun_mk]
         dsimp only [compRaw]
-        rw [Finsupp.sum, Finsupp.finsetSum_apply]
+        rw [Finsupp.sum, finsetSum_apply]
         refine (G.locPieceSub hΔ g).sum_mem fun h _ => ?_
         by_cases heq : h - (n : ℤ) • w_Δ = g
-        · rw [heq, Finsupp.single_eq_same]
+        · rw [heq, single_eq_same]
           refine ⟨G.comp r h, n, ?_, rfl⟩
           have hh : h = g + (n : ℤ) • w_Δ := eq_add_of_sub_eq heq
           rw [← hh]; exact G.comp_mem r h
-        · rw [Finsupp.single_eq_of_ne (Ne.symm heq)]; exact (G.locPieceSub hΔ g).zero_mem
+        · rw [single_eq_of_ne (Ne.symm heq)]; exact (G.locPieceSub hΔ g).zero_mem
     sum_comp := by
       classical
       intro x
@@ -14163,7 +14146,7 @@ noncomputable def locGrading {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) :
         intro ι s F; induction s using Finset.induction_on with
         | empty => simp
         | @insert a s ha ih =>
-          rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
+          rw [sum_insert ha, sum_insert ha, sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
       induction x using Localization.induction_on with
       | H a =>
         rcases a with ⟨r, ⟨_, n, rfl⟩⟩
@@ -14173,13 +14156,13 @@ noncomputable def locGrading {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) :
         change (∑ h ∈ (G.comp r).support,
           Finsupp.single (h - (n : ℤ) • w_Δ) (mkLoc (G.comp r h) ⟨Δ ^ n, n, rfl⟩)).sum (fun _ v => v) = _
         rw [hsum_finset (G.comp r).support]
-        simp_rw [Finsupp.sum_single_index]
+        simp_rw [sum_single_index]
         have hmk_sum : ∀ s : Finset Γ, (∑ h ∈ s, mkLoc (G.comp r h) ⟨Δ ^ n, n, rfl⟩) =
             mkLoc (∑ h ∈ s, G.comp r h) ⟨Δ ^ n, n, rfl⟩ := by
           intro s; induction s using Finset.induction_on with
           | empty => simp [mkLoc, Localization.mk_zero]
           | @insert a s ha ih =>
-            rw [Finset.sum_insert ha, Finset.sum_insert ha, ih]
+            rw [sum_insert ha, sum_insert ha, ih]
             dsimp only [mkLoc]; rw [Localization.add_mk_self]
         rw [hmk_sum]
         exact congrArg (fun z => mkLoc z ⟨Δ ^ n, n, rfl⟩) (G.sum_comp r)
@@ -14188,7 +14171,7 @@ noncomputable def locGrading {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) :
       change compFun (mkLoc r ⟨Δ ^ n, n, rfl⟩) = Finsupp.single g (mkLoc r ⟨Δ ^ n, n, rfl⟩)
       rw [hcompFun_mk]
       dsimp only [compRaw]
-      rw [G.comp_of_mem hr, Finsupp.sum_single_index (by simp [mkLoc, Localization.mk_zero]),
+      rw [G.comp_of_mem hr, sum_single_index (by simp [mkLoc, Localization.mk_zero]),
         add_sub_cancel_right] }
 lemma mem_locGrading_piece {w_Δ : Γ} {Δ : R} (hΔ : Δ ∈ G.piece w_Δ) (g : Γ) (x : Localization.Away Δ) :
     x ∈ (G.locGrading hΔ).piece g ↔
@@ -14217,13 +14200,13 @@ variable {M : Type u} [AddCommGroup M] [Module R M]
 open Classical in
 lemma comp_apply_of_mem (Mg : GradedModData G M) {g h : Γ} {m : M} (hm : m ∈ Mg.piece g) :
     Mg.comp m h = if g = h then m else 0 := by
-  rw [Mg.comp_of_mem hm, Finsupp.single_apply]
+  rw [Mg.comp_of_mem hm, single_apply]
 lemma comp_self_of_mem (Mg : GradedModData G M) {g : Γ} {m : M} (hm : m ∈ Mg.piece g) :
     Mg.comp m g = m := by
-  rw [Mg.comp_of_mem hm, Finsupp.single_eq_same]
+  rw [Mg.comp_of_mem hm, single_eq_same]
 lemma comp_ne_of_mem (Mg : GradedModData G M) {g h : Γ} {m : M} (hm : m ∈ Mg.piece g) (hne : g ≠ h) :
     Mg.comp m h = 0 := by
-  rw [Mg.comp_of_mem hm, Finsupp.single_eq_of_ne hne.symm]
+  rw [Mg.comp_of_mem hm, single_eq_of_ne hne.symm]
 lemma mem_piece_iff (Mg : GradedModData G M) {g : Γ} {m : M} :
     m ∈ Mg.piece g ↔ ∀ h : Γ, h ≠ g → Mg.comp m h = 0 := by
   constructor
@@ -14232,11 +14215,11 @@ lemma mem_piece_iff (Mg : GradedModData G M) {g : Γ} {m : M} :
     have hm : m = Mg.comp m g := by
       conv_lhs => rw [← Mg.sum_comp m, Finsupp.sum]
       by_cases hg : g ∈ (Mg.comp m).support
-      · rw [Finset.sum_eq_single g]
+      · rw [sum_eq_single g]
         · intro h _ hne; exact hall h hne
         · intro hnot; exact absurd hg hnot
       · rw [Finsupp.notMem_support_iff.mp hg]
-        refine Finset.sum_eq_zero fun h hh => hall h fun heq => hg (heq ▸ hh)
+        refine sum_eq_zero fun h hh => hall h fun heq => hg (heq ▸ hh)
     rw [hm]; exact Mg.comp_mem m g
 lemma ext_comp (Mg : GradedModData G M) {m₁ m₂ : M} (h : ∀ g : Γ, Mg.comp m₁ g = Mg.comp m₂ g) :
     m₁ = m₂ := by
@@ -14247,19 +14230,19 @@ lemma comp_smul_piece_left (Mg : GradedModData G M) {g₁ : Γ} {r : R} (hr : r 
   classical
   have hmul : r • m = ∑ h ∈ (Mg.comp m).support, r • Mg.comp m h := by
     rw [← Finset.smul_sum]; exact congrArg (r • ·) (Mg.sum_comp m).symm
-  rw [hmul, map_sum, Finsupp.finsetSum_apply]
+  rw [hmul, map_sum, finsetSum_apply]
   have hterm : ∀ h : Γ, Mg.comp (r • Mg.comp m h) g = if g₁ + h = g then r • Mg.comp m h else 0 := fun h =>
     Mg.comp_apply_of_mem (Mg.smul_mem hr (Mg.comp_mem m h))
   simp_rw [hterm]
   by_cases hm' : g - g₁ ∈ (Mg.comp m).support
-  · rw [Finset.sum_eq_single (g - g₁)]
+  · rw [sum_eq_single (g - g₁)]
     · simp [add_sub_cancel]
     · intro h _ hne
       have : g₁ + h ≠ g := fun heq => hne (eq_sub_of_add_eq' heq)
       simp [this]
     · intro hnot; exact absurd hm' hnot
   · rw [Finsupp.notMem_support_iff.mp hm', smul_zero]
-    refine Finset.sum_eq_zero fun h hh => ?_
+    refine sum_eq_zero fun h hh => ?_
     have : g₁ + h ≠ g := fun heq => hm' (eq_sub_of_add_eq' heq ▸ hh)
     simp [this]
 lemma comp_smul_piece_right (Mg : GradedModData G M) {g₂ : Γ} {m : M} (hm : m ∈ Mg.piece g₂)
@@ -14268,19 +14251,19 @@ lemma comp_smul_piece_right (Mg : GradedModData G M) {g₂ : Γ} {m : M} (hm : m
   classical
   have hmul : r • m = ∑ h ∈ (G.comp r).support, G.comp r h • m := by
     rw [← Finset.sum_smul]; exact congrArg (· • m) (G.sum_comp r).symm
-  rw [hmul, map_sum, Finsupp.finsetSum_apply]
+  rw [hmul, map_sum, finsetSum_apply]
   have hterm : ∀ h : Γ, Mg.comp (G.comp r h • m) g = if h + g₂ = g then G.comp r h • m else 0 := fun h =>
     Mg.comp_apply_of_mem (Mg.smul_mem (G.comp_mem r h) hm)
   simp_rw [hterm]
   by_cases hr' : g - g₂ ∈ (G.comp r).support
-  · rw [Finset.sum_eq_single (g - g₂)]
+  · rw [sum_eq_single (g - g₂)]
     · simp [sub_add_cancel]
     · intro h _ hne
       have : h + g₂ ≠ g := fun heq => hne (eq_sub_of_add_eq heq)
       simp [this]
     · intro hnot; exact absurd hr' hnot
   · rw [Finsupp.notMem_support_iff.mp hr', zero_smul]
-    refine Finset.sum_eq_zero fun h hh => ?_
+    refine sum_eq_zero fun h hh => ?_
     have : h + g₂ ≠ g := fun heq => hr' (eq_sub_of_add_eq heq ▸ hh)
     simp [this]
 def selfMod (G : GradedRingData Γ R) : GradedModData G R where
@@ -14339,7 +14322,7 @@ lemma isHomogSubmodule_span (Mg : GradedModData G M) {S : Set M}
     Mg.IsHomogSubmodule (Submodule.span R S) := by
   classical
   intro m hm
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hm
+  refine span_induction ?_ ?_ ?_ ?_ hm
   · intro s hs g
     rcases hS s hs with ⟨gs, hgs⟩
     rw [Mg.comp_apply_of_mem hgs]
@@ -14351,7 +14334,7 @@ lemma isHomogSubmodule_span (Mg : GradedModData G M) {S : Set M}
   · intro r a _ ha g
     have hmul : r • a = ∑ h ∈ (G.comp r).support, G.comp r h • a := by
       rw [← Finset.sum_smul]; exact congrArg (· • a) (G.sum_comp r).symm
-    rw [hmul, map_sum, Finsupp.finsetSum_apply]
+    rw [hmul, map_sum, finsetSum_apply]
     refine Submodule.sum_mem _ fun h _ => ?_
     rw [Mg.comp_smul_piece_left (G.comp_mem r h)]
     exact Submodule.smul_mem _ _ (ha (g - h))
@@ -14392,7 +14375,7 @@ noncomputable def subMod (Mg : GradedModData G M) {N : Submodule R M}
     rw [Mg.comp_apply_of_mem hx']
     by_cases heq : g = h
     · subst heq; simp
-    · simp [heq, Finsupp.single_eq_of_ne (Ne.symm heq)]
+    · simp [heq, single_eq_of_ne (Ne.symm heq)]
 noncomputable def quotMod (Mg : GradedModData G M) {N : Submodule R M}
     (hN : Mg.IsHomogSubmodule N) : GradedModData G (M ⧸ N) where
   piece g := (Mg.piece g).map N.mkQ.toAddMonoidHom
@@ -14432,17 +14415,17 @@ lemma isDegZero_comp_eq {N : Type u} [AddCommGroup N] [Module R N]
   classical
   have hm : f m = ∑ h ∈ (Mg.comp m).support, f (Mg.comp m h) := by
     rw [← map_sum]; exact congrArg f (Mg.sum_comp m).symm
-  rw [hm, map_sum, Finsupp.finsetSum_apply]
+  rw [hm, map_sum, finsetSum_apply]
   have hterm : ∀ h : Γ, Ng.comp (f (Mg.comp m h)) g = if h = g then f (Mg.comp m h) else 0 := fun h =>
     Ng.comp_apply_of_mem (hf h (Mg.comp m h) (Mg.comp_mem m h))
   simp_rw [hterm]
   by_cases hg : g ∈ (Mg.comp m).support
-  · rw [Finset.sum_eq_single g]
+  · rw [sum_eq_single g]
     · simp
     · intro h _ hne; simp [hne]
     · intro hnot; exact absurd hg hnot
   · rw [Finsupp.notMem_support_iff.mp hg, map_zero]
-    refine Finset.sum_eq_zero fun h hh => ?_
+    refine sum_eq_zero fun h hh => ?_
     have : h ≠ g := fun heq => hg (heq ▸ hh)
     simp [this]
 lemma isHomogSubmodule_ker {N : Type u} [AddCommGroup N] [Module R N]
@@ -14480,7 +14463,7 @@ noncomputable def restrict {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ')
     classical
     intro g₁' g₂' r m hr hm g hg
     have hr_sum := G.sum_comp r
-    rw [← hr_sum, Finsupp.sum, Finset.sum_smul, map_sum, Finsupp.finsetSum_apply] at hg
+    rw [← hr_sum, Finsupp.sum, Finset.sum_smul, map_sum, finsetSum_apply] at hg
     obtain ⟨h₁, hh₁_supp, hh₁_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hg
     rw [Mg.comp_smul_piece_left (G.comp_mem r h₁)] at hh₁_ne
     have hr_ne : G.comp r h₁ ≠ 0 := Finsupp.mem_support_iff.mp hh₁_supp
@@ -14499,9 +14482,9 @@ noncomputable def restrict {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ')
     intro m g' h hh
     change Mg.comp (((Mg.comp m).mapDomain φ) g') h ≠ 0 at hh
     have hmd : ((Mg.comp m).mapDomain φ) g' = ∑ g ∈ (Mg.comp m).support, if φ g = g' then Mg.comp m g else 0 := by
-      rw [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply]
-      exact Finset.sum_congr rfl fun g _ => by rw [Finsupp.single_apply]
-    rw [hmd, map_sum, Finsupp.finsetSum_apply] at hh
+      rw [Finsupp.mapDomain, Finsupp.sum, finsetSum_apply]
+      exact sum_congr rfl fun g _ => by rw [single_apply]
+    rw [hmd, map_sum, finsetSum_apply] at hh
     obtain ⟨g, _, hg_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hh
     by_cases hφ : φ g = g'
     · simp only [hφ, ↓reduceIte] at hg_ne
@@ -14520,18 +14503,18 @@ noncomputable def restrict {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ')
     change (Mg.comp m).mapDomain φ = Finsupp.single g' m
     ext h'
     have hmd : ((Mg.comp m).mapDomain φ) h' = ∑ g ∈ (Mg.comp m).support, if φ g = h' then Mg.comp m g else 0 := by
-      rw [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply]
-      exact Finset.sum_congr rfl fun g _ => by rw [Finsupp.single_apply]
-    rw [hmd, Finsupp.single_apply]
+      rw [Finsupp.mapDomain, Finsupp.sum, finsetSum_apply]
+      exact sum_congr rfl fun g _ => by rw [single_apply]
+    rw [hmd, single_apply]
     by_cases heq : g' = h'
     · subst heq
       simp only [↓reduceIte]
       conv_rhs => rw [← Mg.sum_comp m, Finsupp.sum]
-      refine Finset.sum_congr rfl fun g hg => ?_
+      refine sum_congr rfl fun g hg => ?_
       have hφ : φ g = g' := hm g (Finsupp.mem_support_iff.mp hg)
       simp [hφ]
     · simp only [heq, ↓reduceIte]
-      refine Finset.sum_eq_zero fun g hg => ?_
+      refine sum_eq_zero fun g hg => ?_
       have hφ : φ g = g' := hm g (Finsupp.mem_support_iff.mp hg)
       simp [hφ, heq]
 noncomputable def punitMod (G : GradedRingData Γ R) : GradedModData G (PUnit : Type u) where
@@ -14805,7 +14788,7 @@ lemma mk_four_term [IsNoetherianRing R] {K A B C : FGGradedMod G}
     rintro g _ ⟨a, ha, rfl⟩
     exact hf_deg g a ha
   let eC : (B.carrier ⧸ LinearMap.range f) ≃ₗ[R] C.carrier :=
-    (Submodule.quotEquivOfEq _ _ hex2).trans (LinearMap.quotKerEquivOfSurjective π hπ_surj)
+    (quotEquivOfEq _ _ hex2).trans (LinearMap.quotKerEquivOfSurjective π hπ_surj)
   have hC : mk (B.quot hrng_hom) = mk C := by
     refine mk_eq_of_iso eC ?_
     rintro g _ ⟨b, hb, rfl⟩
@@ -14864,7 +14847,7 @@ lemma torsion_mul [IsNoetherianRing R] {I J : Ideal R}
     · intro r hr x _
       have hmul : r • x = ∑ h ∈ (G.comp r).support, G.comp r h • x := by
         rw [← Finset.sum_smul]; exact congrArg (· • x) (G.sum_comp r).symm
-      rw [hmul, map_sum, Finsupp.finsetSum_apply]
+      rw [hmul, map_sum, finsetSum_apply]
       refine Submodule.sum_mem _ fun h _ => ?_
       rw [M.graded.comp_smul_piece_left (G.comp_mem r h)]
       exact Submodule.smul_mem_smul (hIk_hom r hr h) Submodule.mem_top
@@ -14910,7 +14893,7 @@ noncomputable def pushQuot {I : Ideal R} (hI : G.IsHomogIdeal I) :
         refine ⟨⟨s, ?_⟩⟩
         rw [eq_top_iff]; intro x _
         have hx : x ∈ Submodule.span (R ⧸ I) (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+        refine span_induction ?_ ?_ ?_ ?_ hx
         · intro y hy; exact Submodule.subset_span hy
         · exact Submodule.zero_mem _
         · intro a b _ _ ha hb; exact Submodule.add_mem _ ha hb
@@ -14944,7 +14927,7 @@ lemma pushQuot_mk {I : Ideal R} (hI : G.IsHomogIdeal I) (M : FGGradedMod (G.quot
           refine ⟨⟨s, ?_⟩⟩
           rw [eq_top_iff]; intro x _
           have hx : x ∈ Submodule.span (R ⧸ I) (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
-          refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+          refine span_induction ?_ ?_ ?_ ?_ hx
           · intro y hy; exact Submodule.subset_span hy
           · exact Submodule.zero_mem _
           · intro a b _ _ ha hb; exact Submodule.add_mem _ ha hb
@@ -14971,7 +14954,7 @@ lemma regradeHom_smul {Γ' : Type} [AddCommGroup Γ'] (φ : Γ →+ Γ') (a : Ad
   induction a using AddMonoidAlgebra.induction_on with
   | of w =>
     change regradeHom φ ((AddMonoidAlgebra.single w (1 : ℤ)) • x) = _
-    rw [AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.of_apply, AddMonoidAlgebra.mapDomain_single]
+    rw [mapDomainRingHom_apply, AddMonoidAlgebra.of_apply, AddMonoidAlgebra.mapDomain_single]
     rw [single_smul_eq, single_smul_eq]
     induction x using G0.induction_on with
     | hzero => simp
@@ -15005,7 +14988,7 @@ noncomputable def transferEquiv {S : Type u} [CommRing S] (e : R ≃+* S) :
         refine ⟨⟨s, ?_⟩⟩
         rw [eq_top_iff]; intro x _
         have hx : x ∈ Submodule.span R (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+        refine span_induction ?_ ?_ ?_ ?_ hx
         · intro y hy; exact Submodule.subset_span hy
         · exact Submodule.zero_mem _
         · intro a b _ _ ha hb; exact Submodule.add_mem _ ha hb
@@ -15025,7 +15008,7 @@ noncomputable def transferEquiv {S : Type u} [CommRing S] (e : R ≃+* S) :
         refine ⟨⟨s, ?_⟩⟩
         rw [eq_top_iff]; intro x _
         have hx : x ∈ Submodule.span S (s : Set N.carrier) := hs.symm ▸ Submodule.mem_top
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+        refine span_induction ?_ ?_ ?_ ?_ hx
         · intro y hy; exact Submodule.subset_span hy
         · exact Submodule.zero_mem _
         · intro a b _ _ ha hb; exact Submodule.add_mem _ ha hb
@@ -15116,7 +15099,7 @@ noncomputable def fieldEquiv (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k
     have hm_span : m ∈ Submodule.span k (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
     have hg_mem : ∀ x ∈ Submodule.span k (s : Set M.carrier), M.graded.comp x g ≠ 0 → g ∈ T := by
       intro x hx
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+      refine span_induction ?_ ?_ ?_ ?_ hx
       · intro y hy hne
         exact Finset.mem_biUnion.mpr ⟨y, hy, Finsupp.mem_support_iff.mpr hne⟩
       · intro h; simp at h
@@ -15199,16 +15182,16 @@ noncomputable def fieldEquiv (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k
             have hmul_single : ((AddMonoidAlgebra.single w (1 : ℤ)) * dimVec M).coeff g =
                 (dimVec M).coeff (g - w) := by
               rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_single,
-                Finsupp.sum_single_index (by simp)]
+                sum_single_index (by simp)]
               by_cases hm : g - w ∈ (dimVec M).coeff.support
-              · rw [Finsupp.sum, Finset.sum_eq_single (g - w)]
+              · rw [Finsupp.sum, sum_eq_single (g - w)]
                 · simp [add_sub_cancel]
                 · intro y _ hne
                   have : w + y ≠ g := fun h => hne (eq_sub_of_add_eq' h)
                   simp [this]
                 · intro hnot; exact absurd hm hnot
               · rw [Finsupp.notMem_support_iff.mp hm, Finsupp.sum]
-                refine Finset.sum_eq_zero fun y hy => ?_
+                refine sum_eq_zero fun y hy => ?_
                 have : w + y ≠ g := fun h => hm (eq_sub_of_add_eq' h ▸ hy)
                 simp [this]
             rw [hmul_single, hdimVec_apply]
@@ -15232,14 +15215,14 @@ noncomputable def fieldEquiv (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k
       rw [hone, AddMonoidAlgebra.coeff_single]
       by_cases hg : g = 0
       · subst hg
-        simp only [Finsupp.single_eq_same]
+        simp only [single_eq_same]
         have htop : pieceSub (FGGradedMod.self G) 0 = ⊤ := by
           ext x; change x ∈ G.piece 0 ↔ True
           simp [G, GradedRingData.trivial]
         rw [htop, finrank_top]
         change (Module.finrank k k : ℤ) = 1
         rw [Module.finrank_self]; rfl
-      · rw [Finsupp.single_eq_of_ne hg]
+      · rw [single_eq_of_ne hg]
         have hbot : pieceSub (FGGradedMod.self G) g = ⊥ := by
           ext x; change x ∈ G.piece g ↔ x = 0
           simp [G, GradedRingData.trivial, hg]
@@ -15275,7 +15258,7 @@ noncomputable def fieldEquiv (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k
             split_ifs
             · exact hm
             · exact Submodule.zero_mem _
-          rw [mk_sub_add_quot M hN_hom, Finset.sum_insert hg₀]
+          rw [mk_sub_add_quot M hN_hom, sum_insert hg₀]
           congr 1
           ·
             have hbasis : ∀ (n : ℕ) (V : FGGradedMod G),
@@ -15348,7 +15331,7 @@ noncomputable def fieldEquiv (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k
                 exact (Submodule.Quotient.mk_eq_zero N).mpr (M.graded.comp_mem m g)
               · exact hgS
             rw [ih (M.quot hN_hom) hQ_supp]
-            refine Finset.sum_congr rfl fun g hgS => ?_
+            refine sum_congr rfl fun g hgS => ?_
             have hne : g ≠ g₀ := fun heq => hg₀ (heq ▸ hgS)
             congr 2
             let f_g : pieceSub M g →ₗ[k] pieceSub (M.quot hN_hom) g :=
@@ -15385,24 +15368,24 @@ noncomputable def fieldEquiv (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k
           intro S F; induction S using Finset.induction_on with
           | empty => simp
           | @insert a S ha ih =>
-            rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
+            rw [sum_insert ha, sum_insert ha, AddMonoidAlgebra.coeff_add,
               Finsupp.add_apply, ih]
         rw [hsum_coeff]
         by_cases hg : g ∈ (hfin_supp M).toFinset
-        · rw [Finset.sum_eq_single g]
+        · rw [sum_eq_single g]
           · simp [hdimVec_apply, AddMonoidAlgebra.coeff_single]
           · intro g' _ hne
-            simp [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne (Ne.symm hne)]
+            simp [AddMonoidAlgebra.coeff_single, single_eq_of_ne (Ne.symm hne)]
           · intro hnot; exact absurd hg hnot
         · have hbot : pieceSub M g = ⊥ := by
             by_contra hne; exact hg ((Set.Finite.mem_toFinset (hfin_supp M)).mpr hne)
           rw [hdimVec_apply, hbot, finrank_bot, Nat.cast_zero]
           symm
-          refine Finset.sum_eq_zero fun g' hg' => ?_
+          refine sum_eq_zero fun g' hg' => ?_
           have hne : g' ≠ g := fun heq => hg (heq ▸ hg')
-          simp [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne (Ne.symm hne)]
+          simp [AddMonoidAlgebra.coeff_single, single_eq_of_ne (Ne.symm hne)]
       rw [hdim_sum, Finset.sum_smul]
-      refine Finset.sum_congr rfl fun g _ => ?_
+      refine sum_congr rfl fun g _ => ?_
       rw [smul_assoc, single_smul_mk]
     | hneg a ih => simp [ih]
     | hadd a b iha ihb => simp [iha, ihb]
@@ -15495,7 +15478,7 @@ lemma isPrime_max_homog_annihilator (hord : HasOrdGrading Γ)
       rw [← G.sum_comp a, Finsupp.sum]
       refine Ideal.sum_mem P fun g hg => ?_
       by_contra hnotP
-      have : g ∈ Sa := Finset.mem_filter.mpr ⟨hg, hnotP⟩
+      have : g ∈ Sa := mem_filter.mpr ⟨hg, hnotP⟩
       rw [hempty] at this; exact Finset.notMem_empty g this
     have hSb : Sb.Nonempty := by
       by_contra hempty
@@ -15504,22 +15487,22 @@ lemma isPrime_max_homog_annihilator (hord : HasOrdGrading Γ)
       rw [← G.sum_comp b, Finsupp.sum]
       refine Ideal.sum_mem P fun g hg => ?_
       by_contra hnotP
-      have : g ∈ Sb := Finset.mem_filter.mpr ⟨hg, hnotP⟩
+      have : g ∈ Sb := mem_filter.mpr ⟨hg, hnotP⟩
       rw [hempty] at this; exact Finset.notMem_empty g this
     let ga : Γ := Sa.max' hSa
     let gb : Γ := Sb.max' hSb
-    have hga_not : G.comp a ga ∉ P := (Finset.mem_filter.mp (Finset.max'_mem Sa hSa)).2
-    have hgb_not : G.comp b gb ∉ P := (Finset.mem_filter.mp (Finset.max'_mem Sb hSb)).2
+    have hga_not : G.comp a ga ∉ P := (mem_filter.mp (Finset.max'_mem Sa hSa)).2
+    have hgb_not : G.comp b gb ∉ P := (mem_filter.mp (Finset.max'_mem Sb hSb)).2
     have hprod_mem : G.comp a ga * G.comp b gb ∈ P := by
       have hab_g : G.comp (a * b) (ga + gb) ∈ P := hP_hom (a * b) hab (ga + gb)
       have hexpand : G.comp (a * b) (ga + gb) =
           ∑ h ∈ (G.comp a).support, G.comp a h * G.comp b (ga + gb - h) := by
         have hmul : a * b = ∑ h ∈ (G.comp a).support, G.comp a h * b := by
-          rw [← Finset.sum_mul]; exact congrArg (· * b) (G.sum_comp a).symm
-        rw [hmul, map_sum, Finsupp.finsetSum_apply]
-        refine Finset.sum_congr rfl fun h _ => G.comp_mul_piece_left (G.comp_mem a h) b (ga + gb)
+          rw [← sum_mul]; exact congrArg (· * b) (G.sum_comp a).symm
+        rw [hmul, map_sum, finsetSum_apply]
+        refine sum_congr rfl fun h _ => G.comp_mul_piece_left (G.comp_mem a h) b (ga + gb)
       rw [hexpand] at hab_g
-      have hga_supp : ga ∈ (G.comp a).support := (Finset.mem_filter.mp (Finset.max'_mem Sa hSa)).1
+      have hga_supp : ga ∈ (G.comp a).support := (mem_filter.mp (Finset.max'_mem Sa hSa)).1
       rw [← Finset.add_sum_erase _ _ hga_supp, add_sub_cancel_left] at hab_g
       have hrest : ∑ h ∈ (G.comp a).support.erase ga, G.comp a h * G.comp b (ga + gb - h) ∈ P := by
         refine Ideal.sum_mem P fun h hh => ?_
@@ -15527,7 +15510,7 @@ lemma isPrime_max_homog_annihilator (hord : HasOrdGrading Γ)
         have hsupp : h ∈ (G.comp a).support := (Finset.mem_erase.mp hh).2
         by_cases h1 : G.comp a h ∈ P
         · exact Ideal.mul_mem_right _ P h1
-        · have hlt : h < ga := lt_of_le_of_ne (Finset.le_max' Sa h (Finset.mem_filter.mpr ⟨hsupp, h1⟩)) hne
+        · have hlt : h < ga := lt_of_le_of_ne (Finset.le_max' Sa h (mem_filter.mpr ⟨hsupp, h1⟩)) hne
           have hgt : gb < ga + gb - h := by
             have h1 : h + gb < ga + gb := add_lt_add_left hlt gb
             have h2 : h + gb < h + (ga + gb - h) := by
@@ -15536,7 +15519,7 @@ lemma isPrime_max_homog_annihilator (hord : HasOrdGrading Γ)
           have h2 : G.comp b (ga + gb - h) ∈ P := by
             by_contra h2not
             by_cases h2supp : ga + gb - h ∈ (G.comp b).support
-            · have hle := Finset.le_max' Sb (ga + gb - h) (Finset.mem_filter.mpr ⟨h2supp, h2not⟩)
+            · have hle := Finset.le_max' Sb (ga + gb - h) (mem_filter.mpr ⟨h2supp, h2not⟩)
               exact not_lt_of_ge hle hgt
             · rw [Finsupp.notMem_support_iff.mp h2supp] at h2not
               exact h2not (Ideal.zero_mem P)
@@ -15598,7 +15581,7 @@ theorem graded_prime_filtration [IsNoetherianRing R] (hord : HasOrdGrading Γ)
       by_contra hno; push Not at hno
       apply hq_ne
       rw [← Qg.sum_comp (Submodule.Quotient.mk m), Finsupp.sum]
-      refine Finset.sum_eq_zero fun g _ => hno g _ (Qg.comp_mem _ g)
+      refine sum_eq_zero fun g _ => hno g _ (Qg.comp_mem _ g)
     let AnnSet : Set (Ideal R) :=
       { I | ∃ (g : Γ) (q : M.carrier ⧸ N), q ∈ Qg.piece g ∧ q ≠ 0 ∧
         I = Submodule.annihilator (Submodule.span R {q}) }
@@ -15653,7 +15636,7 @@ theorem graded_prime_filtration [IsNoetherianRing R] (hord : HasOrdGrading Γ)
       rcases Submodule.mem_span_singleton.mp hy with ⟨r, rfl⟩
       exact ⟨r, rfl⟩
     let eP : (R ⧸ P) ≃ₗ[R] Submodule.span R {q₀} :=
-      (Submodule.quotEquivOfEq P (LinearMap.ker multq) hker_multq.symm).trans
+      (quotEquivOfEq P (LinearMap.ker multq) hker_multq.symm).trans
         (LinearMap.quotKerEquivOfSurjective multq hsurj_multq)
     let π : (M.sub hN'_hom).carrier →ₗ[R] ((FGGradedMod.quotIdeal G hP_hom).shift g₀).carrier :=
       eP.symm.toLinearMap.comp toQ
@@ -15736,7 +15719,7 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
       neg_mem' := by
         intro f hf n g₀ h
         have hneg : (-f).coeff n = -(f.coeff n) := by
-          have := (PolynomialModule.coeffAddEquiv (R := B)).map_neg f
+          have := (coeffAddEquiv (R := B)).map_neg f
           exact congrArg (fun c : ℕ →₀ M => c n) this
         rw [hneg, map_neg, Finsupp.neg_apply, neg_ne_zero] at h
         exact hf n g₀ h }
@@ -15746,11 +15729,11 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
     have hcoeff_smul : ∀ (q : Polynomial B) (u : PolynomialModule B M) (k : ℕ),
         (q • u).coeff k = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal k, q.coeff x.1 • u.coeff x.2 :=
       fun q u k => PolynomialModule.smul_apply q u k
-    rw [hcoeff_smul p f n, map_sum, Finsupp.finsetSum_apply] at h
+    rw [hcoeff_smul p f n, map_sum, finsetSum_apply] at h
     obtain ⟨⟨i, j⟩, hij, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
     have hij_eq : i + j = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
     have hp_sum := G.sum_comp (p.coeff i)
-    rw [← hp_sum, Finsupp.sum, Finset.sum_smul, map_sum, Finsupp.finsetSum_apply] at hne
+    rw [← hp_sum, Finsupp.sum, Finset.sum_smul, map_sum, finsetSum_apply] at hne
     obtain ⟨h₁, hh₁_supp, hh₁_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
     rw [Mg.comp_smul_piece_left (G.comp_mem (p.coeff i) h₁)] at hh₁_ne
     have h1_ne : G.comp (p.coeff i) h₁ ≠ 0 := Finsupp.mem_support_iff.mp hh₁_supp
@@ -15768,9 +15751,9 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
       map_zero' := by simp
       map_add' := by
         intro f₁ f₂
-        rw [PolynomialModule.coeff_add, Finsupp.sum_add_index']
+        rw [PolynomialModule.coeff_add, sum_add_index']
         · intro n; simp
-        · intro n a b; rw [map_add, Finsupp.sum_add_index']
+        · intro n a b; rw [map_add, sum_add_index']
           · intro g₀; simp
           · intro g₀ x y
             have hadd : PolynomialModule.single B n (x + y) =
@@ -15781,47 +15764,47 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
     classical
     intro f g n g₀ h
     have hsc : ∀ (r : ℕ) (x : M) (t : ℕ), (PolynomialModule.single B r x).coeff t = if r = t then x else 0 :=
-      fun r x t => by rw [PolynomialModule.coeff_single, Finsupp.single_apply]
+      fun r x t => by rw [PolynomialModule.coeff_single, single_apply]
     have hsum_coeff : ∀ {ι : Type} (s : Finset ι) (F : ι → PolynomialModule B M),
         (∑ i ∈ s, F i).coeff n = ∑ i ∈ s, (F i).coeff n := by
       intro ι s F; induction s using Finset.induction_on with
       | empty => simp
       | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, PolynomialModule.coeff_add, Finsupp.add_apply, ih]
+        rw [sum_insert ha, sum_insert ha, PolynomialModule.coeff_add, Finsupp.add_apply, ih]
     have hval : ((f.coeff.sum fun k m => (Mg.comp m).sum fun h₀ m₀ =>
         Finsupp.single (h₀ + (k : ℤ) • w) (PolynomialModule.single B k m₀)) g).coeff n =
         Mg.comp (f.coeff n) (g - (n : ℤ) • w) := by
-      rw [Finsupp.sum, Finsupp.finsetSum_apply, hsum_coeff f.coeff.support]
+      rw [Finsupp.sum, finsetSum_apply, hsum_coeff f.coeff.support]
       by_cases hn : n ∈ f.coeff.support
-      · rw [Finset.sum_eq_single n]
-        · rw [Finsupp.sum, Finsupp.finsetSum_apply, hsum_coeff (Mg.comp (f.coeff n)).support]
+      · rw [sum_eq_single n]
+        · rw [Finsupp.sum, finsetSum_apply, hsum_coeff (Mg.comp (f.coeff n)).support]
           by_cases hg : g - (n : ℤ) • w ∈ (Mg.comp (f.coeff n)).support
-          · rw [Finset.sum_eq_single (g - (n : ℤ) • w)]
+          · rw [sum_eq_single (g - (n : ℤ) • w)]
             · simp [sub_add_cancel]
             · intro h₀ _ hne
               have : h₀ + (n : ℤ) • w ≠ g := fun heq => hne (eq_sub_of_add_eq heq)
-              rw [Finsupp.single_eq_of_ne this.symm, PolynomialModule.coeff_zero, Finsupp.zero_apply]
+              rw [single_eq_of_ne this.symm, PolynomialModule.coeff_zero, Finsupp.zero_apply]
             · intro hnot; exact absurd hg hnot
           · rw [Finsupp.notMem_support_iff.mp hg]
-            refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+            refine sum_eq_zero fun h₀ hh₀ => ?_
             have : h₀ + (n : ℤ) • w ≠ g := fun heq => hg (eq_sub_of_add_eq heq ▸ hh₀)
-            rw [Finsupp.single_eq_of_ne this.symm, PolynomialModule.coeff_zero, Finsupp.zero_apply]
+            rw [single_eq_of_ne this.symm, PolynomialModule.coeff_zero, Finsupp.zero_apply]
         · intro k _ hne
-          rw [Finsupp.sum, Finsupp.finsetSum_apply, hsum_coeff (Mg.comp (f.coeff k)).support]
-          refine Finset.sum_eq_zero fun h₀ _ => ?_
+          rw [Finsupp.sum, finsetSum_apply, hsum_coeff (Mg.comp (f.coeff k)).support]
+          refine sum_eq_zero fun h₀ _ => ?_
           by_cases heq : h₀ + (k : ℤ) • w = g
-          · rw [heq, Finsupp.single_eq_same, hsc, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-          · rw [Finsupp.single_eq_of_ne (Ne.symm heq), PolynomialModule.coeff_zero, Finsupp.zero_apply]
+          · rw [heq, single_eq_same, hsc, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+          · rw [single_eq_of_ne (Ne.symm heq), PolynomialModule.coeff_zero, Finsupp.zero_apply]
         · intro hnot; exact absurd hn hnot
       · have hf0 : f.coeff n = 0 := Finsupp.notMem_support_iff.mp hn
         rw [hf0, map_zero, Finsupp.zero_apply]
-        refine Finset.sum_eq_zero fun k hk => ?_
+        refine sum_eq_zero fun k hk => ?_
         have hne : k ≠ n := fun heq => hn (heq ▸ hk)
-        rw [Finsupp.sum, Finsupp.finsetSum_apply, hsum_coeff (Mg.comp (f.coeff k)).support]
-        refine Finset.sum_eq_zero fun h₀ _ => ?_
+        rw [Finsupp.sum, finsetSum_apply, hsum_coeff (Mg.comp (f.coeff k)).support]
+        refine sum_eq_zero fun h₀ _ => ?_
         by_cases heq : h₀ + (k : ℤ) • w = g
-        · rw [heq, Finsupp.single_eq_same, hsc, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
-        · rw [Finsupp.single_eq_of_ne (Ne.symm heq), PolynomialModule.coeff_zero, Finsupp.zero_apply]
+        · rw [heq, single_eq_same, hsc, ite_eq_right_iff.mpr (fun h0 => absurd h0 hne)]
+        · rw [single_eq_of_ne (Ne.symm heq), PolynomialModule.coeff_zero, Finsupp.zero_apply]
     change Mg.comp (((f.coeff.sum fun k m => (Mg.comp m).sum fun h₀ m₀ =>
       Finsupp.single (h₀ + (k : ℤ) • w) (PolynomialModule.single B k m₀)) g).coeff n) g₀ ≠ 0 at h
     rw [hval, Mg.comp_apply_of_mem (Mg.comp_mem (f.coeff n) (g - (n : ℤ) • w))] at h
@@ -15836,7 +15819,7 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
       intro ι s F; induction s using Finset.induction_on with
       | empty => simp
       | @insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
+        rw [sum_insert ha, sum_insert ha, sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
     change (∑ n ∈ f.coeff.support, (Mg.comp (f.coeff n)).sum fun g₀ m₀ =>
       Finsupp.single (g₀ + (n : ℤ) • w) (PolynomialModule.single B n m₀)).sum (fun _ v => v) = f
     rw [hsum_finset f.coeff.support]
@@ -15846,11 +15829,11 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
       simp_rw [PolynomialModule.coeff_single]
       exact (Finsupp.sum_single f.coeff).symm
     conv_rhs => rw [hre]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    refine sum_congr rfl fun n _ => ?_
     change (∑ g₀ ∈ (Mg.comp (f.coeff n)).support,
       Finsupp.single (g₀ + (n : ℤ) • w) (PolynomialModule.single B n (Mg.comp (f.coeff n) g₀))).sum (fun _ v => v) = _
     rw [hsum_finset (Mg.comp (f.coeff n)).support]
-    simp_rw [Finsupp.sum_single_index]
+    simp_rw [sum_single_index]
     have hls : ∑ g₀ ∈ (Mg.comp (f.coeff n)).support, PolynomialModule.single B n (Mg.comp (f.coeff n) g₀) =
         PolynomialModule.lsingle B n (∑ g₀ ∈ (Mg.comp (f.coeff n)).support, Mg.comp (f.coeff n) g₀) := by
       rw [map_sum]; rfl
@@ -15870,7 +15853,7 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
           Finsupp.single (g₀ + (n : ℤ) • w) (PolynomialModule.single B n (Mg.comp (f.coeff n) g₀)) =
           ∑ g₀ ∈ (Mg.comp (f.coeff n)).support,
           Finsupp.singleAddHom g (PolynomialModule.single B n (Mg.comp (f.coeff n) g₀)) :=
-        Finset.sum_congr rfl fun g₀ hg₀ => by rw [hf n g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
+        sum_congr rfl fun g₀ hg₀ => by rw [hf n g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
       have hls : ∑ g₀ ∈ (Mg.comp (f.coeff n)).support, PolynomialModule.single B n (Mg.comp (f.coeff n) g₀) =
           PolynomialModule.lsingle B n (∑ g₀ ∈ (Mg.comp (f.coeff n)).support, Mg.comp (f.coeff n) g₀) := by
         rw [map_sum]; rfl
@@ -15884,7 +15867,7 @@ noncomputable def polyModGrading {M : Type u} [AddCommGroup M] [Module B M]
       rw [PolynomialModule.coeff_sum]
       simp_rw [PolynomialModule.coeff_single]
       exact Finsupp.sum_single f.coeff
-    rw [Finsupp.sum, Finset.sum_congr rfl h1, h2, hre]
+    rw [Finsupp.sum, sum_congr rfl h1, h2, hre]
     rfl
 noncomputable def polyFGMod (M : FGGradedMod G) : FGGradedMod (G.polyGrading w) where
   carrier := PolynomialModule B M.carrier
@@ -15893,20 +15876,20 @@ noncomputable def polyFGMod (M : FGGradedMod G) : FGGradedMod (G.polyGrading w) 
     obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := B) (M := M.carrier)
     refine ⟨⟨s.image (PolynomialModule.single B 0), ?_⟩⟩
     rw [eq_top_iff]; intro f _
-    obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective f
+    obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective f
     induction c using Finsupp.induction_linear with
     | zero => exact Submodule.zero_mem _
     | add a b ha hb =>
-      have hadd : (PolynomialModule.coeffEquiv B).symm (a + b) =
-          (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm b :=
-        (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a b
+      have hadd : (coeffEquiv B).symm (a + b) =
+          (coeffEquiv B).symm a + (coeffEquiv B).symm b :=
+        (coeffAddEquiv (R := B)).symm.map_add a b
       rw [hadd]; exact Submodule.add_mem _ (ha Submodule.mem_top) (hb Submodule.mem_top)
     | single n m =>
       change PolynomialModule.single B n m ∈ _
       have hm : m ∈ Submodule.span B (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
       have h0 : PolynomialModule.single B 0 m ∈
           Submodule.span (Polynomial B) (s.image (PolynomialModule.single B 0) : Set (PolynomialModule B M.carrier)) := by
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hm
+        refine span_induction ?_ ?_ ?_ ?_ hm
         · intro x hx
           exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hx))
         · simp
@@ -15917,11 +15900,11 @@ noncomputable def polyFGMod (M : FGGradedMod G) : FGGradedMod (G.polyGrading w) 
           rw [hadd]; exact Submodule.add_mem _ ha hb
         · intro r a _ ha
           have : PolynomialModule.single B 0 (r • a) = Polynomial.C r • PolynomialModule.single B 0 a := by
-            rw [← Polynomial.monomial_zero_left, PolynomialModule.monomial_smul_single, zero_add]
+            rw [← Polynomial.monomial_zero_left, monomial_smul_single, zero_add]
           rw [this]; exact Submodule.smul_mem _ _ ha
       have hn : PolynomialModule.single B n m =
           (Polynomial.monomial n (1 : B)) • PolynomialModule.single B 0 m := by
-        rw [PolynomialModule.monomial_smul_single, add_zero, one_smul]
+        rw [monomial_smul_single, add_zero, one_smul]
       rw [hn]; exact Submodule.smul_mem _ _ h0
   graded := polyModGrading G w M.graded
 noncomputable def pullbackPoly : G0 G →ₗ[AddMonoidAlgebra ℤ Γ] G0 (G.polyGrading w) := by
@@ -15939,43 +15922,43 @@ noncomputable def pullbackPoly : G0 G →ₗ[AddMonoidAlgebra ℤ Γ] G0 (G.poly
             simpa [Algebra.algebraMap_self, Polynomial.map_id] using PolynomialModule.map_smul B S.g p u }
       have hfP_coeff : ∀ (u : PolynomialModule B M₁.carrier) (n : ℕ),
           (PolynomialModule.coeff (fP u)) n = S.f ((PolynomialModule.coeff u) n) := by
-        intro u n; obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective u
+        intro u n; obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective u
         induction c using Finsupp.induction_linear with
         | zero =>
-          have hz : (PolynomialModule.coeffEquiv B).symm (0 : ℕ →₀ M₁.carrier) = 0 := rfl
+          have hz : (coeffEquiv B).symm (0 : ℕ →₀ M₁.carrier) = 0 := rfl
           rw [hz, map_zero, PolynomialModule.coeff_zero, Finsupp.zero_apply,
             PolynomialModule.coeff_zero, Finsupp.zero_apply, map_zero]
         | add a b ha hb =>
-          have hadd : (PolynomialModule.coeffEquiv B).symm (a + b) =
-              (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm b :=
-            (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a b
+          have hadd : (coeffEquiv B).symm (a + b) =
+              (coeffEquiv B).symm a + (coeffEquiv B).symm b :=
+            (coeffAddEquiv (R := B)).symm.map_add a b
           rw [hadd, map_add, PolynomialModule.coeff_add, PolynomialModule.coeff_add, Finsupp.add_apply,
             Finsupp.add_apply, map_add, ha, hb]
         | single k m =>
           change (PolynomialModule.map B S.f (PolynomialModule.single B k m)).coeff n =
             S.f ((PolynomialModule.single B k m).coeff n)
           rw [PolynomialModule.map_single, PolynomialModule.coeff_single, PolynomialModule.coeff_single,
-            Finsupp.single_apply, Finsupp.single_apply]
+            single_apply, single_apply]
           split_ifs <;> simp
       have hgP_coeff : ∀ (u : PolynomialModule B M₂.carrier) (n : ℕ),
           (PolynomialModule.coeff (gP u)) n = S.g ((PolynomialModule.coeff u) n) := by
-        intro u n; obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective u
+        intro u n; obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective u
         induction c using Finsupp.induction_linear with
         | zero =>
-          have hz : (PolynomialModule.coeffEquiv B).symm (0 : ℕ →₀ M₂.carrier) = 0 := rfl
+          have hz : (coeffEquiv B).symm (0 : ℕ →₀ M₂.carrier) = 0 := rfl
           rw [hz, map_zero, PolynomialModule.coeff_zero, Finsupp.zero_apply,
             PolynomialModule.coeff_zero, Finsupp.zero_apply, map_zero]
         | add a b ha hb =>
-          have hadd : (PolynomialModule.coeffEquiv B).symm (a + b) =
-              (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm b :=
-            (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a b
+          have hadd : (coeffEquiv B).symm (a + b) =
+              (coeffEquiv B).symm a + (coeffEquiv B).symm b :=
+            (coeffAddEquiv (R := B)).symm.map_add a b
           rw [hadd, map_add, PolynomialModule.coeff_add, PolynomialModule.coeff_add, Finsupp.add_apply,
             Finsupp.add_apply, map_add, ha, hb]
         | single k m =>
           change (PolynomialModule.map B S.g (PolynomialModule.single B k m)).coeff n =
             S.g ((PolynomialModule.single B k m).coeff n)
           rw [PolynomialModule.map_single, PolynomialModule.coeff_single, PolynomialModule.coeff_single,
-            Finsupp.single_apply, Finsupp.single_apply]
+            single_apply, single_apply]
           split_ifs <;> simp
       refine G0.mk_ses
         { f := fP, g := gP
@@ -16352,7 +16335,7 @@ lemma module_finite_of_X_smul_eq_zero {N : Type u} [AddCommGroup N] [Module (Pol
   refine ⟨⟨s, ?_⟩⟩
   rw [eq_top_iff]; intro x _
   have hx : x ∈ Submodule.span (Polynomial B) (s : Set N) := hs.symm ▸ Submodule.mem_top
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+  refine span_induction ?_ ?_ ?_ ?_ hx
   · intro y hy; exact Submodule.subset_span hy
   · exact Submodule.zero_mem _
   · intro a b _ _ ha hb; exact Submodule.add_mem _ ha hb
@@ -16462,22 +16445,22 @@ theorem sigmaVar_comp_pullbackPoly [IsNoetherianRing B] :
       apply PolynomialModule.coeff_injective; ext n
       have hcoeff : ∀ g : PolynomialModule B M.carrier, ((Polynomial.X : Polynomial B) • g).coeff (n + 1) = g.coeff n := by
         intro g
-        obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective g
+        obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective g
         induction c using Finsupp.induction_linear with
         | zero =>
-          have hz : (PolynomialModule.coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
+          have hz : (coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
           rw [hz, smul_zero, PolynomialModule.coeff_zero]; rfl
         | add a b iha ihb =>
-          have hadd : (PolynomialModule.coeffEquiv B).symm (a + b) =
-              (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm b :=
-            (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a b
+          have hadd : (coeffEquiv B).symm (a + b) =
+              (coeffEquiv B).symm a + (coeffEquiv B).symm b :=
+            (coeffAddEquiv (R := B)).symm.map_add a b
           rw [hadd, smul_add, PolynomialModule.coeff_add, PolynomialModule.coeff_add,
             Finsupp.add_apply, Finsupp.add_apply, iha, ihb]
         | single k m =>
           change ((Polynomial.monomial 1 (1 : B)) • PolynomialModule.single B k m).coeff (n + 1) =
             (PolynomialModule.single B k m).coeff n
-          rw [PolynomialModule.monomial_smul_single, one_smul, PolynomialModule.coeff_single,
-            PolynomialModule.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
+          rw [monomial_smul_single, one_smul, PolynomialModule.coeff_single,
+            PolynomialModule.coeff_single, single_apply, single_apply]
           by_cases hk : k = n
           · subst hk; simp [add_comm]
           · have h1 : 1 + k ≠ n + 1 := by omega
@@ -16502,40 +16485,40 @@ theorem sigmaVar_comp_pullbackPoly [IsNoetherianRing B] :
     have hev0_C_smul : ∀ (b : B) (f : PolynomialModule B M.carrier),
         (Polynomial.C b • f).coeff 0 = b • f.coeff 0 := by
       intro b f
-      obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective f
+      obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective f
       induction c using Finsupp.induction_linear with
       | zero =>
-        have hz : (PolynomialModule.coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
+        have hz : (coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
         rw [hz, smul_zero, PolynomialModule.coeff_zero, Finsupp.zero_apply, smul_zero]
       | add a d iha ihd =>
-        have hadd : (PolynomialModule.coeffEquiv B).symm (a + d) =
-            (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm d :=
-          (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a d
+        have hadd : (coeffEquiv B).symm (a + d) =
+            (coeffEquiv B).symm a + (coeffEquiv B).symm d :=
+          (coeffAddEquiv (R := B)).symm.map_add a d
         rw [hadd, smul_add, PolynomialModule.coeff_add, PolynomialModule.coeff_add,
           Finsupp.add_apply, Finsupp.add_apply, smul_add, iha, ihd]
       | single k m =>
         change (Polynomial.monomial 0 b • PolynomialModule.single B k m).coeff 0 =
           b • (PolynomialModule.single B k m).coeff 0
-        rw [PolynomialModule.monomial_smul_single, zero_add, PolynomialModule.coeff_single,
-          PolynomialModule.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
+        rw [monomial_smul_single, zero_add, PolynomialModule.coeff_single,
+          PolynomialModule.coeff_single, single_apply, single_apply]
         cases k <;> simp
     have hev0_ker : ∀ f ∈ LinearMap.range μ, ev0_add f = 0 := by
       have hX0 : ∀ g : PolynomialModule B M.carrier, ((Polynomial.X : Polynomial B) • g).coeff 0 = 0 := by
         intro g
-        obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective g
+        obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective g
         induction c using Finsupp.induction_linear with
         | zero =>
-          have hz : (PolynomialModule.coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
+          have hz : (coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
           rw [hz, smul_zero, PolynomialModule.coeff_zero]; rfl
         | add a b iha ihb =>
-          have hadd : (PolynomialModule.coeffEquiv B).symm (a + b) =
-              (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm b :=
-            (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a b
+          have hadd : (coeffEquiv B).symm (a + b) =
+              (coeffEquiv B).symm a + (coeffEquiv B).symm b :=
+            (coeffAddEquiv (R := B)).symm.map_add a b
           rw [hadd, smul_add, PolynomialModule.coeff_add, Finsupp.add_apply, iha, ihb, add_zero]
         | single k m =>
           change (Polynomial.monomial 1 (1 : B) • PolynomialModule.single B k m).coeff 0 = 0
-          rw [PolynomialModule.monomial_smul_single, one_smul, PolynomialModule.coeff_single,
-            Finsupp.single_apply]
+          rw [monomial_smul_single, one_smul, PolynomialModule.coeff_single,
+            single_apply]
           simp
       rintro _ ⟨u, rfl⟩
       exact hX0 u
@@ -16557,7 +16540,7 @@ theorem sigmaVar_comp_pullbackPoly [IsNoetherianRing B] :
         rw [Submodule.Quotient.eq]
         have h0 : (f₁ - f₂).coeff 0 = 0 := by
           have hsub : (f₁ - f₂).coeff 0 = f₁.coeff 0 - f₂.coeff 0 :=
-            congrArg (fun c : ℕ →₀ M.carrier => c 0) ((PolynomialModule.coeffAddEquiv (R := B)).map_sub f₁ f₂)
+            congrArg (fun c : ℕ →₀ M.carrier => c 0) ((coeffAddEquiv (R := B)).map_sub f₁ f₂)
           rw [hsub]; exact sub_eq_zero.mpr h
         let u : PolynomialModule B M.carrier :=
           PolynomialModule.ofCoeff B ((f₁ - f₂).coeff.comapDomain Nat.succ Nat.succ_injective.injOn)
@@ -16572,22 +16555,22 @@ theorem sigmaVar_comp_pullbackPoly [IsNoetherianRing B] :
           have hshift : ∀ g : PolynomialModule B M.carrier,
               ((Polynomial.X : Polynomial B) • g).coeff (n + 1) = g.coeff n := by
             intro g
-            obtain ⟨c, rfl⟩ := (PolynomialModule.coeffEquiv B).symm.surjective g
+            obtain ⟨c, rfl⟩ := (coeffEquiv B).symm.surjective g
             induction c using Finsupp.induction_linear with
             | zero =>
-              have hz : (PolynomialModule.coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
+              have hz : (coeffEquiv B).symm (0 : ℕ →₀ M.carrier) = 0 := rfl
               rw [hz, smul_zero, PolynomialModule.coeff_zero]; rfl
             | add a b iha ihb =>
-              have hadd : (PolynomialModule.coeffEquiv B).symm (a + b) =
-                  (PolynomialModule.coeffEquiv B).symm a + (PolynomialModule.coeffEquiv B).symm b :=
-                (PolynomialModule.coeffAddEquiv (R := B)).symm.map_add a b
+              have hadd : (coeffEquiv B).symm (a + b) =
+                  (coeffEquiv B).symm a + (coeffEquiv B).symm b :=
+                (coeffAddEquiv (R := B)).symm.map_add a b
               rw [hadd, smul_add, PolynomialModule.coeff_add, PolynomialModule.coeff_add,
                 Finsupp.add_apply, Finsupp.add_apply, iha, ihb]
             | single k m =>
               change (Polynomial.monomial 1 (1 : B) • PolynomialModule.single B k m).coeff (n + 1) =
                 (PolynomialModule.single B k m).coeff n
-              rw [PolynomialModule.monomial_smul_single, one_smul, PolynomialModule.coeff_single,
-                PolynomialModule.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
+              rw [monomial_smul_single, one_smul, PolynomialModule.coeff_single,
+                PolynomialModule.coeff_single, single_apply, single_apply]
               by_cases hk : k = n
               · subst hk; simp [add_comm]
               · simp [show 1 + k ≠ n + 1 by omega, hk]
@@ -16670,7 +16653,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
       constructor
       · intro hp
         change p ∈ Ideal.span (Polynomial.C '' (Q : Set B)) at hp
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
+        refine span_induction ?_ ?_ ?_ ?_ hp
         · rintro _ ⟨b, hb, rfl⟩ n
           rw [Polynomial.coeff_C]; split_ifs
           · exact hb
@@ -16682,7 +16665,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
           exact Q.sum_mem fun k _ => Q.mul_mem_left _ (hx k.2)
       · intro hp
         rw [Polynomial.as_sum_support_C_mul_X_pow p]
-        exact Qmap.sum_mem fun n _ => Ideal.mul_mem_right _ Qmap (Ideal.mem_map_of_mem _ (hp n))
+        exact Qmap.sum_mem fun n _ => Ideal.mul_mem_right _ Qmap (mem_map_of_mem _ (hp n))
     have hQmap_hom : (G.polyGrading w).IsHomogIdeal Qmap := by
       intro p hp g
       rw [hmem_Qmap] at hp ⊢
@@ -16725,7 +16708,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
                 rw [Polynomial.monomial_mul_monomial,
                   Polynomial.sum_monomial_index,
                   Polynomial.sum_monomial_index,
-                  PolynomialModule.monomial_smul_single]
+                  monomial_smul_single]
                 · rfl
                 · rw [map_zero]; exact hsingle_zero _
                 · rw [map_zero]; exact hsingle_zero _ }
@@ -16738,7 +16721,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
           change ((Polynomial.monomial k a).sum fun i b =>
             PolynomialModule.single B i (Ideal.Quotient.mk Q b)).coeff n = _
           rw [Polynomial.sum_monomial_index]
-          · rw [PolynomialModule.coeff_single, Finsupp.single_apply, Polynomial.coeff_monomial]
+          · rw [PolynomialModule.coeff_single, single_apply, Polynomial.coeff_monomial]
             by_cases hkn : k = n
             · subst hkn; simp
             · simp [hkn]
@@ -16760,17 +16743,17 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
         apply PolynomialModule.coeff_injective; ext n
         rw [htoPM_apply, Finsupp.sum, Polynomial.finsetSum_coeff]
         by_cases hn : n ∈ f.coeff.support
-        · rw [Finset.sum_eq_single n]
+        · rw [sum_eq_single n]
           · rw [Polynomial.coeff_monomial_same, hliftB]
           · intro k _ hne; rw [Polynomial.coeff_monomial]; simp [hne]
           · intro hnot; exact absurd hn hnot
         · rw [Finsupp.notMem_support_iff.mp hn]
           have h0 : (∑ k ∈ f.coeff.support, (Polynomial.monomial k (liftB (f.coeff k))).coeff n) = 0 :=
-            Finset.sum_eq_zero fun k hk => by
+            sum_eq_zero fun k hk => by
               rw [Polynomial.coeff_monomial]; simp [show k ≠ n from fun heq => hn (heq ▸ hk)]
           rw [h0, map_zero]
       let eQ : (Polynomial B ⧸ Qmap) ≃ₗ[Polynomial B] PolynomialModule B (B ⧸ Q) :=
-        (Submodule.quotEquivOfEq Qmap (LinearMap.ker toPM) hker.symm).trans
+        (quotEquivOfEq Qmap (LinearMap.ker toPM) hker.symm).trans
           (LinearMap.quotKerEquivOfSurjective toPM hsurj)
       symm
       refine G0.mk_eq_of_iso eQ ?_
@@ -16920,7 +16903,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
           obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
           exact ⟨Ideal.Quotient.mk Qmap p, rfl⟩
         let eI : (M_Q.carrier ⧸ LinearMap.range μ) ≃ₗ[Polynomial B] (Polynomial B ⧸ I₁) :=
-          (Submodule.quotEquivOfEq _ _ hπI_ker.symm).trans (LinearMap.quotKerEquivOfSurjective πI hπI_surj)
+          (quotEquivOfEq _ _ hπI_ker.symm).trans (LinearMap.quotKerEquivOfSurjective πI hπI_surj)
         have hI_eq : G0.mk (FGGradedMod.quotIdeal (G.polyGrading w) hI₁_hom) =
             (1 - AddMonoidAlgebra.single gf (1 : ℤ)) • G0.mk M_Q := by
           rw [← h_mul]
@@ -16939,7 +16922,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
           have hmemQ : h.coeff 0 ∈ Q := by rw [← hPQ', Ideal.mem_comap, ← hC]; exact hh
           refine ⟨0, ?_⟩
           rw [pow_zero, one_mul]
-          exact Ideal.mem_sup_left (by rw [hC]; exact Ideal.mem_map_of_mem _ hmemQ)
+          exact mem_sup_left (by rw [hC]; exact mem_map_of_mem _ hmemQ)
         | succ n ih_n =>
           intro h hh hdeg
           by_cases hlt : h.natDegree < d_min
@@ -16954,7 +16937,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
                   map_zero, Finsupp.zero_apply]
               have hge := hd_min _ (hP_hom h hh g) hnot ⟨g, (G.polyGrading w).comp_mem h g⟩
               omega
-            exact ⟨0, by rw [pow_zero, one_mul]; exact Ideal.mem_sup_left hh_Q⟩
+            exact ⟨0, by rw [pow_zero, one_mul]; exact mem_sup_left hh_Q⟩
           ·
             let r : Polynomial B := Polynomial.C a * h -
               Polynomial.monomial (h.natDegree - d_min) h.leadingCoeff * f
@@ -16966,7 +16949,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
                 rw [Polynomial.coeff_mul]
                 by_cases hkm : k ≤ m
                 · simp only [hkm, ↓reduceIte]
-                  rw [Finset.sum_eq_single (k, m - k)]
+                  rw [sum_eq_single (k, m - k)]
                   · rw [Polynomial.coeff_monomial_same]
                   · rintro ⟨i, j⟩ hij hne
                     have hi : i ≠ k := fun he => hne (Prod.ext he (by
@@ -16974,7 +16957,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
                     rw [Polynomial.coeff_monomial]; simp [Ne.symm hi]
                   · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr (Nat.add_sub_of_le hkm)) hnot
                 · simp only [hkm, ↓reduceIte]
-                  refine Finset.sum_eq_zero fun x hx => ?_
+                  refine sum_eq_zero fun x hx => ?_
                   have hi : k ≠ x.1 := by have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx; omega
                   rw [Polynomial.coeff_monomial]; simp [hi]
               refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun m hm => ?_
@@ -16999,7 +16982,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
                 (Polynomial.C a ^ k * Polynomial.monomial (h.natDegree - d_min) h.leadingCoeff) * f := by
               dsimp only [r]; rw [pow_succ]; ring
             rw [heq]
-            exact I₁.add_mem hk (Ideal.mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)))
+            exact I₁.add_mem hk (mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)))
       let M_I1 := FGGradedMod.quotIdeal (G.polyGrading w) hI₁_hom
       let K_sub : Submodule (Polynomial B) M_I1.carrier :=
         Submodule.map (Ideal.Quotient.mkₐ (Polynomial B) I₁).toLinearMap P
@@ -17016,7 +16999,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
         have hex_k : ∀ p : s, ∃ k : ℕ, Polynomial.C a ^ k * p.1 ∈ I₁ := fun p =>
           hpseudo p.1.natDegree p.1 (hs ▸ Ideal.subset_span p.2) le_rfl
         choose ks hks using hex_k
-        let K : ℕ := Finset.univ.sup ks
+        let K : ℕ := univ.sup ks
         refine ⟨K, ?_⟩
         rw [Module.mem_annihilator]
         rintro ⟨q, hq⟩
@@ -17025,9 +17008,9 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
         change Ideal.Quotient.mk I₁ (Polynomial.C a ^ K * p) = 0
         rw [Ideal.Quotient.eq_zero_iff_mem]
         rw [← hs] at hp
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
+        refine span_induction ?_ ?_ ?_ ?_ hp
         · intro x hx
-          have hle : ks ⟨x, hx⟩ ≤ K := Finset.le_sup (f := ks) (Finset.mem_univ (⟨x, hx⟩ : s))
+          have hle : ks ⟨x, hx⟩ ≤ K := Finset.le_sup (f := ks) (mem_univ (⟨x, hx⟩ : s))
           have hpow : Polynomial.C a ^ K * x = Polynomial.C a ^ (K - ks ⟨x, hx⟩) * (Polynomial.C a ^ ks ⟨x, hx⟩ * x) := by
             rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel hle]
           rw [hpow]; exact I₁.mul_mem_left _ (hks ⟨x, hx⟩)
@@ -17051,7 +17034,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
             apply Subtype.ext
             change Ideal.Quotient.mk I₁ (Polynomial.C b * r) = 0
             rw [Ideal.Quotient.eq_zero_iff_mem]
-            exact Ideal.mul_mem_right r I₁ (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hb))
+            exact Ideal.mul_mem_right r I₁ (mem_sup_left (mem_map_of_mem _ hb))
           · intro heq
             rcases hK_ann with ⟨K, hK⟩
             have ha_in : Polynomial.C a ∈ P' := hP'_pr.mem_of_pow_mem K (hP'_ann hK)
@@ -17069,7 +17052,7 @@ theorem pullbackPoly_surjective [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
             have hdiff : p - r ∈ I₁ := (Ideal.Quotient.eq).mp hreq.symm
             simpa using P.add_mem (hI₁_le hdiff) hr
         let eP : (M_I1.carrier ⧸ K_sub) ≃ₗ[Polynomial B] (Polynomial B ⧸ P) :=
-          (Submodule.quotEquivOfEq K_sub (LinearMap.ker πP) hπP_ker.symm).trans
+          (quotEquivOfEq K_sub (LinearMap.ker πP) hπP_ker.symm).trans
             (LinearMap.quotKerEquivOfSurjective πP fun x => by
               obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x; exact ⟨Ideal.Quotient.mk I₁ p, rfl⟩)
         refine G0.mk_eq_of_iso eP ?_
@@ -17101,10 +17084,6 @@ theorem pullbackPoly_comp_sigmaVar [IsNoetherianRing B] (hord : HasOrdGrading Γ
   have h1 := LinearMap.congr_fun (sigmaVar_comp_pullbackPoly G w) y
   simp only [LinearMap.comp_apply, LinearMap.id_apply] at h1
   rw [h1]
-noncomputable def polyEquiv [IsNoetherianRing B] (hord : HasOrdGrading Γ) :
-    G0 G ≃ₗ[AddMonoidAlgebra ℤ Γ] G0 (G.polyGrading w) :=
-  LinearEquiv.ofLinearMap (pullbackPoly G w) (sigmaVar G w)
-    (pullbackPoly_comp_sigmaVar G w hord) (sigmaVar_comp_pullbackPoly G w)
 end PolyHomotopy
 end GradedG0
 end EGH
@@ -17118,7 +17097,7 @@ private lemma mem_map_C_iff {B : Type*} [CommRing B] {Q : Ideal B} {p : Polynomi
   constructor
   · intro hp
     unfold Ideal.map at hp
-    refine Submodule.span_induction (p := fun q _ => ∀ n, q.coeff n ∈ Q) ?_
+    refine span_induction (p := fun q _ => ∀ n, q.coeff n ∈ Q) ?_
       (fun _ => by simp) (fun a b _ _ ha hb n => by rw [Polynomial.coeff_add]; exact Q.add_mem (ha n) (hb n))
       (fun r a _ ha n => by
         rw [smul_eq_mul, Polynomial.coeff_mul]
@@ -17130,20 +17109,20 @@ private lemma mem_map_C_iff {B : Type*} [CommRing B] {Q : Ideal B} {p : Polynomi
   · intro h
     rw [Polynomial.as_sum_support_C_mul_X_pow p]
     refine Ideal.sum_mem _ fun n _ => ?_
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ (h n))
+    exact Ideal.mul_mem_right _ _ (mem_map_of_mem _ (h n))
 private lemma coeff_monomial_mul_poly {B : Type*} [CommRing B] (k : ℕ) (c : B) (g : Polynomial B) (m : ℕ) :
     (Polynomial.monomial k c * g).coeff m = if k ≤ m then c * g.coeff (m - k) else 0 := by
   rw [Polynomial.coeff_mul]
   by_cases hkm : k ≤ m
   · simp only [hkm, ↓reduceIte]
-    rw [Finset.sum_eq_single (k, m - k)]
+    rw [sum_eq_single (k, m - k)]
     · rw [Polynomial.coeff_monomial_same]
     · rintro ⟨i, j⟩ hij hne
       have hi : i ≠ k := fun he => hne (Prod.ext he (by have := Finset.HasAntidiagonal.mem_antidiagonal.mp hij; omega))
       rw [Polynomial.coeff_monomial]; simp [Ne.symm hi]
     · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr (Nat.add_sub_of_le hkm)) hnot
   · simp only [hkm, ↓reduceIte]
-    refine Finset.sum_eq_zero fun x hx => ?_
+    refine sum_eq_zero fun x hx => ?_
     have hi : k ≠ x.1 := by have := Finset.HasAntidiagonal.mem_antidiagonal.mp hx; omega
     rw [Polynomial.coeff_monomial]; simp [hi]
 section LocalizationEquiv
@@ -17161,41 +17140,41 @@ noncomputable def locModGrading {M : Type u} [AddCommGroup M] [Module R M]
     intro m n k
     dsimp only [compRaw]
     ext g
-    rw [Finsupp.sum, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.finsetSum_apply]
+    rw [Finsupp.sum, Finsupp.sum, finsetSum_apply, finsetSum_apply]
     have hpow : Δ ^ k ∈ G.piece ((k : ℤ) • w_Δ) := G.pow_mem hΔ k
     have hterm_lhs : (∑ h ∈ (Mg.comp ((Δ ^ k) • m)).support,
         (Finsupp.single (h - ((n + k : ℕ) : ℤ) • w_Δ)
           (mkM (Mg.comp ((Δ ^ k) • m) h) ⟨Δ ^ (n + k), n + k, rfl⟩)) g) =
         mkM (Mg.comp ((Δ ^ k) • m) (g + ((n + k : ℕ) : ℤ) • w_Δ)) ⟨Δ ^ (n + k), n + k, rfl⟩ := by
       by_cases hm : g + ((n + k : ℕ) : ℤ) • w_Δ ∈ (Mg.comp ((Δ ^ k) • m)).support
-      · rw [Finset.sum_eq_single (g + ((n + k : ℕ) : ℤ) • w_Δ)]
+      · rw [sum_eq_single (g + ((n + k : ℕ) : ℤ) • w_Δ)]
         · simp [add_sub_cancel_right]
         · intro h _ hne
           have : h - ((n + k : ℕ) : ℤ) • w_Δ ≠ g := fun heq => hne (eq_add_of_sub_eq heq)
-          exact Finsupp.single_eq_of_ne this.symm
+          exact single_eq_of_ne this.symm
         · intro hnot; exact absurd hm hnot
       · rw [Finsupp.notMem_support_iff.mp hm]
         have h0 : mkM 0 ⟨Δ ^ (n + k), n + k, rfl⟩ = 0 := LocalizedModule.zero_mk _
         rw [h0]
-        refine Finset.sum_eq_zero fun h hh => ?_
+        refine sum_eq_zero fun h hh => ?_
         have : h - ((n + k : ℕ) : ℤ) • w_Δ ≠ g := fun heq => hm (eq_add_of_sub_eq heq ▸ hh)
-        exact Finsupp.single_eq_of_ne this.symm
+        exact single_eq_of_ne this.symm
     have hterm_rhs : (∑ h ∈ (Mg.comp m).support,
         (Finsupp.single (h - (n : ℤ) • w_Δ) (mkM (Mg.comp m h) ⟨Δ ^ n, n, rfl⟩)) g) =
         mkM (Mg.comp m (g + (n : ℤ) • w_Δ)) ⟨Δ ^ n, n, rfl⟩ := by
       by_cases hm : g + (n : ℤ) • w_Δ ∈ (Mg.comp m).support
-      · rw [Finset.sum_eq_single (g + (n : ℤ) • w_Δ)]
+      · rw [sum_eq_single (g + (n : ℤ) • w_Δ)]
         · simp [add_sub_cancel_right]
         · intro h _ hne
           have : h - (n : ℤ) • w_Δ ≠ g := fun heq => hne (eq_add_of_sub_eq heq)
-          exact Finsupp.single_eq_of_ne this.symm
+          exact single_eq_of_ne this.symm
         · intro hnot; exact absurd hm hnot
       · rw [Finsupp.notMem_support_iff.mp hm]
         have h0 : mkM 0 ⟨Δ ^ n, n, rfl⟩ = 0 := LocalizedModule.zero_mk _
         rw [h0]
-        refine Finset.sum_eq_zero fun h hh => ?_
+        refine sum_eq_zero fun h hh => ?_
         have : h - (n : ℤ) • w_Δ ≠ g := fun heq => hm (eq_add_of_sub_eq heq ▸ hh)
-        exact Finsupp.single_eq_of_ne this.symm
+        exact single_eq_of_ne this.symm
     rw [hterm_lhs, hterm_rhs, Mg.comp_smul_piece_left hpow]
     have hsub : g + ((n + k : ℕ) : ℤ) • w_Δ - (k : ℤ) • w_Δ = g + (n : ℤ) • w_Δ := by
       rw [Nat.cast_add, add_zsmul]; abel
@@ -17255,7 +17234,7 @@ noncomputable def locModGrading {M : Type u} [AddCommGroup M] [Module R M]
         have hadd_raw : compRaw ((Δ ^ n₂) • m₁ + (Δ ^ n₁) • m₂) (n₁ + n₂) =
             compRaw ((Δ ^ n₂) • m₁) (n₁ + n₂) + compRaw ((Δ ^ n₁) • m₂) (n₁ + n₂) := by
           dsimp only [compRaw]
-          rw [map_add, Finsupp.sum_add_index']
+          rw [map_add, sum_add_index']
           · intro h; simp [mkM]
           · intro h a b
             rw [← Finsupp.single_add]
@@ -17312,14 +17291,14 @@ noncomputable def locModGrading {M : Type u} [AddCommGroup M] [Module R M]
           change compFun (mkM m ⟨Δ ^ n, n, rfl⟩) g ∈ pieceSub g
           rw [hcompFun_mk]
           dsimp only [compRaw]
-          rw [Finsupp.sum, Finsupp.finsetSum_apply]
+          rw [Finsupp.sum, finsetSum_apply]
           refine (pieceSub g).sum_mem fun h _ => ?_
           by_cases heq : h - (n : ℤ) • w_Δ = g
-          · rw [heq, Finsupp.single_eq_same]
+          · rw [heq, single_eq_same]
             refine ⟨Mg.comp m h, n, ?_, rfl⟩
             have hh : h = g + (n : ℤ) • w_Δ := eq_add_of_sub_eq heq
             rw [← hh]; exact Mg.comp_mem m h
-          · rw [Finsupp.single_eq_of_ne (Ne.symm heq)]; exact (pieceSub g).zero_mem
+          · rw [single_eq_of_ne (Ne.symm heq)]; exact (pieceSub g).zero_mem
       sum_comp := by
         intro x
         induction x using LocalizedModule.induction_on with
@@ -17331,7 +17310,7 @@ noncomputable def locModGrading {M : Type u} [AddCommGroup M] [Module R M]
           rw [Finsupp.sum_sum_index (fun _ => rfl) (fun _ _ _ => rfl)]
           have hsingle : ∀ (a : Γ) (v : LocalizedModule S M),
               (Finsupp.single a v).sum (fun _ u => u) = v := fun _ _ =>
-            Finsupp.sum_single_index rfl
+            sum_single_index rfl
           simp_rw [hsingle]
           rw [Finsupp.sum]
           have hmk_sum : ∀ t : Finset Γ, (∑ h ∈ t, mkM (Mg.comp m h) ⟨Δ ^ n, n, rfl⟩) =
@@ -17339,7 +17318,7 @@ noncomputable def locModGrading {M : Type u} [AddCommGroup M] [Module R M]
             intro t; induction t using Finset.induction_on with
             | empty => simp [mkM]
             | @insert a t ha ih =>
-              rw [Finset.sum_insert ha, Finset.sum_insert ha, ih]
+              rw [sum_insert ha, sum_insert ha, ih]
               dsimp only [mkM]
               rw [LocalizedModule.mk_add_mk, LocalizedModule.mk_eq]
               refine ⟨1, ?_⟩
@@ -17351,7 +17330,7 @@ noncomputable def locModGrading {M : Type u} [AddCommGroup M] [Module R M]
         change compFun (mkM m ⟨Δ ^ n, n, rfl⟩) = Finsupp.single g (mkM m ⟨Δ ^ n, n, rfl⟩)
         rw [hcompFun_mk]
         dsimp only [compRaw]
-        rw [Mg.comp_of_mem hm, Finsupp.sum_single_index (by simp [mkM]),
+        rw [Mg.comp_of_mem hm, sum_single_index (by simp [mkM]),
           add_sub_cancel_right] }
 noncomputable def locFGMod (M : FGGradedMod G) : FGGradedMod (G.locGrading hΔ) where
   carrier := LocalizedModule (Submonoid.powers Δ) M.carrier
@@ -17365,7 +17344,7 @@ noncomputable def locFGMod (M : FGGradedMod G) : FGGradedMod (G.locGrading hΔ) 
     | h m u =>
       have hm : m ∈ Submodule.span R (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
       have h1 : toLoc m ∈ Submodule.span (Localization.Away Δ) (s.image toLoc : Set _) := by
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hm
+        refine span_induction ?_ ?_ ?_ ?_ hm
         · intro y hy; exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy))
         · simp
         · intro a b _ _ ha hb; rw [map_add]; exact Submodule.add_mem _ ha hb
@@ -17549,17 +17528,17 @@ theorem locHom_ker_and_surj [IsNoetherianRing R] :
       let Ng_R : GradedModData G N.carrier := N.graded.restrictScalars halg_deg
       refine Ng_R.isHomogSubmodule_span fun y hy => ?_
       rcases Finset.mem_biUnion.mp (Finset.mem_coe.mp hy) with ⟨x, _, hxy⟩
-      rcases Finset.mem_image.mp hxy with ⟨g, _, rfl⟩
+      rcases mem_image.mp hxy with ⟨g, _, rfl⟩
       exact ⟨g, N.graded.comp_mem x g⟩
     ·
       intro x
       have hx : x ∈ Submodule.span R_Δ (s : Set N.carrier) := hs.symm ▸ Submodule.mem_top
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+      refine span_induction ?_ ?_ ?_ ?_ hx
       · intro y hy
         refine ⟨0, ?_⟩
         rw [pow_zero, one_smul, ← N.graded.sum_comp y, Finsupp.sum]
         refine Submodule.sum_mem L fun g hg => Submodule.subset_span ?_
-        exact Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨y, hy, Finset.mem_image.mpr ⟨g, hg, rfl⟩⟩)
+        exact Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨y, hy, mem_image.mpr ⟨g, hg, rfl⟩⟩)
       · exact ⟨0, by simp⟩
       · rintro a b _ _ ⟨k₁, hk₁⟩ ⟨k₂, hk₂⟩
         refine ⟨k₁ + k₂, ?_⟩
@@ -17611,7 +17590,7 @@ theorem locHom_ker_and_surj [IsNoetherianRing R] :
         obtain ⟨s, hs⟩ := hB.1.fg_top
         have hex_k : ∀ y : s, ∃ k : ℕ, (Δ ^ k) • y.1.1 ∈ A := fun y => hA.2.2 y.1.1
         choose ks hks using hex_k
-        let K : ℕ := Finset.univ.sup ks
+        let K : ℕ := univ.sup ks
         refine G0.mk_mem_torsion (MB.quot hA_hom) (k := K) ?_
         rw [Ideal.span_singleton_pow, Ideal.span_le, Set.singleton_subset_iff,
           SetLike.mem_coe, Module.mem_annihilator]
@@ -17620,9 +17599,9 @@ theorem locHom_ker_and_surj [IsNoetherianRing R] :
         change Submodule.Quotient.mk ((Δ ^ K) • b) = 0
         rw [Submodule.Quotient.mk_eq_zero]
         have hb : b ∈ Submodule.span R (s : Set MB.carrier) := hs.symm ▸ Submodule.mem_top
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hb
+        refine span_induction ?_ ?_ ?_ ?_ hb
         · intro y hy
-          have hle : ks ⟨y, hy⟩ ≤ K := Finset.le_sup (f := ks) (Finset.mem_univ (⟨y, hy⟩ : s))
+          have hle : ks ⟨y, hy⟩ ≤ K := Finset.le_sup (f := ks) (mem_univ (⟨y, hy⟩ : s))
           have hpow : (Δ ^ K) • y.1 = (Δ ^ (K - ks ⟨y, hy⟩)) • ((Δ ^ ks ⟨y, hy⟩) • y.1) := by
             rw [← mul_smul, ← pow_add, Nat.sub_add_cancel hle]
           change (Δ ^ K) • y.1 ∈ A
@@ -17787,16 +17766,16 @@ theorem locHom_ker_and_surj [IsNoetherianRing R] :
           rcases hy0 with ⟨⟨_, k, rfl⟩, hk⟩
           exact ⟨k, by simpa only [Submonoid.smul_def, OneMemClass.coe_one, one_smul, smul_zero] using hk⟩
         choose ks hks using hex_k
-        let K : ℕ := Finset.univ.sup ks
+        let K : ℕ := univ.sup ks
         refine G0.mk_mem_torsion (M.sub hker_hom) (k := K) ?_
         rw [Ideal.span_singleton_pow, Ideal.span_le, Set.singleton_subset_iff,
           SetLike.mem_coe, Module.mem_annihilator]
         intro x
         have hx : x ∈ Submodule.span R (s : Set (M.sub hker_hom).carrier) := hs.symm ▸ Submodule.mem_top
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+        refine span_induction ?_ ?_ ?_ ?_ hx
         · intro y hy
           apply Subtype.ext
-          have hle : ks ⟨y, hy⟩ ≤ K := Finset.le_sup (f := ks) (Finset.mem_univ (⟨y, hy⟩ : s))
+          have hle : ks ⟨y, hy⟩ ≤ K := Finset.le_sup (f := ks) (mem_univ (⟨y, hy⟩ : s))
           change (Δ ^ K) • y.1 = 0
           rw [show K = (K - ks ⟨y, hy⟩) + ks ⟨y, hy⟩ by omega, pow_add, mul_smul, hks ⟨y, hy⟩, smul_zero]
         · simp
@@ -18020,7 +17999,7 @@ lemma mvPolyGrading_finSucc_eq {B : Type u} [CommRing B] (G : GradedRingData Γ 
         let mw : (Fin n →₀ ℕ) → Γ := fun u => u.sum fun i k => (k : ℤ) • wt i.succ
         have hsum := (G.mvPolyGrading (fun i : Fin n => wt i.succ)).sum_comp ((e q).coeff d)
         have hval := congrArg (fun r : MvPolynomial (Fin n) B => G.comp (r.coeff m) (g₀ - mw m)) hsum
-        rw [Finsupp.sum, MvPolynomial.coeff_sum, map_sum, Finsupp.finsetSum_apply] at hval
+        rw [Finsupp.sum, coeff_sum, map_sum, finsetSum_apply] at hval
         have hterm : ∀ h ∈ ((G.mvPolyGrading (fun i : Fin n => wt i.succ)).comp ((e q).coeff d)).support,
             G.comp ((((G.mvPolyGrading (fun i : Fin n => wt i.succ)).comp ((e q).coeff d) h).coeff m)) (g₀ - mw m) =
               if h = g₀ then (((G.mvPolyGrading (fun i : Fin n => wt i.succ)).comp ((e q).coeff d) g₀).coeff m) else 0 := by
@@ -18040,9 +18019,9 @@ lemma mvPolyGrading_finSucc_eq {B : Type u} [CommRing B] (G : GradedRingData Γ 
             have := hh m (g₀ - mw m) hne'
             rw [sub_add_cancel] at this
             exact heq this.symm
-        rw [Finset.sum_congr rfl hterm] at hval
+        rw [sum_congr rfl hterm] at hval
         by_cases hg₀ : g₀ ∈ ((G.mvPolyGrading (fun i : Fin n => wt i.succ)).comp ((e q).coeff d)).support
-        · rw [Finset.sum_eq_single g₀] at hval
+        · rw [sum_eq_single g₀] at hval
           · simpa [mw] using hval
           · intro h _ hne'; simp [hne']
           · intro hnot; exact absurd hg₀ hnot
@@ -18078,10 +18057,10 @@ lemma mvPolyGrading_finSucc_eq {B : Type u} [CommRing B] (G : GradedRingData Γ 
         intro h0
         have hsum := (G.mvPolyGrading (fun i : Fin n => wt i.succ)).sum_comp (p.coeff d)
         have hval := congrArg (fun r : MvPolynomial (Fin n) B => G.comp (r.coeff m) g₀) hsum
-        rw [Finsupp.sum, MvPolynomial.coeff_sum, map_sum, Finsupp.finsetSum_apply] at hval
+        rw [Finsupp.sum, coeff_sum, map_sum, finsetSum_apply] at hval
         apply hu
         rw [← hval]
-        refine Finset.sum_eq_zero fun h hh => ?_
+        refine sum_eq_zero fun h hh => ?_
         by_cases heq : h = h_deg
         · subst heq; rw [h0]; simp
         · by_contra hne'
@@ -18100,19 +18079,19 @@ lemma mvPolyGrading_finSucc_eq {B : Type u} [CommRing B] (G : GradedRingData Γ 
   have hcomp : G_lhs.comp = G_rhs.comp := by
     apply AddMonoidHom.ext; intro p; apply Finsupp.ext; intro g
     have hsum := G_lhs.sum_comp p
-    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, finsetSum_apply]
     have hterm : ∀ h : Γ, G_rhs.comp (G_lhs.comp p h) g = if h = g then G_lhs.comp p h else 0 := fun h => by
       have hm : G_lhs.comp p h ∈ G_rhs.piece h := (hpiece h) ▸ G_lhs.comp_mem p h
       exact G_rhs.comp_apply_of_mem hm
     simp_rw [hterm]
     by_cases hg : g ∈ (G_lhs.comp p).support
-    · rw [Finset.sum_eq_single g]
+    · rw [sum_eq_single g]
       · simp
       · intro h _ hne; simp [hne]
       · intro hnot; exact absurd hg hnot
     · rw [Finsupp.notMem_support_iff.mp hg]
       symm
-      refine Finset.sum_eq_zero fun h hh => ?_
+      refine sum_eq_zero fun h hh => ?_
       have : h ≠ g := fun heq => hg (heq ▸ hh)
       simp [this]
   exact gradedRingData_eq_of_piece_comp (funext hpiece) hcomp
@@ -18145,18 +18124,18 @@ lemma mvPolyGrading_finZero_eq {B : Type u} [CommRing B] (G : GradedRingData Γ 
   have hcomp : G_lhs.comp = G.comp := by
     apply AddMonoidHom.ext; intro b; apply Finsupp.ext; intro g
     have hsum := G_lhs.sum_comp b
-    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, finsetSum_apply]
     have hterm : ∀ h : Γ, G.comp (G_lhs.comp b h) g = if h = g then G_lhs.comp b h else 0 := fun h =>
       G.comp_apply_of_mem ((hpiece h) ▸ G_lhs.comp_mem b h)
     simp_rw [hterm]
     by_cases hg : g ∈ (G_lhs.comp b).support
-    · rw [Finset.sum_eq_single g]
+    · rw [sum_eq_single g]
       · simp
       · intro h _ hne; simp [hne]
       · intro hnot; exact absurd hg hnot
     · rw [Finsupp.notMem_support_iff.mp hg]
       symm
-      refine Finset.sum_eq_zero fun h hh => ?_
+      refine sum_eq_zero fun h hh => ?_
       have : h ≠ g := fun heq => hg (heq ▸ hh)
       simp [this]
   exact gradedRingData_eq_of_piece_comp (funext hpiece) hcomp
@@ -18319,18 +18298,18 @@ lemma mvPolyGrading_rename_eq {B : Type u} [CommRing B] (G : GradedRingData Γ B
   have hcomp : G_lhs.comp = G_rhs.comp := by
     apply AddMonoidHom.ext; intro p; apply Finsupp.ext; intro g
     have hsum := G_lhs.sum_comp p
-    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, finsetSum_apply]
     have hterm : ∀ h : Γ, G_rhs.comp (G_lhs.comp p h) g = if h = g then G_lhs.comp p h else 0 := fun h =>
       G_rhs.comp_apply_of_mem ((hpiece h) ▸ G_lhs.comp_mem p h)
     simp_rw [hterm]
     by_cases hg : g ∈ (G_lhs.comp p).support
-    · rw [Finset.sum_eq_single g]
+    · rw [sum_eq_single g]
       · simp
       · intro h _ hne; simp [hne]
       · intro hnot; exact absurd hg hnot
     · rw [Finsupp.notMem_support_iff.mp hg]
       symm
-      refine Finset.sum_eq_zero fun h hh => ?_
+      refine sum_eq_zero fun h hh => ?_
       have : h ≠ g := fun heq => hg (heq ▸ hh)
       simp [this]
   exact gradedRingData_eq_of_piece_comp (funext hpiece) hcomp
@@ -18396,7 +18375,7 @@ lemma sigmaVar_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
       sigmaVar G w x ∈ G0.torsionSubmodule G I := by
   intro x hx
   rw [G0.torsionSubmodule] at hx
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+  refine span_induction ?_ ?_ ?_ ?_ hx
   · rintro _ ⟨M, k, hk, rfl⟩
     simp only [sigmaVar, G0.toLinearMap, LinearMap.coe_mk, AddHom.coe_mk, G0.lift_mk]
     refine Submodule.sub_mem _ ?_ ?_
@@ -18407,7 +18386,7 @@ lemma sigmaVar_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ q
       change Submodule.Quotient.mk (Polynomial.C b • m) = 0
       have hCb : Polynomial.C b ∈ (I.map Polynomial.C) ^ k := by
-        rw [← Ideal.map_pow]; exact Ideal.mem_map_of_mem _ hb
+        rw [← Ideal.map_pow]; exact mem_map_of_mem _ hb
       rw [(Module.mem_annihilator.mp (hk hCb)) m]; rfl
     · refine G0.mk_mem_torsion _ (k := k) fun b hb => ?_
       let _ : Module B (LinearMap.ker (LinearMap.lsmul (Polynomial B) M.carrier Polynomial.X)) :=
@@ -18416,7 +18395,7 @@ lemma sigmaVar_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
       apply Subtype.ext
       change Polynomial.C b • m = 0
       have hCb : Polynomial.C b ∈ (I.map Polynomial.C) ^ k := by
-        rw [← Ideal.map_pow]; exact Ideal.mem_map_of_mem _ hb
+        rw [← Ideal.map_pow]; exact mem_map_of_mem _ hb
       exact (Module.mem_annihilator.mp (hk hCb)) m
   · simp
   · intro a b _ _ ha hb; rw [map_add]; exact Submodule.add_mem _ ha hb
@@ -18432,7 +18411,7 @@ theorem sigmaMvPoly_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
     intro n; induction n with
     | zero =>
       intro w x hx
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+      refine span_induction ?_ ?_ ?_ ?_ hx
       · rintro _ ⟨M, k, hk, rfl⟩
         unfold sigmaMvFin
         let e := MvPolynomial.isEmptyRingEquiv B (Fin 0)
@@ -18446,7 +18425,7 @@ theorem sigmaMvPoly_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
         have heC : e.symm b = MvPolynomial.C (σ := Fin 0) b := rfl
         rw [heC]
         have hCb : MvPolynomial.C (σ := Fin 0) b ∈ (I.map (MvPolynomial.C (σ := Fin 0))) ^ k := by
-          rw [← Ideal.map_pow]; exact Ideal.mem_map_of_mem _ hb
+          rw [← Ideal.map_pow]; exact mem_map_of_mem _ hb
         exact (Module.mem_annihilator.mp (hk hCb)) m
       · simp
       · intro a b _ _ ha hb; rw [map_add]; exact Submodule.add_mem _ ha hb
@@ -18464,7 +18443,7 @@ theorem sigmaMvPoly_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
         congr 1; apply RingHom.ext; intro b
         change MvPolynomial.finSuccEquiv B n (algebraMap B _ b) = Polynomial.C (MvPolynomial.C b)
         rw [AlgEquiv.commutes]; rfl
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+      refine span_induction ?_ ?_ ?_ ?_ hx
       · rintro _ ⟨M, k, hk, rfl⟩
         have hcast_tors : ∀ {G₁ G₂ : GradedRingData Γ (Polynomial (MvPolynomial (Fin n) B))}
             (h : G₁ = G₂) (y : G0 G₁),
@@ -18492,7 +18471,7 @@ theorem sigmaMvPoly_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
   let er := (MvPolynomial.renameEquiv B e).toRingEquiv
   have hmap_eq : (I.map MvPolynomial.C).map er.symm.toRingHom = I.map MvPolynomial.C := by
     rw [Ideal.map_map]; congr 1; ext b; simp [er]
-  refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+  refine span_induction ?_ ?_ ?_ ?_ hx
   · rintro _ ⟨M, k, hk, rfl⟩
     have hcast_tors : ∀ {G₁ G₂ : GradedRingData Γ (MvPolynomial ι B)} (h : G₁ = G₂) (y : G0 G₂),
         y ∈ G0.torsionSubmodule G₂ (I.map MvPolynomial.C) →
@@ -18504,7 +18483,7 @@ theorem sigmaMvPoly_mem_torsion {B : Type u} [CommRing B] [IsNoetherianRing B]
     have htr_tors : ∀ y ∈ G0.torsionSubmodule ((G.mvPolyGrading (wt ∘ e)).transfer er) (I.map MvPolynomial.C),
         (G0.transferEquiv er).symm y ∈ G0.torsionSubmodule (G.mvPolyGrading (wt ∘ e)) (I.map MvPolynomial.C) := by
       intro y hy'
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hy'
+      refine span_induction ?_ ?_ ?_ ?_ hy'
       · rintro _ ⟨N, m, hm, rfl⟩
         refine G0.mk_mem_torsion _ (k := m) fun p hp => ?_
         rw [Module.mem_annihilator]; intro u
@@ -18535,17 +18514,17 @@ lemma one_sub_single_mem_weightAugIdeal {ι : Type} (wt : ι → Γ) (m : ι →
   | add m₁ m₂ ih₁ ih₂ =>
     have hsum : (m₁ + m₂).sum (fun i e => (e : ℤ) • wt i) =
         m₁.sum (fun i e => (e : ℤ) • wt i) + m₂.sum (fun i e => (e : ℤ) • wt i) :=
-      Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by rw [Nat.cast_add, add_zsmul])
+      sum_add_index' (fun _ => by simp) (fun _ _ _ => by rw [Nat.cast_add, add_zsmul])
     rw [hsum]
     set g₁ := m₁.sum fun i e => (e : ℤ) • wt i
     set g₂ := m₂.sum fun i e => (e : ℤ) • wt i
     have hid : (1 : AddMonoidAlgebra ℤ Γ) - AddMonoidAlgebra.single (g₁ + g₂) 1 =
         (1 - AddMonoidAlgebra.single g₁ 1) + AddMonoidAlgebra.single g₁ 1 * (1 - AddMonoidAlgebra.single g₂ 1) := by
-      rw [mul_sub, mul_one, AddMonoidAlgebra.single_mul_single, one_mul]; ring
+      rw [mul_sub, mul_one, single_mul_single, one_mul]; ring
     rw [hid]
     exact Ideal.add_mem _ ih₁ (Ideal.mul_mem_left _ _ ih₂)
   | single i k =>
-    rw [Finsupp.sum_single_index (by simp)]
+    rw [sum_single_index (by simp)]
     induction k with
     | zero =>
       rw [Nat.cast_zero, zero_zsmul, show (1 : AddMonoidAlgebra ℤ Γ) = AddMonoidAlgebra.single 0 1 from rfl, sub_self]
@@ -18555,7 +18534,7 @@ lemma one_sub_single_mem_weightAugIdeal {ι : Type} (wt : ι → Γ) (m : ι →
       set g := (k : ℤ) • wt i
       have hid : (1 : AddMonoidAlgebra ℤ Γ) - AddMonoidAlgebra.single (g + wt i) 1 =
           (1 - AddMonoidAlgebra.single g 1) + AddMonoidAlgebra.single g 1 * (1 - AddMonoidAlgebra.single (wt i) 1) := by
-        rw [mul_sub, mul_one, AddMonoidAlgebra.single_mul_single, one_mul]; ring
+        rw [mul_sub, mul_one, single_mul_single, one_mul]; ring
       rw [hid]
       exact Ideal.add_mem _ ih (Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩))
 set_option maxHeartbeats 850000 in
@@ -18614,7 +18593,7 @@ lemma trdegNat_polynomial_eq {k : Type u} [Field k] {A : Type u} [CommRing A] [I
           | monomial m c =>
             rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, Polynomial.aeval_C,
               Polynomial.aeval_X, MvPolynomial.algebraMap_eq, MvPolynomial.X_pow_eq_monomial,
-              MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.coeff_monomial,
+              MvPolynomial.C_mul_monomial, mul_one, coeff_monomial,
               Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coeff_monomial]
             by_cases hmn : m = n
             · subst hmn; simp
@@ -18788,13 +18767,13 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
               fun n x y => by
                 apply PolynomialModule.coeff_injective; ext m
                 rw [PolynomialModule.coeff_add, Finsupp.add_apply, PolynomialModule.coeff_single,
-                  PolynomialModule.coeff_single, PolynomialModule.coeff_single, Finsupp.single_apply,
-                  Finsupp.single_apply, Finsupp.single_apply]
+                  PolynomialModule.coeff_single, PolynomialModule.coeff_single, single_apply,
+                  single_apply, single_apply]
                 split_ifs <;> simp
             have hsingle_zero : ∀ n : ℕ, PolynomialModule.single B n (0 : B ⧸ Q) = 0 :=
               fun n => by
                 apply PolynomialModule.coeff_injective; ext m
-                rw [PolynomialModule.coeff_single, Finsupp.single_apply, PolynomialModule.coeff_zero,
+                rw [PolynomialModule.coeff_single, single_apply, PolynomialModule.coeff_zero,
                   Finsupp.zero_apply]
                 split_ifs <;> rfl
             let toPM : Polynomial B →ₗ[Polynomial B] PolynomialModule B (B ⧸ Q) :=
@@ -18823,7 +18802,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                       rw [Polynomial.monomial_mul_monomial,
                         Polynomial.sum_monomial_index,
                         Polynomial.sum_monomial_index,
-                        PolynomialModule.monomial_smul_single]
+                        monomial_smul_single]
                       · rfl
                       · rw [map_zero]; exact hsingle_zero _
                       · rw [map_zero]; exact hsingle_zero _ }
@@ -18835,7 +18814,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                 change ((Polynomial.monomial i a).sum fun k b =>
                   PolynomialModule.single B k (Ideal.Quotient.mk Q b)).coeff m = _
                 rw [Polynomial.sum_monomial_index]
-                · rw [PolynomialModule.coeff_single, Finsupp.single_apply, Polynomial.coeff_monomial]
+                · rw [PolynomialModule.coeff_single, single_apply, Polynomial.coeff_monomial]
                   by_cases h : i = m
                   · subst h; simp
                   · simp [h]
@@ -18855,15 +18834,15 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
               apply PolynomialModule.coeff_injective; ext m
               rw [htoPM_apply, Finsupp.sum, Polynomial.finsetSum_coeff]
               by_cases hm : m ∈ f.coeff.support
-              · rw [Finset.sum_eq_single m]
+              · rw [sum_eq_single m]
                 · rw [Polynomial.coeff_monomial_same, hliftB]
                 · intro i _ hne; rw [Polynomial.coeff_monomial]; simp [hne]
                 · intro hnot; exact absurd hm hnot
               · rw [Finsupp.notMem_support_iff.mp hm]
                 have h0 : (∑ i ∈ f.coeff.support, (Polynomial.monomial i (liftB (f.coeff i))).coeff m) = 0 :=
-                  Finset.sum_eq_zero fun i hi => by rw [Polynomial.coeff_monomial]; simp [show i ≠ m from fun heq => hm (heq ▸ hi)]
+                  sum_eq_zero fun i hi => by rw [Polynomial.coeff_monomial]; simp [show i ≠ m from fun heq => hm (heq ▸ hi)]
                 rw [h0, map_zero]
-            let eQ := (Submodule.quotEquivOfEq Qmap (LinearMap.ker toPM) hker.symm).trans
+            let eQ := (quotEquivOfEq Qmap (LinearMap.ker toPM) hker.symm).trans
               (LinearMap.quotKerEquivOfSurjective toPM hsurj)
             refine G0.mk_eq_of_iso eQ ?_
             rintro g _ ⟨p, hp, rfl⟩ m g₀ h
@@ -19056,9 +19035,9 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                   change Ideal.Quotient.mk Qmap (f * r) = Ideal.Quotient.mk Qmap p at hx
                   have hdiff : p - f * r ∈ Qmap := (Ideal.Quotient.eq).mp hx.symm
                   have : p = (p - f * r) + f * r := (sub_add_cancel p _).symm
-                  rw [this]; exact Ideal.add_mem _ (Ideal.mem_sup_left hdiff)
-                    (Ideal.mem_sup_right (Ideal.mul_mem_right r _ (Ideal.subset_span rfl)))
-              let eI := (Submodule.quotEquivOfEq _ _ hπI_ker.symm).trans
+                  rw [this]; exact Ideal.add_mem _ (mem_sup_left hdiff)
+                    (mem_sup_right (Ideal.mul_mem_right r _ (Ideal.subset_span rfl)))
+              let eI := (quotEquivOfEq _ _ hπI_ker.symm).trans
                 (LinearMap.quotKerEquivOfSurjective πI fun x => by
                   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x; exact ⟨Ideal.Quotient.mk Qmap p, rfl⟩)
               symm; refine G0.mk_eq_of_iso eI ?_
@@ -19070,7 +19049,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                 intro h hh hdeg
                 have hC := Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero hdeg)
                 have hmemQ : h.coeff 0 ∈ Q := by rw [← hPQ', Ideal.mem_comap, ← hC]; exact hh
-                exact ⟨0, by rw [pow_zero, one_mul, hC]; exact Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hmemQ)⟩
+                exact ⟨0, by rw [pow_zero, one_mul, hC]; exact mem_sup_left (mem_map_of_mem _ hmemQ)⟩
               | succ m ih_m =>
                 intro h hh hdeg
                 by_cases hlt : h.natDegree < d_min
@@ -19084,7 +19063,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                           map_zero, Finsupp.zero_apply]
                     have := hd_min _ (hP'_hom h hh g) hnot ⟨g, (GB.polyGrading (w 0)).comp_mem h g⟩
                     omega
-                  exact ⟨0, by rw [pow_zero, one_mul]; exact Ideal.mem_sup_left hh_Q⟩
+                  exact ⟨0, by rw [pow_zero, one_mul]; exact mem_sup_left hh_Q⟩
                 · let r : Polynomial B := Polynomial.C a * h -
                     Polynomial.monomial (h.natDegree - d_min) h.leadingCoeff * f
                   have hrP : r ∈ P' := P'.sub_mem (P'.mul_mem_left _ hh) (P'.mul_mem_left _ hfP)
@@ -19107,7 +19086,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                       (Polynomial.C a ^ k * Polynomial.monomial (h.natDegree - d_min) h.leadingCoeff) * f := by
                     dsimp only [r]; rw [pow_succ]; ring
                   rw [heq]
-                  exact I₁.add_mem hk (Ideal.mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)))
+                  exact I₁.add_mem hk (mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)))
             let M_I1 := FGGradedMod.quotIdeal (GB.polyGrading (w 0)) hI₁_hom
             let K_sub : Submodule (Polynomial B) M_I1.carrier :=
               Submodule.map (Ideal.Quotient.mkₐ (Polynomial B) I₁).toLinearMap P'
@@ -19122,15 +19101,15 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
             have hK_ann : ∃ K : ℕ, Polynomial.C a ^ K ∈ Module.annihilator (Polynomial B) (M_I1.sub hK_hom).carrier := by
               obtain ⟨s, hs⟩ := (inferInstance : IsNoetherianRing (Polynomial B)).noetherian P'
               choose ks hks using fun p : s => hpseudo p.1.natDegree p.1 (hs ▸ Ideal.subset_span p.2) le_rfl
-              let K : ℕ := Finset.univ.sup ks
+              let K : ℕ := univ.sup ks
               refine ⟨K, ?_⟩
               rw [Module.mem_annihilator]; rintro ⟨q, ⟨p, hp, rfl⟩⟩; apply Subtype.ext
               change Ideal.Quotient.mk I₁ (Polynomial.C a ^ K * p) = 0
               rw [Ideal.Quotient.eq_zero_iff_mem]
               rw [← hs] at hp
-              refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
+              refine span_induction ?_ ?_ ?_ ?_ hp
               · intro x hx
-                have hle : ks ⟨x, hx⟩ ≤ K := Finset.le_sup (f := ks) (Finset.mem_univ (⟨x, hx⟩ : s))
+                have hle : ks ⟨x, hx⟩ ≤ K := Finset.le_sup (f := ks) (mem_univ (⟨x, hx⟩ : s))
                 rw [show K = (K - ks ⟨x, hx⟩) + ks ⟨x, hx⟩ by omega, pow_add, mul_assoc]
                 exact I₁.mul_mem_left _ (hks ⟨x, hx⟩)
               · rw [mul_zero]; exact I₁.zero_mem
@@ -19149,7 +19128,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                   rw [Ideal.Quotient.eq_zero_iff_mem]
                   exact ⟨fun hp => ⟨p, hp, rfl⟩, fun ⟨r, hr, hreq⟩ => by
                     simpa using P'.add_mem (hI₁_le ((Ideal.Quotient.eq).mp hreq.symm)) hr⟩
-                let eP := (Submodule.quotEquivOfEq K_sub (LinearMap.ker πP) hπP_ker.symm).trans
+                let eP := (quotEquivOfEq K_sub (LinearMap.ker πP) hπP_ker.symm).trans
                   (LinearMap.quotKerEquivOfSurjective πP fun x => by
                     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x; exact ⟨Ideal.Quotient.mk I₁ p, rfl⟩)
                 refine G0.mk_eq_of_iso eP ?_; rintro g _ ⟨_, ⟨p, hp, rfl⟩, rfl⟩; exact ⟨p, hp, rfl⟩
@@ -19191,7 +19170,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q; apply Subtype.ext
                   change Ideal.Quotient.mk I₁ (Polynomial.C b * r) = 0
                   rw [Ideal.Quotient.eq_zero_iff_mem]
-                  exact Ideal.mul_mem_right r I₁ (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hb))
+                  exact Ideal.mul_mem_right r I₁ (mem_sup_left (mem_map_of_mem _ hb))
                 · intro heq
                   rcases hK_ann with ⟨K, hK⟩
                   exact ha_notQ (heq ▸ hP''_pr.mem_of_pow_mem K (hP''_ann hK))
@@ -19265,7 +19244,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
                   apply ne_of_lt hQ_lt
                   apply le_antisymm (le_of_lt hQ_lt)
                   intro b hb
-                  have h0 : Ideal.Quotient.mk Q b ∈ Qbar := Ideal.mem_map_of_mem _ hb
+                  have h0 : Ideal.Quotient.mk Q b ∈ Qbar := mem_map_of_mem _ hb
                   rw [hbot, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem] at h0
                   exact h0
                 have hdrop := trdegNat_quotient_add_one_le (k := k) Qbar hQbar_ne
@@ -19288,7 +19267,7 @@ theorem sigmaMvPoly_mem_ideal_pow_of_trdeg {k : Type u} [Field k] (hord : HasOrd
           rcases (Ideal.mem_map_iff_of_surjective _ e.surjective).mp hp with ⟨q, hq, rfl⟩
           change e ((G0k.mvPolyGrading w).comp (e.symm (e q)) g) ∈ P'
           rw [e.symm_apply_apply]
-          exact Ideal.mem_map_of_mem _ (hP_hom q hq g)
+          exact mem_map_of_mem _ (hP_hom q hq g)
         rwa [mvPolyGrading_finSucc_eq G0k w] at hcomp_tr
       have hiso_P : iso (G0.mk (FGGradedMod.quotIdeal (G0k.mvPolyGrading w) hP_hom)) =
           G0.mk (FGGradedMod.quotIdeal (GB.polyGrading (w 0)) hP'_hom) := by
@@ -19419,22 +19398,22 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
     dsimp only [smulShift]
     rw [← Finsupp.sum_add]
     refine Finsupp.sum_congr fun h _ => ?_
-    rw [Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by rw [smul_add, Finsupp.single_add])]
+    rw [sum_add_index' (fun _ => by simp) (fun _ _ _ => by rw [smul_add, Finsupp.single_add])]
   have hsmul_zero_left : ∀ F, smulShift 0 F = 0 := fun F => by simp [smulShift]
   have hsmul_add_left : ∀ b₁ b₂ F, smulShift (b₁ + b₂) F = smulShift b₁ F + smulShift b₂ F := fun b₁ b₂ F => by
     dsimp only [smulShift]
-    rw [map_add, Finsupp.sum_add_index' (fun _ => by simp) (fun _ a c => by
+    rw [map_add, sum_add_index' (fun _ => by simp) (fun _ a c => by
       rw [← Finsupp.sum_add]
       refine Finsupp.sum_congr fun g _ => by rw [add_smul, Finsupp.single_add])]
   have hsmul_one : ∀ F, smulShift 1 F = F := fun F => by
     dsimp only [smulShift]
-    rw [GB.comp_of_mem GB.one_mem, Finsupp.sum_single_index (by simp)]
+    rw [GB.comp_of_mem GB.one_mem, sum_single_index (by simp)]
     simp only [zero_add, one_smul]
     exact Finsupp.sum_single F
   have hsmul_single : ∀ {h : Γ} {bh : B} (_ : bh ∈ GB.piece h) (F : Γ →₀ (A ⊗[B] N)),
       smulShift bh F = F.sum fun g x => Finsupp.single (h + g) (bh • x) := fun {h bh} hbh F => by
     dsimp only [smulShift]
-    rw [GB.comp_of_mem hbh, Finsupp.sum_single_index (by simp)]
+    rw [GB.comp_of_mem hbh, sum_single_index (by simp)]
   have hsmul_mul : ∀ b₁ b₂ F, smulShift (b₁ * b₂) F = smulShift b₁ (smulShift b₂ F) := by
     intro b₁ b₂ F
     have hb₁ := GB.sum_comp b₁
@@ -19443,22 +19422,22 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
         smulShift (∑ h ∈ s, f h) G = ∑ h ∈ s, smulShift (f h) G := by
       intro s f G; induction s using Finset.induction_on with
       | empty => simp [hsmul_zero_left]
-      | @insert h s hh ih => rw [Finset.sum_insert hh, Finset.sum_insert hh, hsmul_add_left, ih]
+      | @insert h s hh ih => rw [sum_insert hh, sum_insert hh, hsmul_add_left, ih]
     have hlin2 : ∀ (b : B) (s : Finset Γ) (f : Γ → (Γ →₀ (A ⊗[B] N))),
         smulShift b (∑ h ∈ s, f h) = ∑ h ∈ s, smulShift b (f h) := by
       intro b s f; induction s using Finset.induction_on with
       | empty => simp [hsmul_zero_right]
-      | @insert h s hh ih => rw [Finset.sum_insert hh, Finset.sum_insert hh, hsmul_add_right, ih]
-    conv_lhs => rw [← hb₁, ← hb₂, Finsupp.sum, Finsupp.sum, Finset.sum_mul, hlin1]
+      | @insert h s hh ih => rw [sum_insert hh, sum_insert hh, hsmul_add_right, ih]
+    conv_lhs => rw [← hb₁, ← hb₂, Finsupp.sum, Finsupp.sum, sum_mul, hlin1]
     conv_rhs => rw [← hb₁, ← hb₂, Finsupp.sum, Finsupp.sum, hlin1, hlin1]
-    refine Finset.sum_congr rfl fun h₁ _ => ?_
-    rw [Finset.mul_sum, hlin1, hlin2]
-    refine Finset.sum_congr rfl fun h₂ _ => ?_
+    refine sum_congr rfl fun h₁ _ => ?_
+    rw [mul_sum, hlin1, hlin2]
+    refine sum_congr rfl fun h₂ _ => ?_
     rw [hsmul_single (GB.mul_mem (GB.comp_mem b₁ h₁) (GB.comp_mem b₂ h₂)),
       hsmul_single (GB.comp_mem b₂ h₂), hsmul_single (GB.comp_mem b₁ h₁)]
     rw [Finsupp.sum_sum_index (fun _ => by simp) (fun _ _ _ => by simp)]
     refine Finsupp.sum_congr fun g _ => ?_
-    rw [Finsupp.sum_single_index (by simp), add_assoc, mul_smul]
+    rw [sum_single_index (by simp), add_assoc, mul_smul]
   let instMod : Module B (ShiftFinsupp Γ (A ⊗[B] N)) :=
     { smul := smulShift
       one_smul := hsmul_one
@@ -19486,7 +19465,7 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
                 Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂))
             rw [← Finsupp.sum_add]
             refine Finsupp.sum_congr fun g₁ _ => ?_
-            rw [map_add, Finsupp.sum_add_index' (fun _ => by simp) (fun _ _ _ => by rw [TensorProduct.tmul_add, Finsupp.single_add])]
+            rw [map_add, sum_add_index' (fun _ => by simp) (fun _ _ _ => by rw [TensorProduct.tmul_add, Finsupp.single_add])]
           map_smul' := fun b n => by
             dsimp only [RingHom.id_apply]
             have hb := GB.sum_comp b
@@ -19498,15 +19477,15 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
               intro s f; induction s using Finset.induction_on with
               | empty => simp
               | @insert h s hh ih =>
-                rw [Finset.sum_insert hh, Finset.sum_insert hh, add_smul, ← ih, ← Finsupp.sum_add]
+                rw [sum_insert hh, sum_insert hh, add_smul, ← ih, ← Finsupp.sum_add]
                 refine Finsupp.sum_congr fun g₁ _ => ?_
-                rw [map_add, Finsupp.sum_add_index' (fun _ => by simp)
+                rw [map_add, sum_add_index' (fun _ => by simp)
                   (fun _ _ _ => by rw [TensorProduct.tmul_add, Finsupp.single_add])]
             have hlin_s : ∀ (s : Finset Γ) (f : Γ → B) (F : Γ →₀ (A ⊗[B] N)),
                 smulShift (∑ h ∈ s, f h) F = ∑ h ∈ s, smulShift (f h) F := by
               intro s f F; induction s using Finset.induction_on with
               | empty => simp [hsmul_zero_left]
-              | @insert h s hh ih => rw [Finset.sum_insert hh, Finset.sum_insert hh, hsmul_add_left, ih]
+              | @insert h s hh ih => rw [sum_insert hh, sum_insert hh, hsmul_add_left, ih]
             have hb' : b = ∑ h ∈ (GB.comp b).support, GB.comp b h := (GB.sum_comp b).symm
             change ((GA.comp a).sum fun g₁ a₁ => (Ng.comp (b • n)).sum fun g₂ n₂ =>
                 Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂)) =
@@ -19514,7 +19493,7 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
                 Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂))
             conv_lhs => rw [hb', hlin_b]
             conv_rhs => rw [hb', hlin_s]
-            refine Finset.sum_congr rfl fun h _ => ?_
+            refine sum_congr rfl fun h _ => ?_
             rw [hsmul_single (GB.comp_mem b h)]
             rw [Finsupp.sum_sum_index (fun _ => by simp) (fun _ _ _ => by simp)]
             refine Finsupp.sum_congr fun g₁ _ => ?_
@@ -19522,22 +19501,22 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
             have hcomp_smul : Ng.comp (GB.comp b h • n) =
                 (Ng.comp n).sum fun g₂ n₂ => Finsupp.single (h + g₂) (GB.comp b h • n₂) := by
               ext g₂
-              rw [Ng.comp_smul_piece_left (GB.comp_mem b h), Finsupp.sum, Finsupp.finsetSum_apply]
+              rw [Ng.comp_smul_piece_left (GB.comp_mem b h), Finsupp.sum, finsetSum_apply]
               by_cases hm : g₂ - h ∈ (Ng.comp n).support
-              · rw [Finset.sum_eq_single (g₂ - h)]
+              · rw [sum_eq_single (g₂ - h)]
                 · simp [add_sub_cancel]
                 · intro g' _ hne
                   have : h + g' ≠ g₂ := fun heq => hne (eq_sub_of_add_eq' heq)
-                  simp [Finsupp.single_eq_of_ne this.symm]
+                  simp [single_eq_of_ne this.symm]
                 · intro hnot; exact absurd hm hnot
               · rw [Finsupp.notMem_support_iff.mp hm, smul_zero]
-                symm; refine Finset.sum_eq_zero fun g' hg' => ?_
+                symm; refine sum_eq_zero fun g' hg' => ?_
                 have : h + g' ≠ g₂ := fun heq => hm (eq_sub_of_add_eq' heq ▸ hg')
-                simp [Finsupp.single_eq_of_ne this.symm]
+                simp [single_eq_of_ne this.symm]
             rw [hcomp_smul, Finsupp.sum_sum_index (fun _ => by simp)
               (fun _ _ _ => by rw [TensorProduct.tmul_add, Finsupp.single_add])]
             refine Finsupp.sum_congr fun g₂ _ => ?_
-            rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
+            rw [sum_single_index (by simp), sum_single_index (by simp)]
             rw [show g₁ + (h + g₂) = h + (g₁ + g₂) by abel, TensorProduct.tmul_smul] }
       map_add' := fun a₁ a₂ => by
         refine LinearMap.ext fun n => ?_
@@ -19547,7 +19526,7 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
             Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂)) +
           ((GA.comp a₂).sum fun g₁ a₁ => (Ng.comp n).sum fun g₂ n₂ =>
             Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂))
-        rw [map_add, Finsupp.sum_add_index' (fun _ => by simp) (fun _ x y => by
+        rw [map_add, sum_add_index' (fun _ => by simp) (fun _ x y => by
           rw [← Finsupp.sum_add]
           refine Finsupp.sum_congr fun g₂ _ => by rw [TensorProduct.add_tmul, Finsupp.single_add])]
       map_smul' := fun b a => by
@@ -19566,42 +19545,42 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
           intro s f; induction s using Finset.induction_on with
           | empty => simp
           | @insert h s hh ih =>
-            rw [Finset.sum_insert hh, Finset.sum_insert hh, add_smul, map_add, ← ih,
-              Finsupp.sum_add_index' (fun _ => by simp) (fun _ x y => by
+            rw [sum_insert hh, sum_insert hh, add_smul, map_add, ← ih,
+              sum_add_index' (fun _ => by simp) (fun _ x y => by
                 rw [← Finsupp.sum_add]
                 refine Finsupp.sum_congr fun g₂ _ => by rw [TensorProduct.add_tmul, Finsupp.single_add])]
         have hlin_s : ∀ (s : Finset Γ) (f : Γ → B) (F : Γ →₀ (A ⊗[B] N)),
             smulShift (∑ h ∈ s, f h) F = ∑ h ∈ s, smulShift (f h) F := by
           intro s f F; induction s using Finset.induction_on with
           | empty => simp [hsmul_zero_left]
-          | @insert h s hh ih => rw [Finset.sum_insert hh, Finset.sum_insert hh, hsmul_add_left, ih]
+          | @insert h s hh ih => rw [sum_insert hh, sum_insert hh, hsmul_add_left, ih]
         conv_lhs => rw [hb', hlin_b]
         conv_rhs => rw [hb', hlin_s]
-        refine Finset.sum_congr rfl fun h _ => ?_
+        refine sum_congr rfl fun h _ => ?_
         rw [hsmul_single (GB.comp_mem b h), Finsupp.sum_sum_index (fun _ => by simp) (fun _ _ _ => by simp)]
         have hcomp_a : GA.comp (GB.comp b h • a) =
             (GA.comp a).sum fun g₁ a₁ => Finsupp.single (h + g₁) (GB.comp b h • a₁) := by
           ext g₁
           rw [Algebra.smul_def, GA.comp_mul_piece_left (hBA h _ (GB.comp_mem b h)),
-            Finsupp.sum, Finsupp.finsetSum_apply]
+            Finsupp.sum, finsetSum_apply]
           by_cases hm : g₁ - h ∈ (GA.comp a).support
-          · rw [Finset.sum_eq_single (g₁ - h)]
+          · rw [sum_eq_single (g₁ - h)]
             · simp [add_sub_cancel, Algebra.smul_def]
             · intro g' _ hne
               have : h + g' ≠ g₁ := fun heq => hne (eq_sub_of_add_eq' heq)
-              simp [Finsupp.single_eq_of_ne this.symm]
+              simp [single_eq_of_ne this.symm]
             · intro hnot; exact absurd hm hnot
           · rw [Finsupp.notMem_support_iff.mp hm, mul_zero]
-            symm; refine Finset.sum_eq_zero fun g' hg' => ?_
+            symm; refine sum_eq_zero fun g' hg' => ?_
             have : h + g' ≠ g₁ := fun heq => hm (eq_sub_of_add_eq' heq ▸ hg')
-            simp [Finsupp.single_eq_of_ne this.symm]
+            simp [single_eq_of_ne this.symm]
         rw [hcomp_a, Finsupp.sum_sum_index (fun _ => by simp) (fun _ x y => by
           rw [← Finsupp.sum_add]
           refine Finsupp.sum_congr fun g₂ _ => by rw [TensorProduct.add_tmul, Finsupp.single_add])]
         refine Finsupp.sum_congr fun g₁ _ => ?_
-        rw [Finsupp.sum_single_index (by simp), Finsupp.sum_sum_index (fun _ => by simp) (fun _ _ _ => by simp)]
+        rw [sum_single_index (by simp), Finsupp.sum_sum_index (fun _ => by simp) (fun _ _ _ => by simp)]
         refine Finsupp.sum_congr fun g₂ _ => ?_
-        rw [Finsupp.sum_single_index (by simp), add_assoc, TensorProduct.smul_tmul'] }
+        rw [sum_single_index (by simp), add_assoc, TensorProduct.smul_tmul'] }
   let compLin : (A ⊗[B] N) →ₗ[B] ShiftFinsupp Γ (A ⊗[B] N) := TensorProduct.lift compBilin
   let compHom : (A ⊗[B] N) →+ (Γ →₀ (A ⊗[B] N)) :=
     { toFun := fun x => compLin x
@@ -19631,21 +19610,21 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
         | tmul a n =>
           change ((GA.comp a).sum fun g₁ a₁ => (Ng.comp n).sum fun g₂ n₂ =>
             Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂)) g ∈ pieceSub g
-          rw [Finsupp.sum, Finsupp.finsetSum_apply]
+          rw [Finsupp.sum, finsetSum_apply]
           refine (pieceSub g).sum_mem fun g₁ _ => ?_
-          rw [Finsupp.sum, Finsupp.finsetSum_apply]
+          rw [Finsupp.sum, finsetSum_apply]
           refine (pieceSub g).sum_mem fun g₂ _ => ?_
           by_cases heq : g₁ + g₂ = g
-          · rw [heq, Finsupp.single_eq_same]
+          · rw [heq, single_eq_same]
             exact AddSubgroup.subset_closure ⟨g₁, g₂, GA.comp a g₁, Ng.comp n g₂, heq,
               GA.comp_mem a g₁, Ng.comp_mem n g₂, rfl⟩
-          · rw [Finsupp.single_eq_of_ne (Ne.symm heq)]; exact (pieceSub g).zero_mem
+          · rw [single_eq_of_ne (Ne.symm heq)]; exact (pieceSub g).zero_mem
       sum_comp := by
         intro x
         induction x using TensorProduct.induction_on with
         | zero => simp
         | add u v ihu ihv =>
-          rw [map_add, Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ihu, ihv]
+          rw [map_add, sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ihu, ihv]
         | tmul a n =>
           change (((GA.comp a).sum fun g₁ a₁ => (Ng.comp n).sum fun g₂ n₂ =>
             Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂)).sum fun _ v => v) = a ⊗ₜ[B] n
@@ -19655,7 +19634,7 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
               GA.comp a g₁ ⊗ₜ[B] n := fun g₁ => by
             rw [Finsupp.sum_sum_index (fun _ => rfl) (fun _ _ _ => rfl), Finsupp.sum]
             have hsi : ∀ g₂, (Finsupp.single (g₁ + g₂) (GA.comp a g₁ ⊗ₜ[B] Ng.comp n g₂)).sum (fun _ v => v) =
-                GA.comp a g₁ ⊗ₜ[B] Ng.comp n g₂ := fun _ => Finsupp.sum_single_index rfl
+                GA.comp a g₁ ⊗ₜ[B] Ng.comp n g₂ := fun _ => sum_single_index rfl
             simp_rw [hsi]
             rw [← TensorProduct.tmul_sum]
             change GA.comp a g₁ ⊗ₜ[B] ((Ng.comp n).sum fun _ v => v) = _
@@ -19672,8 +19651,8 @@ noncomputable def tensorModGrading {N : Type u} [AddCommGroup N] [Module B N]
           change ((GA.comp a).sum fun g₁ a₁ => (Ng.comp n).sum fun g₂ n₂ =>
             Finsupp.single (g₁ + g₂) (a₁ ⊗ₜ[B] n₂)) = Finsupp.single g (a ⊗ₜ[B] n)
           rw [GA.comp_of_mem ha, Ng.comp_of_mem hn,
-            Finsupp.sum_single_index (by simp [Finsupp.sum]),
-            Finsupp.sum_single_index (by simp), hsum]
+            sum_single_index (by simp [Finsupp.sum]),
+            sum_single_index (by simp), hsum]
         · simp
         · intro u v _ _ hu hv; rw [map_add, hu, hv, Finsupp.single_add]
         · intro u _ hu; rw [map_neg, hu, Finsupp.single_neg] }
@@ -19690,7 +19669,7 @@ noncomputable def tensorFGMod (N : FGGradedMod GB) : FGGradedMod GA where
     | tmul a n =>
       have hn : n ∈ Submodule.span B (s : Set N.carrier) := hs.symm ▸ Submodule.mem_top
       have h1 : (1 : A) ⊗ₜ[B] n ∈ Submodule.span A (s.image (fun m => (1 : A) ⊗ₜ[B] m) : Set (A ⊗[B] N.carrier)) := by
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hn
+        refine span_induction ?_ ?_ ?_ ?_ hn
         · intro y hy; exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy))
         · simp
         · intro y₁ y₂ _ _ h₁ h₂; rw [TensorProduct.tmul_add]; exact Submodule.add_mem _ h₁ h₂
@@ -19883,14 +19862,14 @@ noncomputable def pullbackLocallyFree [IsNoetherianRing A]
               exact hk
             exact ⟨k, hk'⟩
           choose ks hks using hex_k
-          let m : ℕ := Finset.univ.sup ks
+          let m : ℕ := univ.sup ks
           refine ⟨m, ?_⟩
           rw [Module.mem_annihilator]; intro y
           have hy : y ∈ Submodule.span A (s : Set (M₁.sub hK_hom).carrier) := hs.symm ▸ Submodule.mem_top
-          refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
+          refine span_induction ?_ ?_ ?_ ?_ hy
           · intro z hz
             apply Subtype.ext
-            have hle : ks ⟨z, hz⟩ ≤ m := Finset.le_sup (f := ks) (Finset.mem_univ (⟨z, hz⟩ : s))
+            have hle : ks ⟨z, hz⟩ ≤ m := Finset.le_sup (f := ks) (mem_univ (⟨z, hz⟩ : s))
             change (a_i ^ m) • z.1 = 0
             rw [show m = (m - ks ⟨z, hz⟩) + ks ⟨z, hz⟩ by omega, pow_add, mul_smul, hks ⟨z, hz⟩, smul_zero]
           · simp
@@ -19908,14 +19887,14 @@ noncomputable def pullbackLocallyFree [IsNoetherianRing A]
             intro S; induction S using Finset.induction_on with
             | empty => simp
             | @insert i S hi ih =>
-              rw [Finset.sum_insert hi, Finset.coe_insert, Set.image_insert_eq,
+              rw [sum_insert hi, Finset.coe_insert, Set.image_insert_eq,
                 Ideal.span_insert, ← Ideal.add_eq_sup, add_assoc]
               refine le_trans (ideal_add_pow_le _ _ (ms i) ((∑ j ∈ S, ms j) + 1)) ?_
               rw [Ideal.add_eq_sup]
               refine sup_le ?_ ih
               rw [Ideal.span_singleton_pow, Ideal.span_le, Set.singleton_subset_iff]
               exact hJ i
-          simpa [M_exp, Set.image_univ] using hind Finset.univ
+          simpa [M_exp, Set.image_univ] using hind univ
         exact hpow_le _ hms
       have hdiff : G0.mk M₂ - (G0.mk M₁ + G0.mk M₃) ∈ T_bad := by
         have heq : G0.mk M₂ - (G0.mk M₁ + G0.mk M₃) = - G0.mk (M₁.sub hK_hom) := by
@@ -20012,7 +19991,7 @@ lemma pullbackLocallyFree_quotIdeal [IsNoetherianRing A]
           rintro _ ⟨q, hq, rfl⟩
           rw [← GB.sum_comp q, Finsupp.sum, map_sum]
           refine Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨GB.comp q g, hQ q hq g, g, GB.comp_mem q g, rfl⟩
-        · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact Ideal.mem_map_of_mem _ hq
+        · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact mem_map_of_mem _ hq
       rw [hspan]
       exact GA.isHomogIdeal_span fun s hs => by rcases hs with ⟨q, _, g, hqg, rfl⟩; exact ⟨g, hBA g q hqg⟩
     pullbackLocallyFree GB GA hBA Δ I_bad hI_bad hflat (G0.mk (FGGradedMod.quotIdeal GB hQ)) =
@@ -20035,7 +20014,7 @@ lemma pullbackLocallyFree_quotIdeal [IsNoetherianRing A]
             rw [LinearMap.mem_ker]
             change Ideal.Quotient.mk QA (a * algebraMap B A b) = 0
             rw [Ideal.Quotient.eq_zero_iff_mem]
-            exact Ideal.mul_mem_left QA a (Ideal.mem_map_of_mem _ hb))
+            exact Ideal.mul_mem_left QA a (mem_map_of_mem _ hb))
       map_add' := fun a₁ a₂ => by
         apply LinearMap.ext; intro q; obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective q
         change Ideal.Quotient.mk QA ((a₁ + a₂) * algebraMap B A b) =
@@ -20073,7 +20052,7 @@ lemma pullbackLocallyFree_quotIdeal [IsNoetherianRing A]
         rw [LinearMap.mem_ker]
         change x ⊗ₜ[B] (1 : B ⧸ Q) = 0
         rw [show QA = Ideal.span (algebraMap B A '' (Q : Set B)) from rfl] at hx
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+        refine span_induction ?_ ?_ ?_ ?_ hx
         · rintro _ ⟨q, hq, rfl⟩
           have h1 : algebraMap B A q ⊗ₜ[B] (1 : B ⧸ Q) = (1 : A) ⊗ₜ[B] (q • (1 : B ⧸ Q)) := by
             rw [← TensorProduct.smul_tmul, Algebra.smul_def, mul_one]
@@ -20174,7 +20153,7 @@ lemma filtR_mul_mem {m n : ℕ} {a b : R} (ha : a ∈ S.filtR m) (hb : b ∈ S.f
   classical
   intro g d hd
   have ha_sum := S.Gz.sum_comp a
-  rw [← ha_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply] at hd
+  rw [← ha_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply] at hd
   obtain ⟨⟨g₁, d₁⟩, h1_supp, h1_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hd
   rw [S.Gz.comp_mul_piece_left (S.Gz.comp_mem a (g₁, d₁))] at h1_ne
   have ha1 : S.Gz.comp a (g₁, d₁) ≠ 0 := Finsupp.mem_support_iff.mp h1_supp
@@ -20187,7 +20166,7 @@ lemma exists_mem_filtR (r : R) : ∃ n : ℕ, r ∈ S.filtR n := by
   let s_m : Finset ℕ := (S.Gz.comp r).support.image fun p => p.2.toNat
   refine ⟨s_m.sup id, fun g m hm => ?_⟩
   have hm_nonneg : 0 ≤ m := by by_contra hlt; push Not at hlt; exact hm (S.hnonneg r g m hlt)
-  have hmem : m.toNat ∈ s_m := Finset.mem_image.mpr ⟨(g, m), Finsupp.mem_support_iff.mpr hm, rfl⟩
+  have hmem : m.toNat ∈ s_m := mem_image.mpr ⟨(g, m), Finsupp.mem_support_iff.mpr hm, rfl⟩
   have hle : m.toNat ≤ s_m.sup id := Finset.le_sup (f := id) hmem
   omega
 noncomputable def zComp (r : R) (m : ℤ) : R :=
@@ -20196,7 +20175,7 @@ lemma zComp_comp (r : R) (m : ℤ) (g : Γ) (m' : ℤ) :
     S.Gz.comp (S.zComp r m) (g, m') = if m' = m then S.Gz.comp r (g, m) else 0 := by
   classical
   unfold zComp
-  rw [map_sum, Finsupp.finsetSum_apply]
+  rw [map_sum, finsetSum_apply]
   have hterm : ∀ p : Γ × ℤ, S.Gz.comp (S.Gz.comp r p) (g, m') =
       if p = (g, m') then S.Gz.comp r p else 0 := fun p => by
     rw [S.Gz.comp_apply_of_mem (S.Gz.comp_mem r p)]
@@ -20207,20 +20186,20 @@ lemma zComp_comp (r : R) (m : ℤ) (g : Γ) (m' : ℤ) :
   by_cases hm : m' = m
   · subst hm; simp only [↓reduceIte]
     by_cases hgm : (g, m') ∈ (S.Gz.comp r).support
-    · rw [Finset.sum_eq_single (g, m')]
+    · rw [sum_eq_single (g, m')]
       · simp
       · intro p _ hne; simp [hne]
       · intro hnot
         have hmem : (g, m') ∈ (S.Gz.comp r).support.filter (fun p => p.2 = m') :=
-          Finset.mem_filter.mpr ⟨hgm, rfl⟩
+          mem_filter.mpr ⟨hgm, rfl⟩
         exact absurd hmem hnot
     · rw [Finsupp.notMem_support_iff.mp hgm]
-      refine Finset.sum_eq_zero fun p hp => ?_
-      have : p ≠ (g, m') := fun heq => hgm (heq ▸ (Finset.mem_filter.mp hp).1)
+      refine sum_eq_zero fun p hp => ?_
+      have : p ≠ (g, m') := fun heq => hgm (heq ▸ (mem_filter.mp hp).1)
       simp [this]
   · simp only [hm, ↓reduceIte]
-    refine Finset.sum_eq_zero fun p hp => ?_
-    have hp2 : p.2 = m := (Finset.mem_filter.mp hp).2
+    refine sum_eq_zero fun p hp => ?_
+    have hp2 : p.2 = m := (mem_filter.mp hp).2
     have : p ≠ (g, m') := fun heq => hm (by rw [← hp2, heq])
     simp [this]
 lemma zComp_add (a b : R) (m : ℤ) : S.zComp (a + b) m = S.zComp a m + S.zComp b m := by
@@ -20238,8 +20217,8 @@ lemma zComp_mul_top {m n : ℕ} {a b : R} (ha : a ∈ S.filtR m) (hb : b ∈ S.f
   · subst hd; simp only [↓reduceIte]
     have ha_sum := S.Gz.sum_comp a
     have hza_sum := S.Gz.sum_comp (S.zComp a m)
-    conv_lhs => rw [← ha_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply]
-    conv_rhs => rw [← hza_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply]
+    conv_lhs => rw [← ha_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply]
+    conv_rhs => rw [← hza_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply]
     have hterm_l : ∀ p ∈ (S.Gz.comp a).support,
         S.Gz.comp (S.Gz.comp a p * b) (g, ((m + n : ℕ) : ℤ)) =
           S.Gz.comp a p * S.Gz.comp b (g - p.1, ((m + n : ℕ) : ℤ) - p.2) := fun p _ =>
@@ -20248,7 +20227,7 @@ lemma zComp_mul_top {m n : ℕ} {a b : R} (ha : a ∈ S.filtR m) (hb : b ∈ S.f
         S.Gz.comp (S.Gz.comp (S.zComp a m) p * S.zComp b n) (g, ((m + n : ℕ) : ℤ)) =
           S.Gz.comp (S.zComp a m) p * S.Gz.comp (S.zComp b n) (g - p.1, ((m + n : ℕ) : ℤ) - p.2) := fun p _ =>
       S.Gz.comp_mul_piece_left (S.Gz.comp_mem (S.zComp a m) p) (S.zComp b n) (g, ((m + n : ℕ) : ℤ))
-    rw [Finset.sum_congr rfl hterm_l, Finset.sum_congr rfl hterm_r]
+    rw [sum_congr rfl hterm_l, sum_congr rfl hterm_r]
     have hsupp_sub : (S.Gz.comp (S.zComp a m)).support ⊆ (S.Gz.comp a).support := by
       intro ⟨g₁, d₁⟩ h
       rw [Finsupp.mem_support_iff, zComp_comp] at h
@@ -20256,7 +20235,7 @@ lemma zComp_mul_top {m n : ℕ} {a b : R} (ha : a ∈ S.filtR m) (hb : b ∈ S.f
       · subst hdm; exact Finsupp.mem_support_iff.mpr h
       · exact absurd rfl h
     symm
-    refine (Finset.sum_subset hsupp_sub ?_).trans (Finset.sum_congr rfl ?_)
+    refine (sum_subset hsupp_sub ?_).trans (sum_congr rfl ?_)
     · intro ⟨g₁, d₁⟩ _ hnot
       rw [Finsupp.notMem_support_iff.mp hnot, zero_mul]
     · intro ⟨g₁, d₁⟩ h1
@@ -20273,8 +20252,8 @@ lemma zComp_mul_top {m n : ℕ} {a b : R} (ha : a ∈ S.filtR m) (hb : b ∈ S.f
   · simp only [hd, ↓reduceIte]
     symm
     have hsum := S.Gz.sum_comp (S.zComp a m)
-    rw [← hsum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply]
-    refine Finset.sum_eq_zero fun ⟨g₁, d₁⟩ h1 => ?_
+    rw [← hsum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply]
+    refine sum_eq_zero fun ⟨g₁, d₁⟩ h1 => ?_
     rw [S.Gz.comp_mul_piece_left (S.Gz.comp_mem (S.zComp a m) (g₁, d₁))]
     have h1' : d₁ = m := by
       rw [Finsupp.mem_support_iff, zComp_comp] at h1
@@ -20391,62 +20370,62 @@ lemma reesAlg_finiteType : Algebra.FiniteType k S.ReesAlg := by
     · intro a b _ _ ha hb m
       have hmul_z : S.zComp (a * b) m = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal m, S.zComp a x.1 * S.zComp b x.2 := by
         apply S.Gz.ext_comp; rintro ⟨g, d⟩
-        rw [zComp_comp, map_sum, Finsupp.finsetSum_apply]
+        rw [zComp_comp, map_sum, finsetSum_apply]
         by_cases hd : d = m
         · subst hd; simp only [↓reduceIte]
           have ha_sum := S.Gz.sum_comp a
-          conv_lhs => rw [← ha_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply]
+          conv_lhs => rw [← ha_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply]
           have hterm_l : ∀ p ∈ (S.Gz.comp a).support,
               S.Gz.comp (S.Gz.comp a p * b) (g, (m : ℤ)) =
                 S.Gz.comp a p * S.Gz.comp b (g - p.1, (m : ℤ) - p.2) := fun p _ =>
             S.Gz.comp_mul_piece_left (S.Gz.comp_mem a p) b (g, (m : ℤ))
-          rw [Finset.sum_congr rfl hterm_l]
+          rw [sum_congr rfl hterm_l]
           have hterm_r : ∀ x ∈ Finset.HasAntidiagonal.antidiagonal m,
               S.Gz.comp (S.zComp a x.1 * S.zComp b x.2) (g, (m : ℤ)) =
                 ∑ p ∈ (S.Gz.comp a).support.filter (fun p => p.2 = (x.1 : ℤ)),
                   S.Gz.comp a p * S.Gz.comp b (g - p.1, (m : ℤ) - p.2) := fun x hx => by
             have hx_eq : x.1 + x.2 = m := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
             have hza_sum := S.Gz.sum_comp (S.zComp a x.1)
-            conv_lhs => rw [← hza_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply]
+            conv_lhs => rw [← hza_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply]
             have hsupp_eq : (S.Gz.comp (S.zComp a x.1)).support = (S.Gz.comp a).support.filter (fun p => p.2 = (x.1 : ℤ)) := by
-              ext ⟨g₁, d₁⟩; simp only [Finsupp.mem_support_iff, Finset.mem_filter, zComp_comp]
+              ext ⟨g₁, d₁⟩; simp only [Finsupp.mem_support_iff, mem_filter, zComp_comp]
               by_cases h1 : d₁ = x.1
               · subst h1; simp
               · simp [h1]
             rw [hsupp_eq]
-            refine Finset.sum_congr rfl fun ⟨g₁, d₁⟩ hp => ?_
-            have hd1 : d₁ = x.1 := (Finset.mem_filter.mp hp).2
+            refine sum_congr rfl fun ⟨g₁, d₁⟩ hp => ?_
+            have hd1 : d₁ = x.1 := (mem_filter.mp hp).2
             have hsub_eq : (m : ℤ) - d₁ = (x.2 : ℤ) := by
               rw [← hx_eq, Nat.cast_add]; omega
             rw [S.Gz.comp_mul_piece_left (S.Gz.comp_mem (S.zComp a x.1) (g₁, d₁))]
             change S.Gz.comp (S.zComp a x.1) (g₁, d₁) * S.Gz.comp (S.zComp b x.2) (g - g₁, (m : ℤ) - d₁) =
               S.Gz.comp a (g₁, d₁) * S.Gz.comp b (g - g₁, (m : ℤ) - d₁)
             rw [zComp_comp, if_pos hd1, zComp_comp, if_pos hsub_eq, hsub_eq, hd1]
-          rw [Finset.sum_congr rfl hterm_r, ← Finset.sum_biUnion (by
+          rw [sum_congr rfl hterm_r, ← Finset.sum_biUnion (by
             intro x _ y _ hne
             exact Finset.disjoint_left.mpr fun p h1 h2 => hne (by
-              have hx1 : p.2 = x.1 := (Finset.mem_filter.mp h1).2
-              have hy1 : p.2 = y.1 := (Finset.mem_filter.mp h2).2
+              have hx1 : p.2 = x.1 := (mem_filter.mp h1).2
+              have hy1 : p.2 = y.1 := (mem_filter.mp h2).2
               have hx_eq := Finset.HasAntidiagonal.mem_antidiagonal.mp ‹x ∈ Finset.HasAntidiagonal.antidiagonal m›
               have hy_eq := Finset.HasAntidiagonal.mem_antidiagonal.mp ‹y ∈ Finset.HasAntidiagonal.antidiagonal m›
               exact Prod.ext (by omega) (by omega)))]
           symm
-          refine Finset.sum_subset (fun p hp => by
-            rcases Finset.mem_biUnion.mp hp with ⟨_, _, hpf⟩; exact (Finset.mem_filter.mp hpf).1) ?_
+          refine sum_subset (fun p hp => by
+            rcases Finset.mem_biUnion.mp hp with ⟨_, _, hpf⟩; exact (mem_filter.mp hpf).1) ?_
           intro ⟨g₁, d₁⟩ hp hnot
           have hd1_nn : 0 ≤ d₁ := by by_contra hlt; push Not at hlt; exact (Finsupp.mem_support_iff.mp hp) (S.hnonneg a g₁ d₁ hlt)
           by_cases hle : d₁ ≤ m
           · exfalso; apply hnot
             refine Finset.mem_biUnion.mpr ⟨(d₁.toNat, m - d₁.toNat), Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega),
-              Finset.mem_filter.mpr ⟨hp, by omega⟩⟩
+              mem_filter.mpr ⟨hp, by omega⟩⟩
           · have hb0 : S.Gz.comp b (g - g₁, (m : ℤ) - d₁) = 0 := S.hnonneg b (g - g₁) ((m : ℤ) - d₁) (by omega)
             rw [hb0, mul_zero]
         · simp only [hd, ↓reduceIte]; symm
-          refine Finset.sum_eq_zero fun x hx => ?_
+          refine sum_eq_zero fun x hx => ?_
           have hx_eq := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
           have hza_sum := S.Gz.sum_comp (S.zComp a x.1)
-          rw [← hza_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply]
-          refine Finset.sum_eq_zero fun ⟨g₁, d₁⟩ hp => ?_
+          rw [← hza_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply]
+          refine sum_eq_zero fun ⟨g₁, d₁⟩ hp => ?_
           rw [S.Gz.comp_mul_piece_left (S.Gz.comp_mem (S.zComp a x.1) (g₁, d₁))]
           have hd1 : d₁ = x.1 := by
             rw [Finsupp.mem_support_iff, zComp_comp] at hp; split_ifs at hp with h; exact h; exact absurd rfl hp
@@ -20461,7 +20440,7 @@ lemma reesAlg_finiteType : Algebra.FiniteType k S.ReesAlg := by
       change Polynomial.monomial m (S.zComp (a * b) ↑m) =
         ∑ x ∈ Finset.HasAntidiagonal.antidiagonal m, Polynomial.monomial x.1 (S.zComp a ↑x.1) * Polynomial.monomial x.2 (S.zComp b ↑x.2)
       rw [hmul_z, map_sum]
-      refine Finset.sum_congr rfl fun x hx => ?_
+      refine sum_congr rfl fun x hx => ?_
       rw [Polynomial.monomial_mul_monomial, Finset.HasAntidiagonal.mem_antidiagonal.mp hx]
   intro p _
   have hp_eq : p = ∑ n ∈ p.1.support, ∑ m ∈ Finset.range (n + 1),
@@ -20472,22 +20451,22 @@ lemma reesAlg_finiteType : Algebra.FiniteType k S.ReesAlg := by
     apply Subtype.ext
     rw [AddSubmonoidClass.coe_finsetSum]
     conv_lhs => rw [p.1.as_sum_support]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    refine sum_congr rfl fun n _ => ?_
     rw [AddSubmonoidClass.coe_finsetSum]
     have hcoeff : p.1.coeff n = ∑ m ∈ Finset.range (n + 1), S.zComp (p.1.coeff n) m := by
       apply S.Gz.ext_comp; rintro ⟨g, d⟩
-      rw [map_sum, Finsupp.finsetSum_apply]
+      rw [map_sum, finsetSum_apply]
       by_cases h0 : S.Gz.comp (p.1.coeff n) (g, d) = 0
-      · rw [h0]; symm; refine Finset.sum_eq_zero fun m _ => by rw [zComp_comp]; split_ifs with h; rw [← h, h0]; rfl
+      · rw [h0]; symm; refine sum_eq_zero fun m _ => by rw [zComp_comp]; split_ifs with h; rw [← h, h0]; rfl
       · have hd_nn : 0 ≤ d := by by_contra hlt; push Not at hlt; exact h0 (S.hnonneg _ g d hlt)
         have hd_le : d ≤ n := p.2 n g d h0
         have hd_eq : (d.toNat : ℤ) = d := Int.toNat_of_nonneg hd_nn
-        rw [Finset.sum_eq_single d.toNat]
+        rw [sum_eq_single d.toNat]
         · rw [zComp_comp, if_pos hd_eq.symm, hd_eq]
         · intro m _ hne; rw [zComp_comp, if_neg (by omega)]
         · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
     conv_lhs => rw [hcoeff, map_sum]
-    refine Finset.sum_congr rfl fun m hm => ?_
+    refine sum_congr rfl fun m hm => ?_
     have hmn : m ≤ n := by rw [Finset.mem_range] at hm; omega
     change Polynomial.monomial n _ = Polynomial.X ^ (n - m) * Polynomial.monomial m _
     rw [Polynomial.X_pow_eq_monomial, Polynomial.monomial_mul_monomial, one_mul, Nat.sub_add_cancel hmn]
@@ -20503,28 +20482,28 @@ lemma Gz_comp_G_comp (r : R) (g₀ g : Γ) (d : ℤ) :
     S.Gz.comp (S.G.comp r g₀) (g, d) = if g = g₀ then S.Gz.comp r (g, d) else 0 := by
   classical
   change S.Gz.comp ((Finsupp.mapDomain (AddMonoidHom.fst Γ ℤ) (S.Gz.comp r)) g₀) (g, d) = _
-  rw [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply, map_sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.mapDomain, Finsupp.sum, finsetSum_apply, map_sum, finsetSum_apply]
   by_cases hgg : g = g₀
   · subst hgg; simp only [↓reduceIte]
     by_cases hgd : (g, d) ∈ (S.Gz.comp r).support
-    · rw [Finset.sum_eq_single (g, d)]
+    · rw [sum_eq_single (g, d)]
       · change S.Gz.comp (Finsupp.single g (S.Gz.comp r (g, d)) g) (g, d) = _
-        rw [Finsupp.single_eq_same]; exact S.Gz.comp_self_of_mem (S.Gz.comp_mem r (g, d))
+        rw [single_eq_same]; exact S.Gz.comp_self_of_mem (S.Gz.comp_mem r (g, d))
       · intro q _ hne
-        rw [Finsupp.single_apply]
+        rw [single_apply]
         split_ifs
         · exact S.Gz.comp_ne_of_mem (S.Gz.comp_mem r q) hne
         · rw [map_zero, Finsupp.zero_apply]
       · intro hnot; exact absurd hgd hnot
     · rw [Finsupp.notMem_support_iff.mp hgd]
-      refine Finset.sum_eq_zero fun q hq => ?_
-      rw [Finsupp.single_apply]
+      refine sum_eq_zero fun q hq => ?_
+      rw [single_apply]
       split_ifs
       · exact S.Gz.comp_ne_of_mem (S.Gz.comp_mem r q) fun heq => hgd (heq ▸ hq)
       · rw [map_zero, Finsupp.zero_apply]
   · simp only [hgg, ↓reduceIte]
-    refine Finset.sum_eq_zero fun q _ => ?_
-    rw [Finsupp.single_apply]
+    refine sum_eq_zero fun q _ => ?_
+    rw [single_apply]
     split_ifs with hq1
     · exact S.Gz.comp_ne_of_mem (S.Gz.comp_mem r q) fun heq => hgg (by rw [← hq1, heq]; rfl)
     · rw [map_zero, Finsupp.zero_apply]
@@ -20548,46 +20527,46 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
       (compFun f p).1.coeff n = if (n : ℤ) = p.2 then S.G.comp (f.1.coeff n) p.1 else 0 := by
     intro f p n
     dsimp only [compFun]
-    rw [Finsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
+    rw [finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
     by_cases hnp : (n : ℤ) = p.2
     · simp only [hnp, ↓reduceIte]
       by_cases hn : n ∈ f.1.support
-      · rw [Finset.sum_eq_single n]
-        · rw [Finsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
+      · rw [sum_eq_single n]
+        · rw [finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
           by_cases hg : p.1 ∈ (S.G.comp (f.1.coeff n)).support
-          · rw [Finset.sum_eq_single p.1]
+          · rw [sum_eq_single p.1]
             · have heq : (p.1, (n : ℤ)) = p := Prod.ext rfl hnp
-              rw [heq, Finsupp.single_eq_same]; simp
+              rw [heq, single_eq_same]; simp
             · intro h₀ _ hne
               have : (h₀, (n : ℤ)) ≠ p := fun heq => hne (congrArg Prod.fst heq)
-              rw [Finsupp.single_eq_of_ne this.symm]; simp
+              rw [single_eq_of_ne this.symm]; simp
             · intro hnot; exact absurd hg hnot
           · rw [Finsupp.notMem_support_iff.mp hg]
-            refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+            refine sum_eq_zero fun h₀ hh₀ => ?_
             have : (h₀, (n : ℤ)) ≠ p := fun heq => hg ((congrArg Prod.fst heq) ▸ hh₀)
-            rw [Finsupp.single_eq_of_ne this.symm]; simp
+            rw [single_eq_of_ne this.symm]; simp
         · intro m _ hne
-          rw [Finsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
-          refine Finset.sum_eq_zero fun h₀ _ => ?_
+          rw [finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
+          refine sum_eq_zero fun h₀ _ => ?_
           have : (h₀, (m : ℤ)) ≠ p := fun heq => hne (by have := congrArg Prod.snd heq; omega)
-          rw [Finsupp.single_eq_of_ne this.symm]; simp
+          rw [single_eq_of_ne this.symm]; simp
         · intro hnot; exact absurd hn hnot
       · rw [Polynomial.notMem_support_iff.mp hn, map_zero, Finsupp.zero_apply]
-        refine Finset.sum_eq_zero fun m hm => ?_
+        refine sum_eq_zero fun m hm => ?_
         have hne : m ≠ n := fun heq => hn (heq ▸ hm)
-        rw [Finsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
-        refine Finset.sum_eq_zero fun h₀ _ => ?_
+        rw [finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
+        refine sum_eq_zero fun h₀ _ => ?_
         have : (h₀, (m : ℤ)) ≠ p := fun heq => hne (by have := congrArg Prod.snd heq; omega)
-        rw [Finsupp.single_eq_of_ne this.symm]; simp
+        rw [single_eq_of_ne this.symm]; simp
     · simp only [hnp, ↓reduceIte]
-      refine Finset.sum_eq_zero fun m _ => ?_
-      rw [Finsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
-      refine Finset.sum_eq_zero fun h₀ _ => ?_
+      refine sum_eq_zero fun m _ => ?_
+      rw [finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
+      refine sum_eq_zero fun h₀ _ => ?_
       by_cases heq : (h₀, (m : ℤ)) = p
-      · rw [heq, Finsupp.single_eq_same]
+      · rw [heq, single_eq_same]
         change (Polynomial.monomial m _).coeff n = 0
         rw [Polynomial.coeff_monomial, if_neg fun hmn => hnp (by rw [← hmn]; exact congrArg Prod.snd heq)]
-      · rw [Finsupp.single_eq_of_ne (Ne.symm heq)]; simp
+      · rw [single_eq_of_ne (Ne.symm heq)]; simp
   exact
     { piece := fun p =>
         { carrier := { f | ∀ (n : ℕ) (g₀ : Γ), S.G.comp (f.1.coeff n) g₀ ≠ 0 → (g₀, (n : ℤ)) = p }
@@ -20615,11 +20594,11 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
           rw [Polynomial.coeff_one] at h; simp at h
       mul_mem := by
         intro p₁ p₂ f₁ f₂ h₁ h₂ n g₀ h
-        rw [Subalgebra.coe_mul, Polynomial.coeff_mul, map_sum, Finsupp.finsetSum_apply] at h
+        rw [Subalgebra.coe_mul, Polynomial.coeff_mul, map_sum, finsetSum_apply] at h
         obtain ⟨⟨i, j⟩, hij, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
         have hij_eq : i + j = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
         have hf₁_sum := S.G.sum_comp (f₁.1.coeff i)
-        rw [← hf₁_sum, Finsupp.sum, Finset.sum_mul, map_sum, Finsupp.finsetSum_apply] at hne
+        rw [← hf₁_sum, Finsupp.sum, sum_mul, map_sum, finsetSum_apply] at hne
         obtain ⟨h_g, hh_supp, hh_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
         rw [S.G.comp_mul_piece_left (S.G.comp_mem _ h_g)] at hh_ne
         have e1 := h₁ i h_g (Finsupp.mem_support_iff.mp hh_supp)
@@ -20658,7 +20637,7 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
         rw [Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
         simp_rw [hcompFun_coeff]
         apply S.G.ext_comp; intro g₀
-        rw [map_sum, Finsupp.finsetSum_apply]
+        rw [map_sum, finsetSum_apply]
         have hterm : ∀ p ∈ (compFun f).support,
             S.G.comp (if (n : ℤ) = p.2 then S.G.comp (f.1.coeff n) p.1 else 0) g₀ =
               if p = (g₀, (n : ℤ)) then S.G.comp (f.1.coeff n) g₀ else 0 := fun p _ => by
@@ -20668,9 +20647,9 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
             split_ifs with hnp
             · exact S.G.comp_ne_of_mem (S.G.comp_mem _ p.1) fun hg => hp (Prod.ext hg hnp.symm)
             · rw [map_zero, Finsupp.zero_apply]
-        rw [Finset.sum_congr rfl hterm]
+        rw [sum_congr rfl hterm]
         by_cases hmem : (g₀, (n : ℤ)) ∈ (compFun f).support
-        · rw [Finset.sum_eq_single (g₀, (n : ℤ))]
+        · rw [sum_eq_single (g₀, (n : ℤ))]
           · simp
           · intro p _ hne; simp [hne]
           · intro hnot; exact absurd hmem hnot
@@ -20678,7 +20657,7 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
           have hc0 := congrArg (fun x : S.ReesAlg => x.1.coeff n) h0
           rw [hcompFun_coeff, if_pos rfl] at hc0
           rw [hc0]
-          refine Finset.sum_eq_zero fun p hp => ?_
+          refine sum_eq_zero fun p hp => ?_
           have hne : p ≠ (g₀, (n : ℤ)) := fun heq => hmem (heq ▸ hp)
           simp [hne]
       comp_of_mem := by
@@ -20687,7 +20666,7 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
         change (compFun f q).1.coeff n = (Finsupp.single p f q).1.coeff n
         rw [hcompFun_coeff]
         by_cases hqp : p = q
-        · subst hqp; rw [Finsupp.single_eq_same]
+        · subst hqp; rw [single_eq_same]
           by_cases hnp : (n : ℤ) = p.2
           · simp only [hnp, ↓reduceIte]
             apply S.G.comp_self_of_mem; rw [S.G.mem_piece_iff]; intro g₀ hne
@@ -20695,7 +20674,7 @@ noncomputable def reesGrading : GradedRingData (Γ × ℤ) S.ReesAlg := by
           · simp only [hnp, ↓reduceIte]; symm
             apply S.G.ext_comp; intro g₀; rw [map_zero S.G.comp, Finsupp.zero_apply]
             by_contra h0; exact hnp (congrArg Prod.snd (hf n g₀ h0))
-        · rw [Finsupp.single_eq_of_ne (Ne.symm hqp), Subalgebra.coe_zero, Polynomial.coeff_zero]
+        · rw [single_eq_of_ne (Ne.symm hqp), Subalgebra.coe_zero, Polynomial.coeff_zero]
           split_ifs with hnp
           · by_contra h0; exact hqp ((hf n q.1 h0).symm.trans (Prod.ext rfl hnp))
           · rfl }
@@ -20737,20 +20716,20 @@ noncomputable def piGr : S.ReesAlg →+* R where
       (fun _ => S.zComp_zero _) (fun n a b => S.zComp_add a b n)]
   map_mul' f₁ f₂ := by
     classical
-    rw [Subalgebra.coe_mul, Polynomial.sum, Polynomial.sum, Polynomial.sum, Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
+    rw [Subalgebra.coe_mul, Polynomial.sum, Polynomial.sum, Polynomial.sum, sum_mul]
+    simp_rw [mul_sum]
     have hlhs : ∑ n ∈ (f₁.1 * f₂.1).support, S.zComp ((f₁.1 * f₂.1).coeff n) n =
         ∑ n ∈ (f₁.1 * f₂.1).support, ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
           S.zComp (f₁.1.coeff ij.1) ij.1 * S.zComp (f₂.1.coeff ij.2) ij.2 := by
-      refine Finset.sum_congr rfl fun n _ => ?_
+      refine sum_congr rfl fun n _ => ?_
       rw [Polynomial.coeff_mul]
       have hsum_z : ∀ (t : Finset (ℕ × ℕ)) (F : ℕ × ℕ → R),
           S.zComp (∑ x ∈ t, F x) n = ∑ x ∈ t, S.zComp (F x) n := by
         intro t F; induction t using Finset.induction_on with
         | empty => exact S.zComp_zero n
-        | @insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, S.zComp_add, ih]
+        | @insert a t ha ih => rw [sum_insert ha, sum_insert ha, S.zComp_add, ih]
       rw [hsum_z]
-      refine Finset.sum_congr rfl fun ⟨i, j⟩ hij => ?_
+      refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
       rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hij]
       exact S.zComp_mul_top (f₁.2 i) (f₂.2 j)
     rw [hlhs]
@@ -20772,7 +20751,7 @@ noncomputable def piGr : S.ReesAlg →+* R where
           S.zComp (f₁.1.coeff ij.1) ij.1 * S.zComp (f₂.1.coeff ij.2) ij.2 =
         ∑ n ∈ Finset.range N, ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
           S.zComp (f₁.1.coeff ij.1) ij.1 * S.zComp (f₂.1.coeff ij.2) ij.2 := by
-      refine Finset.sum_subset hsub1 fun n _ hn => ?_
+      refine sum_subset hsub1 fun n _ hn => ?_
       have h0 : (f₁.1 * f₂.1).coeff n = 0 := Polynomial.notMem_support_iff.mp hn
       have hz0 : S.zComp ((f₁.1 * f₂.1).coeff n) n = 0 := by rw [h0, S.zComp_zero]
       rw [Polynomial.coeff_mul] at hz0
@@ -20780,10 +20759,10 @@ noncomputable def piGr : S.ReesAlg →+* R where
           S.zComp (∑ x ∈ t, F x) n = ∑ x ∈ t, S.zComp (F x) n := by
         intro t F; induction t using Finset.induction_on with
         | empty => exact S.zComp_zero n
-        | @insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, S.zComp_add, ih]
+        | @insert a t ha ih => rw [sum_insert ha, sum_insert ha, S.zComp_add, ih]
       rw [hsum_z] at hz0
       rw [← hz0]
-      refine Finset.sum_congr rfl fun ⟨i, j⟩ hij => ?_
+      refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
       rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hij]
       exact (S.zComp_mul_top (f₁.2 i) (f₂.2 j)).symm
     rw [heq1, ← Finset.sum_product']
@@ -20796,7 +20775,7 @@ noncomputable def piGr : S.ReesAlg →+* R where
       exact Finset.disjoint_left.mpr fun ij h1 h2 => hne ((Finset.HasAntidiagonal.mem_antidiagonal.mp h1).symm.trans (Finset.HasAntidiagonal.mem_antidiagonal.mp h2))
     rw [hsum_anti]
     symm
-    refine Finset.sum_subset (fun ⟨i, j⟩ hij => ?_) (fun ⟨i, j⟩ _ hnot => ?_)
+    refine sum_subset (fun ⟨i, j⟩ hij => ?_) (fun ⟨i, j⟩ _ hnot => ?_)
     · rcases Finset.mem_product.mp hij with ⟨hi, hj⟩
       have h1 : i ≤ f₁.1.support.sup id := Finset.le_sup (f := id) hi
       have h2 : j ≤ f₂.1.support.sup id := Finset.le_sup (f := id) hj
@@ -20822,7 +20801,7 @@ lemma piGr_surjective : Function.Surjective S.piGr := by
     intro s; induction s using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha,
+      rw [sum_insert ha, sum_insert ha,
         Polynomial.sum_add_index _ _ (fun n a => S.zComp a n)
           (fun _ => S.zComp_zero _) (fun n x y => S.zComp_add x y n),
         Polynomial.sum_monomial_index _ (fun n a => S.zComp a n) (S.zComp_zero _), ih]
@@ -20832,13 +20811,13 @@ lemma piGr_surjective : Function.Surjective S.piGr := by
       · simp [zComp_comp, hda]
   rw [hsum]
   apply S.Gz.ext_comp; rintro ⟨g, d⟩
-  rw [map_sum, Finsupp.finsetSum_apply]
+  rw [map_sum, finsetSum_apply]
   by_cases h0 : S.Gz.comp r (g, d) = 0
-  · rw [h0]; refine Finset.sum_eq_zero fun n _ => by rw [zComp_comp]; split_ifs with h; rw [← h, h0]; rfl
+  · rw [h0]; refine sum_eq_zero fun n _ => by rw [zComp_comp]; split_ifs with h; rw [← h, h0]; rfl
   · have hd_nn : 0 ≤ d := by by_contra hlt; push Not at hlt; exact h0 (S.hnonneg r g d hlt)
     have hd_le : d ≤ N := hN g d h0
     have hd_eq : (d.toNat : ℤ) = d := Int.toNat_of_nonneg hd_nn
-    rw [Finset.sum_eq_single d.toNat]
+    rw [sum_eq_single d.toNat]
     · rw [zComp_comp, if_pos hd_eq.symm, hd_eq]
     · intro n _ hne; rw [zComp_comp, if_neg (by omega)]
     · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
@@ -20857,9 +20836,9 @@ lemma ker_piGr : RingHom.ker S.piGr = Ideal.span {S.T} := by
         have hcomp := congrArg (fun x : R => S.Gz.comp x (g, (n : ℤ))) hf0
         rw [map_zero, Finsupp.zero_apply] at hcomp
         change S.Gz.comp (f.1.sum fun m r => S.zComp r m) (g, (n : ℤ)) = 0 at hcomp
-        rw [Polynomial.sum, map_sum, Finsupp.finsetSum_apply] at hcomp
+        rw [Polynomial.sum, map_sum, finsetSum_apply] at hcomp
         by_cases hn : n ∈ f.1.support
-        · rw [Finset.sum_eq_single n] at hcomp
+        · rw [sum_eq_single n] at hcomp
           · simpa [zComp_comp] using hcomp
           · intro m _ hne; rw [zComp_comp, if_neg (by omega)]
           · intro hnot; exact absurd hn hnot
@@ -20911,8 +20890,8 @@ lemma piGr_deg : ∀ (p : Γ × ℤ) (f : S.ReesAlg), f ∈ S.reesGrading.piece 
   rw [S.Gz.mem_piece_iff]
   rintro ⟨g, d⟩ hne
   change S.Gz.comp (f.1.sum fun n r => S.zComp r n) (g, d) = 0
-  rw [Polynomial.sum, map_sum, Finsupp.finsetSum_apply]
-  refine Finset.sum_eq_zero fun n _ => ?_
+  rw [Polynomial.sum, map_sum, finsetSum_apply]
+  refine sum_eq_zero fun n _ => ?_
   rw [zComp_comp]
   split_ifs with hdn
   · subst hdn
@@ -21002,18 +20981,18 @@ noncomputable def polyReesMod (M : FGGradedMod S.G) :
           intro q u k
           induction q using Polynomial.induction_on' with
           | add q₁ q₂ ih₁ ih₂ =>
-            rw [add_smul, PolynomialModule.coeff_add, Finsupp.add_apply, ih₁, ih₂, ← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun x _ => by rw [Polynomial.coeff_add, add_smul]
+            rw [add_smul, PolynomialModule.coeff_add, Finsupp.add_apply, ih₁, ih₂, ← sum_add_distrib]
+            refine sum_congr rfl fun x _ => by rw [Polynomial.coeff_add, add_smul]
           | monomial i b =>
             induction u using PolynomialModule.induction_linear with
             | zero => simp
             | add u₁ u₂ ih₁ ih₂ =>
-              rw [smul_add, PolynomialModule.coeff_add, Finsupp.add_apply, ih₁, ih₂, ← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun x _ => by rw [PolynomialModule.coeff_add, Finsupp.add_apply, smul_add]
+              rw [smul_add, PolynomialModule.coeff_add, Finsupp.add_apply, ih₁, ih₂, ← sum_add_distrib]
+              refine sum_congr rfl fun x _ => by rw [PolynomialModule.coeff_add, Finsupp.add_apply, smul_add]
             | single j m =>
-              rw [PolynomialModule.monomial_smul_single, PolynomialModule.coeff_single, Finsupp.single_apply]
+              rw [monomial_smul_single, PolynomialModule.coeff_single, single_apply]
               by_cases hkj : i + j = k
-              · rw [Finset.sum_eq_single (i, j)]
+              · rw [sum_eq_single (i, j)]
                 · simp [hkj, PolynomialModule.coeff_single]
                 · rintro ⟨i', j'⟩ _ hne
                   by_cases hi : i' = i
@@ -21023,7 +21002,7 @@ noncomputable def polyReesMod (M : FGGradedMod S.G) :
                   · simp [Polynomial.coeff_monomial, Ne.symm hi]
                 · intro hnot; exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr hkj) hnot
               · rw [if_neg hkj]; symm
-                refine Finset.sum_eq_zero fun ⟨i', j'⟩ hx => ?_
+                refine sum_eq_zero fun ⟨i', j'⟩ hx => ?_
                 have hij' := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
                 by_cases hi : i' = i
                 · subst hi
@@ -21031,11 +21010,11 @@ noncomputable def polyReesMod (M : FGGradedMod S.G) :
                     show j ≠ j' from fun hj' => hkj (hj' ▸ hij')]
                 · simp [Polynomial.coeff_monomial, Ne.symm hi]
         change M.graded.comp ((r.1 • f).coeff n) g₀ ≠ 0 at h
-        rw [hcoeff_smul, map_sum, Finsupp.finsetSum_apply] at h
+        rw [hcoeff_smul, map_sum, finsetSum_apply] at h
         obtain ⟨⟨i, j⟩, hij, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
         have hij_eq := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
         have hr_sum := S.G.sum_comp (r.1.coeff i)
-        rw [← hr_sum, Finsupp.sum, Finset.sum_smul, map_sum, Finsupp.finsetSum_apply] at hne
+        rw [← hr_sum, Finsupp.sum, Finset.sum_smul, map_sum, finsetSum_apply] at hne
         obtain ⟨h₁, hh₁_supp, hh₁_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
         rw [M.graded.comp_smul_piece_left (S.G.comp_mem _ h₁)] at hh₁_ne
         rw [S.mem_reesGrading_piece] at hr
@@ -21054,53 +21033,53 @@ noncomputable def polyReesMod (M : FGGradedMod S.G) :
               Finsupp.single (g₀, (n : ℤ)) (PolynomialModule.single R n m₀)
           map_zero' := by simp
           map_add' := fun f₁ f₂ => by
-            rw [PolynomialModule.coeff_add, Finsupp.sum_add_index' (fun _ => by simp) (fun _ a b => by
-              rw [map_add, Finsupp.sum_add_index' (fun _ => by simp) (fun _ x y => by
+            rw [PolynomialModule.coeff_add, sum_add_index' (fun _ => by simp) (fun _ a b => by
+              rw [map_add, sum_add_index' (fun _ => by simp) (fun _ x y => by
                 rw [PolynomialModule.single_add, Finsupp.single_add])])] }
       comp_mem := by
         intro f p n g₀ h
         have hval : ((f.coeff.sum fun k m => (M.graded.comp m).sum fun h₀ m₀ =>
             Finsupp.single (h₀, (k : ℤ)) (PolynomialModule.single R k m₀)) p).coeff n =
             if (n : ℤ) = p.2 then M.graded.comp (f.coeff n) p.1 else 0 := by
-          rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
+          rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
           by_cases hnp : (n : ℤ) = p.2
           · simp only [hnp, ↓reduceIte]
             by_cases hn : n ∈ f.coeff.support
-            · rw [Finset.sum_eq_single n]
-              · rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
+            · rw [sum_eq_single n]
+              · rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
                 by_cases hg : p.1 ∈ (M.graded.comp (f.coeff n)).support
-                · rw [Finset.sum_eq_single p.1]
+                · rw [sum_eq_single p.1]
                   · have heq : (p.1, (n : ℤ)) = p := Prod.ext rfl hnp
-                    rw [heq, Finsupp.single_eq_same, PolynomialModule.coeff_single, Finsupp.single_eq_same]
+                    rw [heq, single_eq_same, PolynomialModule.coeff_single, single_eq_same]
                   · intro h₀ _ hne
                     have : (h₀, (n : ℤ)) ≠ p := fun heq => hne (congrArg Prod.fst heq)
-                    rw [Finsupp.single_eq_of_ne this.symm]; simp
+                    rw [single_eq_of_ne this.symm]; simp
                   · intro hnot; exact absurd hg hnot
                 · rw [Finsupp.notMem_support_iff.mp hg]
-                  refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+                  refine sum_eq_zero fun h₀ hh₀ => ?_
                   have : (h₀, (n : ℤ)) ≠ p := fun heq => hg ((congrArg Prod.fst heq) ▸ hh₀)
-                  rw [Finsupp.single_eq_of_ne this.symm]; simp
+                  rw [single_eq_of_ne this.symm]; simp
               · intro k _ hne
-                rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
-                refine Finset.sum_eq_zero fun h₀ _ => ?_
+                rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
+                refine sum_eq_zero fun h₀ _ => ?_
                 have : (h₀, (k : ℤ)) ≠ p := fun heq => hne (by have := congrArg Prod.snd heq; omega)
-                rw [Finsupp.single_eq_of_ne this.symm]; simp
+                rw [single_eq_of_ne this.symm]; simp
               · intro hnot; exact absurd hn hnot
             · rw [Finsupp.notMem_support_iff.mp hn, map_zero, Finsupp.zero_apply]
-              refine Finset.sum_eq_zero fun k hk => ?_
+              refine sum_eq_zero fun k hk => ?_
               have hne : k ≠ n := fun heq => hn (heq ▸ hk)
-              rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
-              refine Finset.sum_eq_zero fun h₀ _ => ?_
+              rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
+              refine sum_eq_zero fun h₀ _ => ?_
               have : (h₀, (k : ℤ)) ≠ p := fun heq => hne (by have := congrArg Prod.snd heq; omega)
-              rw [Finsupp.single_eq_of_ne this.symm]; simp
+              rw [single_eq_of_ne this.symm]; simp
           · simp only [hnp, ↓reduceIte]
-            refine Finset.sum_eq_zero fun k _ => ?_
-            rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
-            refine Finset.sum_eq_zero fun h₀ _ => ?_
+            refine sum_eq_zero fun k _ => ?_
+            rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
+            refine sum_eq_zero fun h₀ _ => ?_
             by_cases heq : (h₀, (k : ℤ)) = p
-            · rw [heq, Finsupp.single_eq_same, PolynomialModule.coeff_single, Finsupp.single_apply,
+            · rw [heq, single_eq_same, PolynomialModule.coeff_single, single_apply,
                 if_neg fun hkn => hnp (by rw [← hkn]; exact congrArg Prod.snd heq)]
-            · rw [Finsupp.single_eq_of_ne (Ne.symm heq)]; simp
+            · rw [single_eq_of_ne (Ne.symm heq)]; simp
         change M.graded.comp (((f.coeff.sum fun k m => (M.graded.comp m).sum fun h₀ m₀ =>
           Finsupp.single (h₀, (k : ℤ)) (PolynomialModule.single R k m₀)) p).coeff n) g₀ ≠ 0 at h
         rw [hval] at h
@@ -21118,10 +21097,10 @@ noncomputable def polyReesMod (M : FGGradedMod S.G) :
         apply PolynomialModule.coeff_injective
         rw [Finsupp.sum, PolynomialModule.coeff_sum]
         conv_rhs => rw [← Finsupp.sum_single f.coeff, Finsupp.sum]
-        refine Finset.sum_congr rfl fun n _ => ?_
+        refine sum_congr rfl fun n _ => ?_
         rw [Finsupp.sum_sum_index (fun _ => rfl) (fun _ _ _ => rfl), Finsupp.sum]
         have hinner : ∀ g₀, (Finsupp.single (g₀, (n : ℤ)) (PolynomialModule.single R n (M.graded.comp (f.coeff n) g₀))).sum (fun _ v => v) =
-            PolynomialModule.lsingle R n (M.graded.comp (f.coeff n) g₀) := fun _ => Finsupp.sum_single_index rfl
+            PolynomialModule.lsingle R n (M.graded.comp (f.coeff n) g₀) := fun _ => sum_single_index rfl
         simp_rw [hinner]
         rw [← map_sum (PolynomialModule.lsingle R n)]
         change (PolynomialModule.lsingle R n ((M.graded.comp (f.coeff n)).sum fun _ v => v)).coeff = _
@@ -21139,12 +21118,12 @@ noncomputable def polyReesMod (M : FGGradedMod S.G) :
               Finsupp.single (g₀, (n : ℤ)) (PolynomialModule.single R n (M.graded.comp (f.coeff n) g₀)) =
               ∑ g₀ ∈ (M.graded.comp (f.coeff n)).support,
               Finsupp.singleAddHom p (PolynomialModule.lsingle R n (M.graded.comp (f.coeff n) g₀)) :=
-            Finset.sum_congr rfl fun g₀ hg₀ => by
+            sum_congr rfl fun g₀ hg₀ => by
               rw [hf n g₀ (Finsupp.mem_support_iff.mp hg₀)]; rfl
           rw [hcongr, ← map_sum (Finsupp.singleAddHom p), ← map_sum (PolynomialModule.lsingle R n)]
           change Finsupp.singleAddHom p (PolynomialModule.lsingle R n ((M.graded.comp (f.coeff n)).sum fun _ v => v)) = _
           rw [M.graded.sum_comp]; rfl
-        rw [Finset.sum_congr rfl h1, ← map_sum (Finsupp.singleAddHom p)]
+        rw [sum_congr rfl h1, ← map_sum (Finsupp.singleAddHom p)]
         congr 1
         apply PolynomialModule.coeff_injective
         rw [PolynomialModule.coeff_sum]
@@ -21156,45 +21135,45 @@ lemma polyReesMod_comp_coeff (Mg : FGGradedMod S.G) (u : PolynomialModule R Mg.c
   classical
   change ((u.coeff.sum fun j m => (Mg.graded.comp m).sum fun h₀ m₀ =>
     Finsupp.single (h₀, (j : ℤ)) (PolynomialModule.single R j m₀)) q).coeff k = _
-  rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
   by_cases hkq : (k : ℤ) = q.2
   · simp only [hkq, ↓reduceIte]
     by_cases hk : k ∈ u.coeff.support
-    · rw [Finset.sum_eq_single k]
-      · rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
+    · rw [sum_eq_single k]
+      · rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
         by_cases hq1 : q.1 ∈ (Mg.graded.comp (u.coeff k)).support
-        · rw [Finset.sum_eq_single q.1]
+        · rw [sum_eq_single q.1]
           · have heq : (q.1, (k : ℤ)) = q := Prod.ext rfl hkq
-            rw [heq, Finsupp.single_eq_same, PolynomialModule.coeff_single, Finsupp.single_eq_same]
+            rw [heq, single_eq_same, PolynomialModule.coeff_single, single_eq_same]
           · intro h₀ _ hne
             have : (h₀, (k : ℤ)) ≠ q := fun heq => hne (congrArg Prod.fst heq)
-            rw [Finsupp.single_eq_of_ne this.symm]; simp
+            rw [single_eq_of_ne this.symm]; simp
           · intro hnot; exact absurd hq1 hnot
         · rw [Finsupp.notMem_support_iff.mp hq1]
-          refine Finset.sum_eq_zero fun h₀ hh₀ => ?_
+          refine sum_eq_zero fun h₀ hh₀ => ?_
           have : (h₀, (k : ℤ)) ≠ q := fun heq => hq1 ((congrArg Prod.fst heq) ▸ hh₀)
-          rw [Finsupp.single_eq_of_ne this.symm]; simp
+          rw [single_eq_of_ne this.symm]; simp
       · intro j _ hne
-        rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
-        refine Finset.sum_eq_zero fun h₀ _ => ?_
+        rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
+        refine sum_eq_zero fun h₀ _ => ?_
         have : (h₀, (j : ℤ)) ≠ q := fun heq => hne (by have := congrArg Prod.snd heq; omega)
-        rw [Finsupp.single_eq_of_ne this.symm]; simp
+        rw [single_eq_of_ne this.symm]; simp
       · intro hnot; exact absurd hk hnot
     · rw [Finsupp.notMem_support_iff.mp hk, map_zero, Finsupp.zero_apply]
-      refine Finset.sum_eq_zero fun j hj => ?_
+      refine sum_eq_zero fun j hj => ?_
       have hne : j ≠ k := fun heq => hk (heq ▸ hj)
-      rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
-      refine Finset.sum_eq_zero fun h₀ _ => ?_
+      rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
+      refine sum_eq_zero fun h₀ _ => ?_
       have : (h₀, (j : ℤ)) ≠ q := fun heq => hne (by have := congrArg Prod.snd heq; omega)
-      rw [Finsupp.single_eq_of_ne this.symm]; simp
+      rw [single_eq_of_ne this.symm]; simp
   · simp only [hkq, ↓reduceIte]
-    refine Finset.sum_eq_zero fun j _ => ?_
-    rw [Finsupp.sum, Finsupp.finsetSum_apply, PolynomialModule.coeff_sum, Finsupp.finsetSum_apply]
-    refine Finset.sum_eq_zero fun h₀ _ => ?_
+    refine sum_eq_zero fun j _ => ?_
+    rw [Finsupp.sum, finsetSum_apply, PolynomialModule.coeff_sum, finsetSum_apply]
+    refine sum_eq_zero fun h₀ _ => ?_
     by_cases heq : (h₀, (j : ℤ)) = q
-    · rw [heq, Finsupp.single_eq_same, PolynomialModule.coeff_single, Finsupp.single_apply,
+    · rw [heq, single_eq_same, PolynomialModule.coeff_single, single_apply,
         if_neg fun hjk => hkq (by rw [← hjk]; exact congrArg Prod.snd heq)]
-    · rw [Finsupp.single_eq_of_ne (Ne.symm heq)]; simp
+    · rw [single_eq_of_ne (Ne.symm heq)]; simp
 noncomputable def toGzMod (Q : FGGradedMod S.reesGrading) (hT : ∀ x : Q.carrier, S.T • x = 0) :
     FGGradedMod S.Gz := by
   classical
@@ -21206,7 +21185,7 @@ noncomputable def toGzMod (Q : FGGradedMod S.reesGrading) (hT : ∀ x : Q.carrie
     refine ⟨⟨s, ?_⟩⟩
     rw [eq_top_iff]; intro x _
     have hx : x ∈ Submodule.span S.ReesAlg (s : Set Q.carrier) := hs.symm ▸ Submodule.mem_top
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
+    refine span_induction ?_ ?_ ?_ ?_ hx
     · intro y hy; exact Submodule.subset_span hy
     · exact Submodule.zero_mem _
     · intro a b _ _ ha hb; exact Submodule.add_mem _ ha hb
@@ -21219,7 +21198,7 @@ noncomputable def toGzMod (Q : FGGradedMod S.reesGrading) (hT : ∀ x : Q.carrie
         have hf_pi : S.piGr f = r := by
           have hsum := S.reesGrading.sum_comp f_raw
           have hval := congrArg (fun u : S.ReesAlg => S.Gz.comp (S.piGr u) p₁) hsum
-          rw [Finsupp.sum, map_sum, map_sum, Finsupp.finsetSum_apply, hf_raw, S.Gz.comp_self_of_mem hr] at hval
+          rw [Finsupp.sum, map_sum, map_sum, finsetSum_apply, hf_raw, S.Gz.comp_self_of_mem hr] at hval
           have hterm : ∀ q ∈ (S.reesGrading.comp f_raw).support,
               S.Gz.comp (S.piGr (S.reesGrading.comp f_raw q)) p₁ =
                 if q = p₁ then S.piGr (S.reesGrading.comp f_raw p₁) else 0 := fun q _ => by
@@ -21227,14 +21206,14 @@ noncomputable def toGzMod (Q : FGGradedMod S.reesGrading) (hT : ∀ x : Q.carrie
             by_cases heq : q = p₁
             · subst heq; rw [if_pos rfl, S.Gz.comp_self_of_mem hq]
             · rw [if_neg heq, S.Gz.comp_ne_of_mem hq heq]
-          rw [Finset.sum_congr rfl hterm] at hval
+          rw [sum_congr rfl hterm] at hval
           by_cases hp1 : p₁ ∈ (S.reesGrading.comp f_raw).support
-          · rw [Finset.sum_eq_single p₁] at hval
+          · rw [sum_eq_single p₁] at hval
             · simpa [f] using hval
             · intro q _ hne; simp [hne]
             · intro hnot; exact absurd hp1 hnot
           · have hz : f = 0 := Finsupp.notMem_support_iff.mp hp1
-            rw [Finset.sum_eq_zero fun q hq => by
+            rw [sum_eq_zero fun q hq => by
               have hne : q ≠ p₁ := fun heq => hp1 (heq ▸ hq)
               simp [hne]] at hval
             rw [hz, map_zero, hval]
@@ -21655,34 +21634,34 @@ lemma exists_goodRees (M : FGGradedMod S.G) : ∃ L, S.IsGoodRees M L := by
   refine ⟨L, Module.Finite.span_of_finite S.ReesAlg s_hom.finite_toSet, ?_, ?_⟩
   · refine (S.polyReesMod M).isHomogSubmodule_span fun f hf => ?_
     rcases Finset.mem_biUnion.mp (Finset.mem_coe.mp hf) with ⟨m, _, hmf⟩
-    rcases Finset.mem_image.mp hmf with ⟨g, _, rfl⟩
+    rcases mem_image.mp hmf with ⟨g, _, rfl⟩
     refine ⟨(g, 0), fun n g₀ h => ?_⟩
     cases n with
     | zero =>
-      rw [PolynomialModule.coeff_single, Finsupp.single_eq_same, M.graded.comp_apply_of_mem (M.graded.comp_mem m g)] at h
+      rw [PolynomialModule.coeff_single, single_eq_same, M.graded.comp_apply_of_mem (M.graded.comp_mem m g)] at h
       split_ifs at h with hg
       · exact Prod.ext hg.symm rfl
       · exact absurd rfl h
     | succ n => simp [PolynomialModule.coeff_single] at h
   · intro m
     have hm : m ∈ Submodule.span R (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hm
+    refine span_induction ?_ ?_ ?_ ?_ hm
     · intro y hy
       refine ⟨0, ?_⟩
       change PolynomialModule.lsingle R 0 y ∈ L
       rw [← M.graded.sum_comp y, Finsupp.sum, map_sum]
       refine Submodule.sum_mem L fun g hg => Submodule.subset_span ?_
-      exact Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨y, hy, Finset.mem_image.mpr ⟨g, hg, rfl⟩⟩)
+      exact Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨y, hy, mem_image.mpr ⟨g, hg, rfl⟩⟩)
     · exact ⟨0, by simp⟩
     · rintro a b _ _ ⟨n₁, hn₁⟩ ⟨n₂, hn₂⟩
       refine ⟨n₁ + n₂, ?_⟩
       rw [PolynomialModule.single_add]
       have h1 : PolynomialModule.single R (n₁ + n₂) a = (S.T ^ n₂) • PolynomialModule.single R n₁ a := by
         change _ = (Polynomial.X ^ n₂ : Polynomial R) • PolynomialModule.single R n₁ a
-        rw [Polynomial.X_pow_eq_monomial, PolynomialModule.monomial_smul_single, one_smul, add_comm]
+        rw [Polynomial.X_pow_eq_monomial, monomial_smul_single, one_smul, add_comm]
       have h2 : PolynomialModule.single R (n₁ + n₂) b = (S.T ^ n₁) • PolynomialModule.single R n₂ b := by
         change _ = (Polynomial.X ^ n₁ : Polynomial R) • PolynomialModule.single R n₂ b
-        rw [Polynomial.X_pow_eq_monomial, PolynomialModule.monomial_smul_single, one_smul]
+        rw [Polynomial.X_pow_eq_monomial, monomial_smul_single, one_smul]
       rw [h1, h2]; exact L.add_mem (L.smul_mem _ hn₁) (L.smul_mem _ hn₂)
     · rintro r a _ ⟨n, hn⟩
       obtain ⟨d, hd⟩ := S.exists_mem_filtR r
@@ -21691,7 +21670,7 @@ lemma exists_goodRees (M : FGGradedMod S.G) : ∃ L, S.IsGoodRees M L := by
         rw [Polynomial.coeff_monomial]; split_ifs with h; subst h; exact hd; exact (S.filtR j).zero_mem⟩
       have hsm : PolynomialModule.single R (d + n) (r • a) = rT • PolynomialModule.single R n a := by
         change _ = (Polynomial.monomial d r) • PolynomialModule.single R n a
-        rw [PolynomialModule.monomial_smul_single]
+        rw [monomial_smul_single]
       rw [hsm]; exact L.smul_mem rT hn
 lemma goodRees_indep (M : FGGradedMod S.G)
     (L₁ L₂ : Submodule S.ReesAlg (PolynomialModule R M.carrier))
@@ -21716,11 +21695,11 @@ lemma goodRees_indep (M : FGGradedMod S.G)
           change (Polynomial.X ^ d : Polynomial R) • PolynomialModule.single R n.1 (y.1.1.coeff n.1) =
             (Polynomial.X ^ n.1 : Polynomial R) • PolynomialModule.single R d (y.1.1.coeff n.1)
           rw [Polynomial.X_pow_eq_monomial, Polynomial.X_pow_eq_monomial,
-            PolynomialModule.monomial_smul_single, PolynomialModule.monomial_smul_single,
+            monomial_smul_single, monomial_smul_single,
             one_smul, add_comm]
         rw [h1]; exact B.smul_mem _ hd
       choose cs hcs using hterm
-      let C : ℕ := Finset.univ.sup cs
+      let C : ℕ := univ.sup cs
       refine ⟨C, ?_⟩
       have hy_sum : y.1.1 = ∑ n ∈ y.1.1.coeff.support, PolynomialModule.single R n (y.1.1.coeff n) := by
         apply PolynomialModule.coeff_injective
@@ -21729,17 +21708,17 @@ lemma goodRees_indep (M : FGGradedMod S.G)
         exact (Finsupp.sum_single y.1.1.coeff).symm
       rw [hy_sum, Finset.smul_sum]
       refine B.sum_mem fun n hn => ?_
-      have hle : cs ⟨n, hn⟩ ≤ C := Finset.le_sup (f := cs) (Finset.mem_univ (⟨n, hn⟩ : y.1.1.coeff.support))
+      have hle : cs ⟨n, hn⟩ ≤ C := Finset.le_sup (f := cs) (mem_univ (⟨n, hn⟩ : y.1.1.coeff.support))
       rw [show C = (C - cs ⟨n, hn⟩) + cs ⟨n, hn⟩ by omega, pow_add, mul_smul]
       exact B.smul_mem _ (hcs ⟨n, hn⟩)
     choose cs hcs using hgen
-    let C : ℕ := Finset.univ.sup cs
+    let C : ℕ := univ.sup cs
     refine ⟨C, fun f hf => ?_⟩
     have hf_span : (⟨f, hf⟩ : A) ∈ Submodule.span S.ReesAlg (s : Set A) := hs.symm ▸ Submodule.mem_top
     have hmem : ∀ z ∈ Submodule.span S.ReesAlg (s : Set A), (S.T ^ C) • z.1 ∈ B := by
-      intro z hz; refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
+      intro z hz; refine span_induction ?_ ?_ ?_ ?_ hz
       · intro y hy
-        have hle : cs ⟨y, hy⟩ ≤ C := Finset.le_sup (f := cs) (Finset.mem_univ (⟨y, hy⟩ : s))
+        have hle : cs ⟨y, hy⟩ ≤ C := Finset.le_sup (f := cs) (mem_univ (⟨y, hy⟩ : s))
         rw [show C = (C - cs ⟨y, hy⟩) + cs ⟨y, hy⟩ by omega, pow_add, mul_smul]
         exact B.smul_mem _ (hcs ⟨y, hy⟩)
       · simp
@@ -21771,8 +21750,8 @@ lemma goodRees_indep (M : FGGradedMod S.G)
       | zero => simp
       | add a b iha ihb => simp [smul_add, PolynomialModule.coeff_add, iha, ihb]
       | single k m =>
-        rw [Polynomial.X_pow_eq_monomial, PolynomialModule.monomial_smul_single, one_smul,
-          PolynomialModule.coeff_single, PolynomialModule.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
+        rw [Polynomial.X_pow_eq_monomial, monomial_smul_single, one_smul,
+          PolynomialModule.coeff_single, PolynomialModule.coeff_single, single_apply, single_apply]
         by_cases hk : k = n
         · subst hk; simp
         · simp [hk]
@@ -21816,7 +21795,7 @@ lemma goodRees_indep (M : FGGradedMod S.G)
       | succ k ih =>
         rcases ih with ⟨u, hu⟩
         refine ⟨u + AddMonoidAlgebra.single ((k : ℤ) • wT) 1, ?_⟩
-        rw [add_mul, ← hu, mul_sub, mul_one, AddMonoidAlgebra.single_mul_single, one_mul,
+        rw [add_mul, ← hu, mul_sub, mul_one, single_mul_single, one_mul,
           Nat.cast_add, Nat.cast_one, add_zsmul, one_zsmul]; ring
     rcases hdvd c₁ with ⟨u, hu⟩
     rw [hu, mul_smul]
@@ -21838,8 +21817,8 @@ noncomputable def assocGradedHom_phi : G0 S.G →+ S.G0ModOneSubZ := by
       | zero => simp
       | add u₁ u₂ ih₁ ih₂ => rw [smul_add, map_add, ih₁, ih₂, map_add, smul_add]
       | single j m =>
-        rw [PolynomialModule.monomial_smul_single, PolynomialModule.map_single,
-          PolynomialModule.map_single, PolynomialModule.monomial_smul_single, f.map_smul]
+        rw [monomial_smul_single, PolynomialModule.map_single,
+          PolynomialModule.map_single, monomial_smul_single, f.map_smul]
   exact G0.lift (fun M => S.qmkG0 (S.grRees (G0.mk (S.goodReesToFG M (S.exists_goodRees M).choose (S.exists_goodRees M).choose_spec))))
     fun M₁ M₂ M₃ seq => by
       let fP : PolynomialModule R M₁.carrier →ₗ[S.ReesAlg] PolynomialModule R M₂.carrier :=
@@ -22143,7 +22122,7 @@ lemma assocGradedHom_torsion (J : Ideal R) (hJ : S.Gz.IsHomogIdeal J)
         rw [AddMonoidAlgebra.mapDomain_single, AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
       rw [h2, h1, smul_assoc, smul_assoc, map_zsmul, S.assocGradedHom_shift g z]
   rw [G0.torsionSubmodule] at hx
-  refine Submodule.span_induction
+  refine span_induction
     (p := fun z _ => ∃ y ∈ G0.torsionSubmodule S.Gz J, S.assocGradedHom_phi z = Submodule.Quotient.mk y)
     ?_ ⟨0, Submodule.zero_mem _, by rw [map_zero]; rfl⟩
     (fun a b _ _ ⟨y₁, hy₁, h₁⟩ ⟨y₂, hy₂, h₂⟩ =>
@@ -22178,7 +22157,7 @@ lemma assocGradedHom_torsion (J : Ideal R) (hJ : S.Gz.IsHomogIdeal J)
         intro s; induction s using Finset.induction_on with
         | empty => simp
         | @insert a s ha ih =>
-          rw [Finset.sum_insert ha, Finset.sum_insert ha,
+          rw [sum_insert ha, sum_insert ha,
             Polynomial.sum_add_index _ _ (fun n a => S.zComp a n)
               (fun _ => S.zComp_zero _) (fun n x y => S.zComp_add x y n),
             Polynomial.sum_monomial_index _ (fun n a => S.zComp a n) (S.zComp_zero _), ih]
@@ -22188,13 +22167,13 @@ lemma assocGradedHom_torsion (J : Ideal R) (hJ : S.Gz.IsHomogIdeal J)
           · simp [zComp_comp, hda]
       rw [hsum]
       apply S.Gz.ext_comp; rintro ⟨g, d⟩
-      rw [map_sum, Finsupp.finsetSum_apply]
+      rw [map_sum, finsetSum_apply]
       by_cases h0 : S.Gz.comp r (g, d) = 0
-      · rw [h0]; refine Finset.sum_eq_zero fun n _ => by rw [zComp_comp]; split_ifs with h; rw [← h, h0]; rfl
+      · rw [h0]; refine sum_eq_zero fun n _ => by rw [zComp_comp]; split_ifs with h; rw [← h, h0]; rfl
       · have hd_nn : 0 ≤ d := by by_contra hlt; push Not at hlt; exact h0 (S.hnonneg r g d hlt)
         have hd_le : d ≤ D := hD g d h0
         have hd_eq : (d.toNat : ℤ) = d := Int.toNat_of_nonneg hd_nn
-        rw [Finset.sum_eq_single d.toNat]
+        rw [sum_eq_single d.toNat]
         · rw [zComp_comp, if_pos hd_eq.symm, hd_eq]
         · intro n _ hne; rw [zComp_comp, if_neg (by omega)]
         · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
@@ -22203,7 +22182,7 @@ lemma assocGradedHom_torsion (J : Ideal R) (hJ : S.Gz.IsHomogIdeal J)
       change u.1 • f = 0
       dsimp only [u]
       rw [Finset.sum_smul]
-      refine Finset.sum_eq_zero fun n _ => ?_
+      refine sum_eq_zero fun n _ => ?_
       have hmon : ∀ (m : ℕ) (a : R), a ∈ J ^ k → ∀ (v : PolynomialModule R M.carrier),
           Polynomial.monomial m a • v = 0 := by
         intro m a ha v
@@ -22211,7 +22190,7 @@ lemma assocGradedHom_torsion (J : Ideal R) (hJ : S.Gz.IsHomogIdeal J)
         | zero => simp
         | add v₁ v₂ ih₁ ih₂ => rw [smul_add, ih₁, ih₂, add_zero]
         | single j x =>
-          rw [PolynomialModule.monomial_smul_single]
+          rw [monomial_smul_single]
           have hx0 : a • x = 0 := (Module.mem_annihilator.mp (hk ha)) x
           rw [hx0, PolynomialModule.single_zero]
       exact hmon n (S.zComp r n) (hzc_mem n) f
@@ -22269,7 +22248,7 @@ lemma ideal_map_finset_prod {R S ι : Type*} [CommSemiring R] [CommSemiring S]
   classical
   induction s using Finset.induction_on with
   | empty => simp [Ideal.one_eq_top, Ideal.map_top]
-  | @insert a s ha ih => rw [Finset.prod_insert ha, Finset.prod_insert ha, Ideal.map_mul, ih]
+  | @insert a s ha ih => rw [prod_insert ha, prod_insert ha, Ideal.map_mul, ih]
 lemma gradedRingData_ext {Γ : Type} [AddCommGroup Γ] {R : Type*} [CommRing R]
     {G₁ G₂ : GradedRingData Γ R}
     (hpiece : ∀ g, G₁.piece g = G₂.piece g) (hcomp : G₁.comp = G₂.comp) : G₁ = G₂ := by
@@ -22284,7 +22263,7 @@ lemma gradedRingData_mem_restrict_of_mem {Γ₁ Γ₂ : Type} [AddCommGroup Γ�
   have hcomp : G.comp x = Finsupp.single g x := G.comp_of_mem hx
   have hhg : h = g := by
     by_contra hne
-    rw [hcomp, Finsupp.single_eq_of_ne hne] at hh
+    rw [hcomp, single_eq_of_ne hne] at hh
     exact hh rfl
   rw [hhg]
 lemma gradedRingData_isHomogIdeal_restrict {Γ₁ Γ₂ : Type} [AddCommGroup Γ₁] [AddCommGroup Γ₂]
@@ -22296,8 +22275,8 @@ lemma gradedRingData_isHomogIdeal_restrict {Γ₁ Γ₂ : Type} [AddCommGroup Γ
   rw [Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum]
   refine Ideal.sum_mem I fun g₁ _ => ?_
   by_cases h : φ g₁ = g₂
-  · rw [Finsupp.single_apply, if_pos h]; exact hI x hx g₁
-  · rw [Finsupp.single_apply, if_neg h]; exact Ideal.zero_mem I
+  · rw [single_apply, if_pos h]; exact hI x hx g₁
+  · rw [single_apply, if_neg h]; exact Ideal.zero_mem I
 lemma fieldEquiv_self (Γ : Type) [AddCommGroup Γ] (k : Type u) [Field k] :
     G0.fieldEquiv Γ k (G0.mk (FGGradedMod.self (GradedRingData.trivial Γ k))) = 1 := by
   have h1 : (G0.fieldEquiv Γ k).symm (1 : AddMonoidAlgebra ℤ Γ) =
@@ -22337,39 +22316,39 @@ lemma gradedRingData_transfer_eq_of_degZero {Γ : Type} [AddCommGroup Γ]
         have hy_eq : y = (G₁.comp (e.symm y)).sum fun _ r => e r := by
           conv_lhs => rw [← e.apply_symm_apply y, ← hsum, Finsupp.sum, map_sum]
           rfl
-        conv_lhs => rw [hy_eq, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+        conv_lhs => rw [hy_eq, Finsupp.sum, map_sum, finsetSum_apply]
         have hterm : ∀ h' ∈ (G₁.comp (e.symm y)).support,
             G₂.comp (e (G₁.comp (e.symm y) h')) h = if h' = h then e (G₁.comp (e.symm y) h) else 0 := fun h' _ => by
           rw [G₂.comp_apply_of_mem (hdeg h' _ (G₁.comp_mem _ h'))]
           by_cases hh : h' = h
           · subst hh; simp
           · simp [hh]
-        rw [Finset.sum_congr rfl hterm]
+        rw [sum_congr rfl hterm]
         by_cases hh : h ∈ (G₁.comp (e.symm y)).support
-        · rw [Finset.sum_eq_single h]
+        · rw [sum_eq_single h]
           · simp
           · intro h' _ hne'; simp [hne']
           · intro hnot; exact absurd hh hnot
         · rw [Finsupp.notMem_support_iff.mp hh, map_zero]
-          refine Finset.sum_eq_zero fun h' hh' => by simp [show h' ≠ h from fun h'e => hh (h'e ▸ hh')]
+          refine sum_eq_zero fun h' hh' => by simp [show h' ≠ h from fun h'e => hh (h'e ▸ hh')]
       have h0 : G₂.comp y h = 0 := G₂.comp_ne_of_mem hy hne.symm
       rw [h0] at heq
       exact e.injective (by rw [map_zero]; exact heq.symm)
   have hcomp : (G₁.transfer e).comp = G₂.comp := by
     apply AddMonoidHom.ext; intro y; apply Finsupp.ext; intro g
     have hsum := (G₁.transfer e).sum_comp y
-    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, finsetSum_apply]
     have hterm : ∀ h : Γ, G₂.comp ((G₁.transfer e).comp y h) g =
         if h = g then (G₁.transfer e).comp y h else 0 := fun h =>
       G₂.comp_apply_of_mem ((hpiece h) ▸ (G₁.transfer e).comp_mem y h)
     simp_rw [hterm]
     by_cases hg : g ∈ ((G₁.transfer e).comp y).support
-    · rw [Finset.sum_eq_single g]
+    · rw [sum_eq_single g]
       · simp
       · intro h _ hne; simp [hne]
       · intro hnot; exact absurd hg hnot
     · rw [Finsupp.notMem_support_iff.mp hg]; symm
-      refine Finset.sum_eq_zero fun h hh => by simp [show h ≠ g from fun heq => hg (heq ▸ hh)]
+      refine sum_eq_zero fun h hh => by simp [show h ≠ g from fun heq => hg (heq ▸ hh)]
   exact gradedRingData_ext hpiece hcomp
 section TruncatedAlgebra
 theorem hasOrdGrading_pi_int (ι : Type) [Fintype ι] : HasOrdGrading (ι → ℤ) := by
@@ -22394,14 +22373,14 @@ theorem hasOrdGrading_pi_int (ι : Type) [Fintype ι] : HasOrdGrading (ι → �
         by_contra hall; push Not at hall
         apply h; funext x
         have := hall (e.symm x); simpa using this
-      let S : Finset (Fin (Fintype.card ι)) := Finset.univ.filter fun k => f (e k) ≠ g (e k)
+      let S : Finset (Fin (Fintype.card ι)) := univ.filter fun k => f (e k) ≠ g (e k)
       have hSne : S.Nonempty := by
-        rcases hex with ⟨k, hk⟩; exact ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩⟩
+        rcases hex with ⟨k, hk⟩; exact ⟨k, mem_filter.mpr ⟨mem_univ k, hk⟩⟩
       let k₀ := S.min' hSne
-      have hk₀_ne : f (e k₀) ≠ g (e k₀) := (Finset.mem_filter.mp (Finset.min'_mem S hSne)).2
+      have hk₀_ne : f (e k₀) ≠ g (e k₀) := (mem_filter.mp (Finset.min'_mem S hSne)).2
       have hbefore : ∀ j : Fin (Fintype.card ι), j < k₀ → f (e j) = g (e j) := by
         intro j hj; by_contra hne
-        have hle := Finset.min'_le S j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩)
+        have hle := Finset.min'_le S j (mem_filter.mpr ⟨mem_univ j, hne⟩)
         exact not_le_of_gt hj hle
       rcases lt_or_gt_of_ne hk₀_ne with hlt | hgt
       · exact Or.inl ⟨k₀, hbefore, hlt⟩
@@ -22569,25 +22548,25 @@ def famDeg {r N d : ℕ} (ν : Fin r) (m : SlotPos r N d →₀ ℕ) : ℕ :=
   ∑ b : Fin N, ∑ a : Fin d, m (ν, b, a)
 lemma famDeg_add {r N d : ℕ} (ν : Fin r) (m₁ m₂ : SlotPos r N d →₀ ℕ) :
     famDeg ν (m₁ + m₂) = famDeg ν m₁ + famDeg ν m₂ := by
-  simp only [famDeg, Finsupp.add_apply, Finset.sum_add_distrib]
+  simp only [famDeg, Finsupp.add_apply, sum_add_distrib]
 lemma famDeg_single {r N d : ℕ} (ν : Fin r) (p : SlotPos r N d) (k : ℕ) :
     famDeg ν (Finsupp.single p k) = if p.1 = ν then k else 0 := by
   unfold famDeg
   by_cases hp : p.1 = ν
   · subst hp; simp only [↓reduceIte]
-    rw [Finset.sum_eq_single p.2.1]
-    · rw [Finset.sum_eq_single p.2.2]
+    rw [sum_eq_single p.2.1]
+    · rw [sum_eq_single p.2.2]
       · simp
       · intro a _ hne
-        exact Finsupp.single_eq_of_ne (fun h => hne (congrArg (fun x : SlotPos r N d => x.2.2) h))
-      · intro hnot; exact absurd (Finset.mem_univ _) hnot
+        exact single_eq_of_ne (fun h => hne (congrArg (fun x : SlotPos r N d => x.2.2) h))
+      · intro hnot; exact absurd (mem_univ _) hnot
     · intro b _ hne
-      refine Finset.sum_eq_zero fun a _ => ?_
-      exact Finsupp.single_eq_of_ne (fun h => hne (congrArg (fun x : SlotPos r N d => x.2.1) h))
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+      refine sum_eq_zero fun a _ => ?_
+      exact single_eq_of_ne (fun h => hne (congrArg (fun x : SlotPos r N d => x.2.1) h))
+    · intro hnot; exact absurd (mem_univ _) hnot
   · simp only [hp, ↓reduceIte]
-    refine Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun a _ => ?_
-    exact Finsupp.single_eq_of_ne (fun h => hp (congrArg Prod.fst h).symm)
+    refine sum_eq_zero fun b _ => sum_eq_zero fun a _ => ?_
+    exact single_eq_of_ne (fun h => hp (congrArg Prod.fst h).symm)
 lemma coeff_eq_zero_of_mem_famAugPoly_pow {r N d : ℕ} (ν : Fin r) :
     ∀ (k : ℕ) (f : PolyLam r N d), f ∈ (famAugPoly ν) ^ k →
       ∀ m : SlotPos r N d →₀ ℕ, famDeg ν m < k → f.coeff m = 0 := by
@@ -22600,7 +22579,7 @@ lemma coeff_eq_zero_of_mem_famAugPoly_pow {r N d : ℕ} (ν : Fin r) :
     refine Submodule.mul_induction_on (C := fun x => ∀ m, famDeg ν m < k + 1 → x.coeff m = 0) hf
       (fun a ha b hb => ?_) (fun x y hx hy m hm => by rw [mvCoeff_add, hx m hm, hy m hm, add_zero])
     revert a
-    refine Submodule.span_induction
+    refine span_induction
       (p := fun y _ => ∀ a ∈ (famAugPoly ν) ^ k, ∀ m, famDeg ν m < k + 1 → (a * y).coeff m = 0)
       ?_ (fun _ _ _ _ => by simp)
       (fun y₁ y₂ _ _ h₁ h₂ a ha m hm => by rw [mul_add, mvCoeff_add, h₁ a ha m hm, h₂ a ha m hm, add_zero])
@@ -22609,7 +22588,7 @@ lemma coeff_eq_zero_of_mem_famAugPoly_pow {r N d : ℕ} (ν : Fin r) :
         exact hy (c * a) (Ideal.mul_mem_left _ c ha) m hm) hb
     rintro _ ⟨⟨b₀, a₀⟩, rfl⟩ a ha m hm
     rw [MvPolynomial.coeff_mul]
-    refine Finset.sum_eq_zero fun xy hxy => ?_
+    refine sum_eq_zero fun xy hxy => ?_
     have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hxy
     by_cases h2 : xy.2 = Finsupp.single (ν, b₀, a₀) 1
     · rw [h2] at hsum
@@ -22621,7 +22600,7 @@ lemma coeff_eq_zero_of_mem_J_N_poly {r N d : ℕ} {f : PolyLam r N d} (hf : f �
     {m : SlotPos r N d →₀ ℕ} (hm : ∀ ν : Fin r, famDeg ν m ≤ N) :
     f.coeff m = 0 := by
   unfold J_N_poly at hf
-  refine Submodule.iSup_induction (motive := fun x => x.coeff m = 0) _ hf
+  refine iSup_induction (motive := fun x => x.coeff m = 0) _ hf
     (fun ν x hx => coeff_eq_zero_of_mem_famAugPoly_pow ν (N + 1) x hx m (by have := hm ν; omega))
     (by simp) (fun x y hx hy => by rw [mvCoeff_add, hx, hy, add_zero])
 noncomputable def toPolyLam (r N d : ℕ) :
@@ -22642,7 +22621,7 @@ noncomputable def toPolyLam (r N d : ℕ) :
           rw [h2, neg_mul, h1]; ring
         rw [htele, neg_pow]
         have hpow : (MvPolynomial.X p : PolyLam r N d) ^ (N + 1) ∈ J_N_poly r N d := by
-          refine Submodule.mem_iSup_of_mem p.1 ?_
+          refine mem_iSup_of_mem p.1 ?_
           have hmem : (MvPolynomial.X p : PolyLam r N d) ∈ famAugPoly p.1 :=
             Ideal.subset_span ⟨(p.2.1, p.2.2), rfl⟩
           exact Ideal.pow_mem_pow hmem (N + 1)
@@ -22657,7 +22636,7 @@ noncomputable def toPolyLam (r N d : ℕ) :
           rw [h2, neg_mul, h1]; ring
         rw [htele, neg_pow]
         have hpow : (MvPolynomial.X p : PolyLam r N d) ^ (N + 1) ∈ J_N_poly r N d := by
-          refine Submodule.mem_iSup_of_mem p.1 ?_
+          refine mem_iSup_of_mem p.1 ?_
           exact Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨(p.2.1, p.2.2), rfl⟩)) (N + 1)
         exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ hpow) }
   let monHom : Multiplicative (LamGrp r N d) →* Q :=
@@ -22676,7 +22655,7 @@ lemma toPolyLam_single {r N d : ℕ} (lam : LamGrp r N d) :
   dsimp only
   rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AddMonoidAlgebra.lift_single, one_smul]
   dsimp only [MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
-  refine Finset.prod_congr rfl fun p _ => ?_
+  refine prod_congr rfl fun p _ => ?_
   by_cases h : 0 ≤ lam p
   · simp only [h, ↓reduceIte]
     have hnat : ((lam p).toNat : ℤ) = lam p := Int.toNat_of_nonneg h
@@ -22694,11 +22673,11 @@ lemma toPolyLam_tElem {r N d : ℕ} (p : SlotPos r N d) :
   rw [toPolyLam_single, Finset.prod_eq_single p]
   · simp
   · intro q _ hne; simp [Pi.single_eq_of_ne hne]
-  · intro hnot; exact absurd (Finset.mem_univ p) hnot
+  · intro hnot; exact absurd (mem_univ p) hnot
 lemma toPolyLam_eq_zero_of_mem_J_N {r N d : ℕ} {x : AddMonoidAlgebra ℤ (LamGrp r N d)}
     (hx : x ∈ J_N r N d) : toPolyLam r N d x = 0 := by
   unfold J_N at hx
-  refine Submodule.iSup_induction (motive := fun y => toPolyLam r N d y = 0) _ hx
+  refine iSup_induction (motive := fun y => toPolyLam r N d y = 0) _ hx
     (fun ν y hy => ?_) (map_zero _) (fun a b ha hb => by rw [map_add, ha, hb, add_zero])
   have hmem : ∀ k (z : AddMonoidAlgebra ℤ (LamGrp r N d)), z ∈ (famAugLam ν) ^ k →
       toPolyLam r N d z ∈ Ideal.map (Ideal.Quotient.mk (J_N_poly r N d)) ((famAugPoly ν) ^ k) := by
@@ -22713,7 +22692,7 @@ lemma toPolyLam_eq_zero_of_mem_J_N {r N d : ℕ} {x : AddMonoidAlgebra ℤ (LamG
         (fun a ha b hb => ?_) (fun u v hu hv => by rw [map_add]; exact Ideal.add_mem _ hu hv)
       rw [map_mul]
       refine Ideal.mul_mem_mul (ih a ha) ?_
-      refine Submodule.span_induction (p := fun w _ => toPolyLam r N d w ∈ Ideal.map (Ideal.Quotient.mk (J_N_poly r N d)) (famAugPoly ν))
+      refine span_induction (p := fun w _ => toPolyLam r N d w ∈ Ideal.map (Ideal.Quotient.mk (J_N_poly r N d)) (famAugPoly ν))
         ?_ (by rw [map_zero]; exact Ideal.zero_mem _)
         (fun u v _ _ hu hv => by rw [map_add]; exact Ideal.add_mem _ hu hv)
         (fun c u _ hu => by rw [smul_eq_mul, map_mul]; exact Ideal.mul_mem_left _ _ hu) hb
@@ -22721,13 +22700,13 @@ lemma toPolyLam_eq_zero_of_mem_J_N {r N d : ℕ} {x : AddMonoidAlgebra ℤ (LamG
       rw [map_sub, map_one, toPolyLam_tElem, ← map_one (Ideal.Quotient.mk (J_N_poly r N d)), ← map_sub]
       have hsub : (1 : PolyLam r N d) - (1 + MvPolynomial.X (ν, b₀, a₀)) = -MvPolynomial.X (ν, b₀, a₀) := by ring
       rw [hsub]
-      exact Ideal.mem_map_of_mem _ (Submodule.neg_mem _ (Ideal.subset_span ⟨(b₀, a₀), rfl⟩))
+      exact mem_map_of_mem _ (Submodule.neg_mem _ (Ideal.subset_span ⟨(b₀, a₀), rfl⟩))
   have h0 := hmem (N + 1) y hy
   have hle : Ideal.map (Ideal.Quotient.mk (J_N_poly r N d)) ((famAugPoly ν) ^ (N + 1)) = ⊥ := by
     rw [eq_bot_iff, Ideal.map_le_iff_le_comap]
     intro f hf
     rw [Ideal.mem_comap, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem]
-    exact Submodule.mem_iSup_of_mem ν hf
+    exact mem_iSup_of_mem ν hf
   rw [hle, Submodule.mem_bot] at h0
   exact h0
 def rotSlotPos {r N d : ℕ} (β : BlkIdx r N) : SlotPos r N d ≃ SlotPos r N d where
@@ -22774,7 +22753,7 @@ lemma rotPoly_mem_J_N_poly {r N d : ℕ} (β : BlkIdx r N) {f : PolyLam r N d} (
         (fun a ha b hb => ?_) (fun u v hu hv => by rw [map_add]; exact Ideal.add_mem _ hu hv)
       rw [map_mul]
       refine Ideal.mul_mem_mul (ih a ha) ?_
-      refine Submodule.span_induction (p := fun w _ => rotPoly β w ∈ famAugPoly ν)
+      refine span_induction (p := fun w _ => rotPoly β w ∈ famAugPoly ν)
         ?_ (by rw [map_zero]; exact Ideal.zero_mem _)
         (fun u v _ _ hu hv => by rw [map_add]; exact Ideal.add_mem _ hu hv)
         (fun c u _ hu => by rw [smul_eq_mul, map_mul]; exact Ideal.mul_mem_left _ _ hu) hb
@@ -22788,8 +22767,8 @@ lemma rotPoly_mem_J_N_poly {r N d : ℕ} (β : BlkIdx r N) {f : PolyLam r N d} (
       refine Ideal.subset_span (Set.mem_range.mpr ⟨((rotSlotPos β (ν, b₀, a₀)).2.1, (rotSlotPos β (ν, b₀, a₀)).2.2), ?_⟩)
       dsimp only; congr 1; exact Prod.ext hfst.symm rfl
   unfold J_N_poly at hf ⊢
-  refine Submodule.iSup_induction (motive := fun x => rotPoly β x ∈ _) _ hf
-    (fun ν x hx => Submodule.mem_iSup_of_mem ν (hfam ν (N + 1) x hx))
+  refine iSup_induction (motive := fun x => rotPoly β x ∈ _) _ hf
+    (fun ν x hx => mem_iSup_of_mem ν (hfam ν (N + 1) x hx))
     (by rw [map_zero]; exact Ideal.zero_mem _)
     (fun x y hx hy => by rw [map_add]; exact Ideal.add_mem _ hx hy)
 lemma toPolyLam_rotAlg {r N d : ℕ} (β : BlkIdx r N) (x : AddMonoidAlgebra ℤ (LamGrp r N d)) :
@@ -22822,14 +22801,14 @@ lemma toPolyLam_rotAlg {r N d : ℕ} (β : BlkIdx r N) (x : AddMonoidAlgebra ℤ
     · simp only [h, ↓reduceIte]
       change Ideal.Quotient.mk _ _ = Ideal.Quotient.mk _ (rotPoly β ((∑ j ∈ Finset.range (N + 1), (-MvPolynomial.X ((rotSlotPos β).symm p)) ^ j) ^ _))
       congr 1; simp only [rotPoly, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv,
-        map_pow, map_sum, map_neg, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X, Equiv.apply_symm_apply]
+        map_pow, map_sum, map_neg, MvPolynomial.renameEquiv_apply, rename_X, Equiv.apply_symm_apply]
   | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
   | smul c a ha =>
     rw [map_zsmul, map_zsmul, map_zsmul, map_zsmul, ha]
 def diagHom (r N d : ℕ) : LamGrp r N d →+ DiagGrp r N where
   toFun lam β := ∑ a : Fin d, lam (β.1, β.2, a)
   map_zero' := by funext β; simp
-  map_add' lam₁ lam₂ := by funext β; simp [Finset.sum_add_distrib]
+  map_add' lam₁ lam₂ := by funext β; simp [sum_add_distrib]
 noncomputable def diagAlg (r N d : ℕ) :
     AddMonoidAlgebra ℤ (LamGrp r N d) →+* AddMonoidAlgebra ℤ (DiagGrp r N) :=
   AddMonoidAlgebra.mapDomainRingHom ℤ (diagHom r N d)
@@ -22853,7 +22832,7 @@ lemma coeff_eq_zero_of_mem_J_N_diagPoly {r N : ℕ} {f : PolyDiag r N} (hf : f �
         (C := fun x => ∀ m', famDiagDeg ν m' < k + 1 → x.coeff m' = 0) hg
         (fun a ha b hb => ?_) (fun x y hx hy m' hm' => by rw [mvCoeff_add, hx m' hm', hy m' hm', add_zero])
       revert a
-      refine Submodule.span_induction
+      refine span_induction
         (p := fun y _ => ∀ a ∈ (famAugDiagPoly ν) ^ k, ∀ m', famDiagDeg ν m' < k + 1 → (a * y).coeff m' = 0)
         ?_ (fun _ _ _ _ => by simp)
         (fun y₁ y₂ _ _ h₁ h₂ a ha m' hm' => by rw [mul_add, mvCoeff_add, h₁ a ha m' hm', h₂ a ha m' hm', add_zero])
@@ -22862,22 +22841,22 @@ lemma coeff_eq_zero_of_mem_J_N_diagPoly {r N : ℕ} {f : PolyDiag r N} (hf : f �
           exact hy (c * a) (Ideal.mul_mem_left _ c ha) m' hm') hb
       rintro _ ⟨b₀, rfl⟩ a ha m' hm'
       rw [MvPolynomial.coeff_mul]
-      refine Finset.sum_eq_zero fun xy hxy => ?_
+      refine sum_eq_zero fun xy hxy => ?_
       have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hxy
       by_cases h2 : xy.2 = Finsupp.single (ν, b₀) 1
       · rw [h2] at hsum
         have hs : ∑ b : Fin N, (Finsupp.single (ν, b₀) (1 : ℕ)) (ν, b) = 1 := by
-          rw [Finset.sum_eq_single b₀]
+          rw [sum_eq_single b₀]
           · simp
-          · intro b _ hne; exact Finsupp.single_eq_of_ne (fun h => hne (congrArg Prod.snd h))
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          · intro b _ hne; exact single_eq_of_ne (fun h => hne (congrArg Prod.snd h))
+          · intro hnot; exact absurd (mem_univ _) hnot
         have hdeg : famDiagDeg ν xy.1 + 1 = famDiagDeg ν m' := by
           rw [← hsum]
-          simp only [famDiagDeg, Finsupp.add_apply, Finset.sum_add_distrib, hs]
+          simp only [famDiagDeg, Finsupp.add_apply, sum_add_distrib, hs]
         rw [ih a ha xy.1 (by omega), zero_mul]
       · rw [MvPolynomial.coeff_X, if_neg (Ne.symm h2), mul_zero]
   unfold J_N_diagPoly at hf
-  refine Submodule.iSup_induction (motive := fun x => x.coeff m = 0) _ hf
+  refine iSup_induction (motive := fun x => x.coeff m = 0) _ hf
     (fun ν x hx => hpow ν (N + 1) x hx m (by have := hm ν; omega))
     (by simp) (fun x y hx hy => by rw [mvCoeff_add, hx, hy, add_zero])
 noncomputable def diagPoly (r N d : ℕ) : PolyLam r N d →+* PolyDiag r N :=
@@ -22894,18 +22873,18 @@ lemma diagPoly_mem_J_N_diagPoly {r N d : ℕ} {f : PolyLam r N d} (hf : f ∈ J_
         (fun a ha b hb => ?_) (fun u v hu hv => by rw [map_add]; exact Ideal.add_mem _ hu hv)
       rw [map_mul]
       refine Ideal.mul_mem_mul (ih a ha) ?_
-      refine Submodule.span_induction (p := fun w _ => diagPoly r N d w ∈ famAugDiagPoly ν)
+      refine span_induction (p := fun w _ => diagPoly r N d w ∈ famAugDiagPoly ν)
         ?_ (by rw [map_zero]; exact Ideal.zero_mem _)
         (fun u v _ _ hu hv => by rw [map_add]; exact Ideal.add_mem _ hu hv)
         (fun c u _ hu => by rw [smul_eq_mul, map_mul]; exact Ideal.mul_mem_left _ _ hu) hb
       rintro _ ⟨⟨b₀, a₀⟩, rfl⟩
       change (MvPolynomial.rename fun p : SlotPos r N d => (p.1, p.2.1)) (MvPolynomial.X (ν, b₀, a₀)) ∈ famAugDiagPoly ν
-      rw [MvPolynomial.rename_X]
+      rw [rename_X]
       exact Ideal.subset_span (Set.mem_range.mpr ⟨b₀, rfl⟩)
   unfold J_N_poly at hf
   unfold J_N_diagPoly
-  refine Submodule.iSup_induction (motive := fun x => diagPoly r N d x ∈ _) _ hf
-    (fun ν x hx => Submodule.mem_iSup_of_mem ν (hfam ν (N + 1) x hx))
+  refine iSup_induction (motive := fun x => diagPoly r N d x ∈ _) _ hf
+    (fun ν x hx => mem_iSup_of_mem ν (hfam ν (N + 1) x hx))
     (by rw [map_zero]; exact Ideal.zero_mem _)
     (fun x y hx hy => by rw [map_add]; exact Ideal.add_mem _ hx hy)
 noncomputable def toPolyDiag (r N : ℕ) :
@@ -22926,7 +22905,7 @@ noncomputable def toPolyDiag (r N : ℕ) :
           rw [h2, neg_mul, h1]; ring
         rw [htele, neg_pow]
         have hpow : (MvPolynomial.X β : PolyDiag r N) ^ (N + 1) ∈ J_N_diagPoly r N :=
-          Submodule.mem_iSup_of_mem β.1 (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨β.2, rfl⟩)) (N + 1))
+          mem_iSup_of_mem β.1 (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨β.2, rfl⟩)) (N + 1))
         exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ hpow)
       inv_val := by
         rw [mul_comm, ← map_mul, ← map_one mkQ]
@@ -22938,7 +22917,7 @@ noncomputable def toPolyDiag (r N : ℕ) :
           rw [h2, neg_mul, h1]; ring
         rw [htele, neg_pow]
         have hpow : (MvPolynomial.X β : PolyDiag r N) ^ (N + 1) ∈ J_N_diagPoly r N :=
-          Submodule.mem_iSup_of_mem β.1 (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨β.2, rfl⟩)) (N + 1))
+          mem_iSup_of_mem β.1 (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨β.2, rfl⟩)) (N + 1))
         exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ hpow) }
   let monHom : Multiplicative (DiagGrp r N) →* Q :=
     { toFun := fun x => ∏ β : BlkIdx r N, ((unitOfBlk β) ^ (Multiplicative.toAdd x β) : Qˣ)
@@ -22994,7 +22973,7 @@ lemma diagPoly_comp_toPolyLam {r N d : ℕ} (x : AddMonoidAlgebra ℤ (LamGrp r 
               have h3 : (1 + MvPolynomial.X β : PolyDiag r N) = -((-MvPolynomial.X β) - 1) := by ring
               rw [h3, neg_mul, h1]; ring
             rw [h2, neg_pow]
-            exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ (Submodule.mem_iSup_of_mem β.1
+            exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ (mem_iSup_of_mem β.1
               (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨β.2, rfl⟩)) (N + 1))))
           inv_val := by
             rw [mul_comm, ← map_mul, ← map_one mkQ]; apply Ideal.Quotient.eq.mpr
@@ -23004,7 +22983,7 @@ lemma diagPoly_comp_toPolyLam {r N d : ℕ} (x : AddMonoidAlgebra ℤ (LamGrp r 
               have h3 : (1 + MvPolynomial.X β : PolyDiag r N) = -((-MvPolynomial.X β) - 1) := by ring
               rw [h3, neg_mul, h1]; ring
             rw [h2, neg_pow]
-            exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ (Submodule.mem_iSup_of_mem β.1
+            exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ (mem_iSup_of_mem β.1
               (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range.mpr ⟨β.2, rfl⟩)) (N + 1)))) }
       have hu_eq : ∀ k : ℤ, vBlk β k = ((u ^ k : Qˣ) : Q) := fun k => by
         dsimp only [vBlk]
@@ -23023,10 +23002,10 @@ lemma diagPoly_comp_toPolyLam {r N d : ℕ} (x : AddMonoidAlgebra ℤ (LamGrp r 
         vBlk β (∑ a ∈ s, f a) = ∏ a ∈ s, vBlk β (f a) := by
       intro β s f; induction s using Finset.induction_on with
       | empty => simp [vBlk]
-      | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, hvBlk_add, ih]
+      | @insert a s ha ih => rw [sum_insert ha, prod_insert ha, hvBlk_add, ih]
     have hLHS : diagQ (toPolyLam r N d (AddMonoidAlgebra.single lam (1 : ℤ))) = ∏ p : SlotPos r N d, vBlk (p.1, p.2.1) (lam p) := by
       rw [toPolyLam_single, map_prod]
-      refine Finset.prod_congr rfl fun p _ => ?_
+      refine prod_congr rfl fun p _ => ?_
       by_cases h : 0 ≤ lam p
       · simp only [h, ↓reduceIte, vBlk]
         change mkQ (diagPoly r N d ((1 + MvPolynomial.X p) ^ (lam p).toNat)) = mkQ _
@@ -23034,13 +23013,13 @@ lemma diagPoly_comp_toPolyLam {r N d : ℕ} (x : AddMonoidAlgebra ℤ (LamGrp r 
       · simp only [h, ↓reduceIte, vBlk]
         change mkQ (diagPoly r N d ((∑ j ∈ Finset.range (N + 1), (-MvPolynomial.X p) ^ j) ^ (-lam p).toNat)) = mkQ _
         congr 1; dsimp only [diagPoly]
-        simp only [map_pow, map_sum, map_neg, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.rename_X]
+        simp only [map_pow, map_sum, map_neg, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_X]
     have hRHS : toPolyDiag r N (AddMonoidAlgebra.single (diagHom r N d lam) (1 : ℤ)) = ∏ β : BlkIdx r N, vBlk β (diagHom r N d lam β) := by
       unfold toPolyDiag
       dsimp only
       rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AddMonoidAlgebra.lift_single, one_smul]
       dsimp only [MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
-      refine Finset.prod_congr rfl fun β _ => ?_
+      refine prod_congr rfl fun β _ => ?_
       by_cases h : 0 ≤ diagHom r N d lam β
       · simp only [h, ↓reduceIte, vBlk]
         have hnat : ((diagHom r N d lam β).toNat : ℤ) = diagHom r N d lam β := Int.toNat_of_nonneg h
@@ -23076,23 +23055,23 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
       monState s p = if p.2.2 = s (p.1, p.2.1) then 1 else 0 := fun s p => by
     rcases p with ⟨ν, b, a⟩
     dsimp only [monState]
-    rw [Finsupp.finsetSum_apply, Finset.sum_eq_single (ν, b)]
+    rw [finsetSum_apply, sum_eq_single (ν, b)]
     · by_cases h : a = s (ν, b)
       · subst h; simp
       · rw [if_neg h]
-        exact Finsupp.single_eq_of_ne (fun heq => h (congrArg (fun x : SlotPos r N d => x.2.2) heq))
+        exact single_eq_of_ne (fun heq => h (congrArg (fun x : SlotPos r N d => x.2.2) heq))
     · intro β _ hne
-      exact Finsupp.single_eq_of_ne (fun heq => hne (Prod.ext (congrArg Prod.fst heq).symm
+      exact single_eq_of_ne (fun heq => hne (Prod.ext (congrArg Prod.fst heq).symm
         (congrArg (fun x : SlotPos r N d => x.2.1) heq).symm))
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
   have hmonState_deg : ∀ (s : BlkIdx r N → Fin d) (ν : Fin r), famDeg ν (monState s) = N := fun s ν => by
     unfold famDeg
     have hinner : ∀ b : Fin N, ∑ a : Fin d, monState s (ν, b, a) = 1 := fun b => by
       simp_rw [hmonState_apply]
-      rw [Finset.sum_eq_single (s (ν, b))]
+      rw [sum_eq_single (s (ν, b))]
       · simp
       · intro a _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_univ _) hnot
+      · intro hnot; exact absurd (mem_univ _) hnot
     simp_rw [hinner]; simp
   let rotState (β : BlkIdx r N) (s : BlkIdx r N → Fin d) : BlkIdx r N → Fin d :=
     fun β' => if β' = β then nextFin (s β') else s β'
@@ -23137,14 +23116,14 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
       intro k; induction k with
       | zero =>
         intro s hs
-        have hs0 : s = s₀ := funext fun β => Fin.ext (Finset.sum_eq_zero_iff.mp hs β (Finset.mem_univ β))
+        have hs0 : s = s₀ := funext fun β => Fin.ext (Finset.sum_eq_zero_iff.mp hs β (mem_univ β))
         rw [hs0]
       | succ k ih =>
         intro s hs
         have hex : ∃ β : BlkIdx r N, 0 < (s β).val := by
           by_contra hall; push Not at hall
           have h0 : ∑ β : BlkIdx r N, (s β).val = 0 :=
-            Finset.sum_eq_zero fun β _ => Nat.eq_zero_of_le_zero (hall β)
+            sum_eq_zero fun β _ => Nat.eq_zero_of_le_zero (hall β)
           omega
         rcases hex with ⟨β₀, hβ₀⟩
         let s' : BlkIdx r N → Fin d := fun β => if β = β₀ then ⟨(s β).val - 1, by omega⟩ else s β
@@ -23158,12 +23137,12 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
             rw [h1, Nat.mod_eq_of_lt hlt]
           · simp [h]
         have hsum' : ∑ β : BlkIdx r N, (s' β).val = k := by
-          have hsub : (∑ β : BlkIdx r N, (s β).val) = (s β₀).val + ∑ β ∈ Finset.univ.erase β₀, (s β).val :=
-            (Finset.add_sum_erase _ _ (Finset.mem_univ β₀)).symm
-          have hsub' : (∑ β : BlkIdx r N, (s' β).val) = (s' β₀).val + ∑ β ∈ Finset.univ.erase β₀, (s' β).val :=
-            (Finset.add_sum_erase _ _ (Finset.mem_univ β₀)).symm
-          have herase : ∑ β ∈ Finset.univ.erase β₀, (s' β).val = ∑ β ∈ Finset.univ.erase β₀, (s β).val :=
-            Finset.sum_congr rfl fun β hβ => by simp [s', (Finset.mem_erase.mp hβ).1]
+          have hsub : (∑ β : BlkIdx r N, (s β).val) = (s β₀).val + ∑ β ∈ univ.erase β₀, (s β).val :=
+            (Finset.add_sum_erase _ _ (mem_univ β₀)).symm
+          have hsub' : (∑ β : BlkIdx r N, (s' β).val) = (s' β₀).val + ∑ β ∈ univ.erase β₀, (s' β).val :=
+            (Finset.add_sum_erase _ _ (mem_univ β₀)).symm
+          have herase : ∑ β ∈ univ.erase β₀, (s' β).val = ∑ β ∈ univ.erase β₀, (s β).val :=
+            sum_congr rfl fun β hβ => by simp [s', (Finset.mem_erase.mp hβ).1]
           have hval' : (s' β₀).val = (s β₀).val - 1 := by simp [s']
           omega
         rw [← hrot_s', hrot_coeff β₀ s', ih s' hsum']
@@ -23171,10 +23150,10 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
   let m_all : BlkIdx r N →₀ ℕ := ∑ β : BlkIdx r N, Finsupp.single β 1
   have hm_all_apply : ∀ β : BlkIdx r N, m_all β = 1 := fun β => by
     dsimp only [m_all]
-    rw [Finsupp.finsetSum_apply, Finset.sum_eq_single β]
+    rw [finsetSum_apply, sum_eq_single β]
     · simp
-    · intro β' _ hne; exact Finsupp.single_eq_of_ne hne.symm
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro β' _ hne; exact single_eq_of_ne hne.symm
+    · intro hnot; exact absurd (mem_univ _) hnot
   have hm_all_deg : ∀ ν : Fin r, famDiagDeg ν m_all = N := fun ν => by
     unfold famDiagDeg; simp [hm_all_apply]
   have hdiag_mod : diagPoly r N d P - (ρ : ℤ) • (∏ β : BlkIdx r N, (1 + MvPolynomial.X β)) ∈ J_N_diagPoly r N := by
@@ -23190,35 +23169,35 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
     have hprod_coeff : (∏ β : BlkIdx r N, (1 + MvPolynomial.X β : PolyDiag r N)).coeff m_all = 1 := by
       have hexp : ∀ (T : Finset (BlkIdx r N)),
           (∏ β ∈ T, (1 + MvPolynomial.X β : PolyDiag r N)) =
-            ∑ S ∈ T.powerset, MvPolynomial.monomial (∑ β ∈ S, Finsupp.single β 1) (1 : ℤ) := by
+            ∑ S ∈ T.powerset, monomial (∑ β ∈ S, Finsupp.single β 1) (1 : ℤ) := by
         intro T; induction T using Finset.induction_on with
         | empty => simp
         | @insert β T hβ ih =>
-          rw [Finset.prod_insert hβ, ih, Finset.powerset_insert,
+          rw [prod_insert hβ, ih, Finset.powerset_insert,
             Finset.sum_union (Finset.disjoint_left.mpr fun S hS1 hS2 => by
-              rcases Finset.mem_image.mp hS2 with ⟨S', _, rfl⟩
+              rcases mem_image.mp hS2 with ⟨S', _, rfl⟩
               exact hβ (Finset.mem_powerset.mp hS1 (Finset.mem_insert_self β S'))),
-            add_mul, one_mul, Finset.mul_sum, Finset.sum_image (fun S₁ hS₁ S₂ hS₂ heq => by
+            add_mul, one_mul, mul_sum, Finset.sum_image (fun S₁ hS₁ S₂ hS₂ heq => by
               have h1 : β ∉ S₁ := fun h => hβ (Finset.mem_powerset.mp hS₁ h)
               have h2 : β ∉ S₂ := fun h => hβ (Finset.mem_powerset.mp hS₂ h)
               have h3 := congrArg (fun U => U.erase β) heq
               simpa [Finset.erase_insert h1, Finset.erase_insert h2] using h3)]
           congr 1
-          refine Finset.sum_congr rfl fun S hS => ?_
+          refine sum_congr rfl fun S hS => ?_
           have hnot : β ∉ S := fun h => hβ (Finset.mem_powerset.mp hS h)
-          rw [Finset.sum_insert hnot, MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
-      rw [hexp Finset.univ, MvPolynomial.coeff_sum]
-      rw [Finset.sum_eq_single Finset.univ]
+          rw [sum_insert hnot, MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
+      rw [hexp univ, coeff_sum]
+      rw [sum_eq_single univ]
       · simp [m_all]
       · intro S _ hne
-        rw [MvPolynomial.coeff_monomial, if_neg]
+        rw [coeff_monomial, if_neg]
         intro heq; apply hne
-        ext β; simp only [Finset.mem_univ, iff_true]
+        ext β; simp only [mem_univ, iff_true]
         have h1 := congrArg (fun f : BlkIdx r N →₀ ℕ => f β) heq
-        rw [hm_all_apply, Finsupp.finsetSum_apply] at h1
+        rw [hm_all_apply, finsetSum_apply] at h1
         by_contra hnot
         have h0 : ∑ β' ∈ S, (Finsupp.single β' (1 : ℕ)) β = 0 :=
-          Finset.sum_eq_zero fun β' hβ' => Finsupp.single_eq_of_ne (fun h => hnot (h ▸ hβ'))
+          sum_eq_zero fun β' hβ' => single_eq_of_ne (fun h => hnot (h ▸ hβ'))
         omega
       · intro hnot; exact absurd (Finset.mem_powerset.mpr (Finset.Subset.refl _)) hnot
     rw [hprod_coeff, mul_one]
@@ -23226,14 +23205,14 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
     have hcoeff_rename : (diagPoly r N d P).coeff m_all =
         ∑ m ∈ P.support.filter (fun m => m.mapDomain (fun p : SlotPos r N d => (p.1, p.2.1)) = m_all), P.coeff m := by
       have hr : diagPoly r N d P =
-          ∑ m ∈ P.support, MvPolynomial.monomial (m.mapDomain (fun p : SlotPos r N d => (p.1, p.2.1))) (P.coeff m) := by
-        conv_lhs => rw [MvPolynomial.as_sum P]
+          ∑ m ∈ P.support, monomial (m.mapDomain (fun p : SlotPos r N d => (p.1, p.2.1))) (P.coeff m) := by
+        conv_lhs => rw [as_sum P]
         rw [map_sum]
-        refine Finset.sum_congr rfl fun m _ => ?_
+        refine sum_congr rfl fun m _ => ?_
         unfold diagPoly
         exact MvPolynomial.rename_monomial _ _ _
-      rw [hr, MvPolynomial.coeff_sum, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun m _ => MvPolynomial.coeff_monomial _ _ _
+      rw [hr, coeff_sum, Finset.sum_filter]
+      refine sum_congr rfl fun m _ => coeff_monomial _ _ _
     rw [hcoeff_rename]
     have hfiber : ∀ m : SlotPos r N d →₀ ℕ,
         m.mapDomain (fun p : SlotPos r N d => (p.1, p.2.1)) = m_all ↔ ∃ s : BlkIdx r N → Fin d, m = monState s := by
@@ -23251,24 +23230,24 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
               invFun := fun p => ((p.1, p.2.1), p.2.2)
               left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
               right_inv := fun ⟨_, _, _⟩ => rfl }
-          rw [← Fintype.sum_equiv eIdx _ _ (fun _ => rfl), Fintype.sum_prod_type, Finset.sum_eq_single β]
-          · dsimp only [eIdx, Equiv.coe_fn_mk]; simp [Finsupp.single_eq_same]
-          · intro β' _ hne; exact Finset.sum_eq_zero fun a _ => Finsupp.single_eq_of_ne hne.symm
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          rw [← Fintype.sum_equiv eIdx _ _ (fun _ => rfl), Fintype.sum_prod_type, sum_eq_single β]
+          · dsimp only [eIdx, Equiv.coe_fn_mk]; simp [single_eq_same]
+          · intro β' _ hne; exact sum_eq_zero fun a _ => single_eq_of_ne hne.symm
+          · intro hnot; exact absurd (mem_univ _) hnot
         have hex_a : ∀ β : BlkIdx r N, ∃ a : Fin d, m (β.1, β.2, a) = 1 ∧ ∀ a' : Fin d, a' ≠ a → m (β.1, β.2, a') = 0 := by
           intro β
           have h1 := hsum_blk β
           have hpos : ∃ a : Fin d, 1 ≤ m (β.1, β.2, a) := by
             by_contra hall; push Not at hall
-            have h0 : ∑ a : Fin d, m (β.1, β.2, a) = 0 := Finset.sum_eq_zero fun a _ => Nat.lt_one_iff.mp (hall a)
+            have h0 : ∑ a : Fin d, m (β.1, β.2, a) = 0 := sum_eq_zero fun a _ => Nat.lt_one_iff.mp (hall a)
             omega
           rcases hpos with ⟨a, ha⟩
           refine ⟨a, ?_, fun a' hne => ?_⟩
           · have hle : m (β.1, β.2, a) ≤ ∑ a' : Fin d, m (β.1, β.2, a') :=
-              Finset.single_le_sum (f := fun a' : Fin d => m (β.1, β.2, a')) (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)
+              single_le_sum (f := fun a' : Fin d => m (β.1, β.2, a')) (fun _ _ => Nat.zero_le _) (mem_univ a)
             omega
           · have hpair : m (β.1, β.2, a) + m (β.1, β.2, a') ≤ ∑ x : Fin d, m (β.1, β.2, x) := by
-              have hsub : ({a, a'} : Finset (Fin d)) ⊆ Finset.univ := Finset.subset_univ _
+              have hsub : ({a, a'} : Finset (Fin d)) ⊆ univ := Finset.subset_univ _
               have hle := Finset.sum_le_sum_of_subset_of_nonneg (f := fun x : Fin d => m (β.1, β.2, x)) hsub
                 (fun _ _ _ => Nat.zero_le _)
               rwa [Finset.sum_pair hne.symm] at hle
@@ -23287,15 +23266,15 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
             invFun := fun p => ((p.1, p.2.1), p.2.2)
             left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
             right_inv := fun ⟨_, _, _⟩ => rfl }
-        rw [← Fintype.sum_equiv eIdx _ _ (fun _ => rfl), Fintype.sum_prod_type, Finset.sum_eq_single β]
+        rw [← Fintype.sum_equiv eIdx _ _ (fun _ => rfl), Fintype.sum_prod_type, sum_eq_single β]
         · dsimp only [eIdx, Equiv.coe_fn_mk]
-          simp only [Finsupp.single_eq_same, hmonState_apply]
-          rw [Finset.sum_eq_single (s β)]
+          simp only [single_eq_same, hmonState_apply]
+          rw [sum_eq_single (s β)]
           · simp
           · intro a _ hne; simp [hne]
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
-        · intro β' _ hne; exact Finset.sum_eq_zero fun a _ => Finsupp.single_eq_of_ne hne.symm
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          · intro hnot; exact absurd (mem_univ _) hnot
+        · intro β' _ hne; exact sum_eq_zero fun a _ => single_eq_of_ne hne.symm
+        · intro hnot; exact absurd (mem_univ _) hnot
     have hmonState_inj : Function.Injective monState := fun s₁ s₂ h => funext fun β => by
       have h1 := congrArg (fun f : SlotPos r N d →₀ ℕ => f (β.1, β.2, s₁ β)) h
       rw [hmonState_apply, hmonState_apply, if_pos rfl] at h1
@@ -23303,16 +23282,16 @@ theorem rank_divisible_of_invariant_lift {r N d : ℕ} (hd : 1 ≤ d)
     have hsum_states : ∑ m ∈ P.support.filter (fun m => m.mapDomain (fun p : SlotPos r N d => (p.1, p.2.1)) = m_all), P.coeff m =
         ∑ s : BlkIdx r N → Fin d, P.coeff (monState s) := by
       have hsub : P.support.filter (fun m => m.mapDomain (fun p : SlotPos r N d => (p.1, p.2.1)) = m_all) ⊆
-          Finset.univ.image monState := by
+          univ.image monState := by
         intro m hm
-        rcases (hfiber m).mp (Finset.mem_filter.mp hm).2 with ⟨s, rfl⟩
-        exact Finset.mem_image.mpr ⟨s, Finset.mem_univ s, rfl⟩
-      rw [Finset.sum_subset hsub]
+        rcases (hfiber m).mp (mem_filter.mp hm).2 with ⟨s, rfl⟩
+        exact mem_image.mpr ⟨s, mem_univ s, rfl⟩
+      rw [sum_subset hsub]
       · rw [Finset.sum_image (fun s₁ _ s₂ _ h => hmonState_inj h)]
       · intro m hm hnot
-        rcases Finset.mem_image.mp hm with ⟨s, _, rfl⟩
+        rcases mem_image.mp hm with ⟨s, _, rfl⟩
         by_contra hne
-        exact hnot (Finset.mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hne, (hfiber _).mpr ⟨s, rfl⟩⟩)
+        exact hnot (mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hne, (hfiber _).mpr ⟨s, rfl⟩⟩)
     rw [hsum_states]
     simp_rw [hall_eq, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_prod,
       Fintype.card_fin, nsmul_eq_mul, Nat.mul_comm r N]
@@ -23353,8 +23332,8 @@ noncomputable def phiTrunc (r N d c : ℕ) :
           have h1 := mul_geom_sum (MvPolynomial.X ν : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) (c + N + 1)
           linear_combination -h1
         rw [htele]
-        exact Submodule.neg_mem _ (Submodule.mem_iSup_of_mem ν
-          (Ideal.pow_mem_pow (Ideal.mem_sup_right (Ideal.subset_span (Set.mem_singleton _))) (c + N + 1)))
+        exact Submodule.neg_mem _ (mem_iSup_of_mem ν
+          (Ideal.pow_mem_pow (mem_sup_right (Ideal.subset_span (Set.mem_singleton _))) (c + N + 1)))
       inv_val := by
         rw [← map_mul, mul_comm, ← map_one mkQ]
         apply Ideal.Quotient.eq.mpr
@@ -23364,8 +23343,8 @@ noncomputable def phiTrunc (r N d c : ℕ) :
           have h1 := mul_geom_sum (MvPolynomial.X ν : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) (c + N + 1)
           linear_combination -h1
         rw [htele]
-        exact Submodule.neg_mem _ (Submodule.mem_iSup_of_mem ν
-          (Ideal.pow_mem_pow (Ideal.mem_sup_right (Ideal.subset_span (Set.mem_singleton _))) (c + N + 1))) }
+        exact Submodule.neg_mem _ (mem_iSup_of_mem ν
+          (Ideal.pow_mem_pow (mem_sup_right (Ideal.subset_span (Set.mem_singleton _))) (c + N + 1))) }
   let monHom : Multiplicative (FullGrp r N d) →*
       (MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d)) ⧸ truncW_ideal r N d c) :=
     { toFun := fun x =>
@@ -23385,7 +23364,7 @@ noncomputable def phiTrunc (r N d c : ℕ) :
             mkQ (MvPolynomial.C (AddMonoidAlgebra.single (Multiplicative.toAdd x).1 (1 : ℤ))) *
             mkQ (MvPolynomial.C (AddMonoidAlgebra.single (Multiplicative.toAdd y).1 (1 : ℤ))) := by
           rw [map_mul, map_mul]
-        rw [AddMonoidAlgebra.single_mul_single, one_mul] at hC
+        rw [single_mul_single, one_mul] at hC
         rw [hC]; ring }
   exact (AddMonoidAlgebra.lift ℤ (MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d)) ⧸ truncW_ideal r N d c)
     (FullGrp r N d) monHom).toRingHom
@@ -23421,7 +23400,7 @@ lemma phiTrunc_zElem {r N d c : ℕ} (ν : Fin r) :
   rw [hC1, map_one, one_mul, Finset.prod_eq_single ν]
   · simp
   · intro μ _ hne; simp [Pi.single_eq_of_ne hne]
-  · intro hnot; exact absurd (Finset.mem_univ ν) hnot
+  · intro hnot; exact absurd (mem_univ ν) hnot
 lemma phiTrunc_one_sub_zElem {r N d c : ℕ} (ν : Fin r) :
     phiTrunc r N d c (1 - zElem ν) =
       Ideal.Quotient.mk (truncW_ideal r N d c) (MvPolynomial.X ν) := by
@@ -23438,7 +23417,7 @@ lemma phiTrunc_eq_zero_of_mem_famAugFull_pow {r N d c : ℕ} (ν : Fin r)
       intro y hy
       rcases Submodule.mem_sup.mp hy with ⟨u, hu, v, hv, rfl⟩
       have hu' : ∃ z₁ ∈ I_ν, phiTrunc r N d c u = Ideal.Quotient.mk (truncW_ideal r N d c) z₁ := by
-        refine Submodule.span_induction
+        refine span_induction
           (p := fun w _ => ∃ z₁ ∈ I_ν, phiTrunc r N d c w = Ideal.Quotient.mk (truncW_ideal r N d c) z₁)
           ?_ ⟨0, Ideal.zero_mem _, by rw [map_zero, map_zero]⟩
           (fun w₁ w₂ _ _ ⟨z₁, hz₁, h₁⟩ ⟨z₂, hz₂, h₂⟩ => ⟨z₁ + z₂, Ideal.add_mem _ hz₁ hz₂, by rw [map_add, map_add, h₁, h₂]⟩)
@@ -23446,11 +23425,11 @@ lemma phiTrunc_eq_zero_of_mem_famAugFull_pow {r N d c : ℕ} (ν : Fin r)
             obtain ⟨z₀, hz₀⟩ := Ideal.Quotient.mk_surjective (phiTrunc r N d c a)
             exact ⟨z₀ * z₁, Ideal.mul_mem_left _ _ hz₁, by rw [smul_eq_mul, map_mul, ← hz₀, h₁, map_mul]⟩) hu
         rintro _ ⟨g, hg, rfl⟩
-        exact ⟨MvPolynomial.C g, Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hg), phiTrunc_liftLam g⟩
+        exact ⟨MvPolynomial.C g, mem_sup_left (mem_map_of_mem _ hg), phiTrunc_liftLam g⟩
       have hv' : ∃ z₂ ∈ I_ν, phiTrunc r N d c v = Ideal.Quotient.mk (truncW_ideal r N d c) z₂ := by
         rcases Ideal.mem_span_singleton.mp hv with ⟨q, rfl⟩
         obtain ⟨z₀, hz₀⟩ := Ideal.Quotient.mk_surjective (phiTrunc r N d c q)
-        refine ⟨MvPolynomial.X ν * z₀, Ideal.mul_mem_right _ _ (Ideal.mem_sup_right (Ideal.subset_span (Set.mem_singleton _))), ?_⟩
+        refine ⟨MvPolynomial.X ν * z₀, Ideal.mul_mem_right _ _ (mem_sup_right (Ideal.subset_span (Set.mem_singleton _))), ?_⟩
         rw [map_mul, phiTrunc_one_sub_zElem, ← hz₀, map_mul]
       rcases hu' with ⟨z₁, hz₁, heq₁⟩
       rcases hv' with ⟨z₂, hz₂, heq₂⟩
@@ -23472,15 +23451,15 @@ lemma phiTrunc_eq_zero_of_mem_famAugFull_pow {r N d c : ℕ} (ν : Fin r)
           ⟨z₁ + z₂, Ideal.add_mem _ hz₁ hz₂, by rw [map_add, map_add, h₁, h₂]⟩)
   rcases hmem (c + N + 1) x hx with ⟨z, hz, heq⟩
   rw [heq, Ideal.Quotient.eq_zero_iff_mem]
-  exact Submodule.mem_iSup_of_mem ν hz
+  exact mem_iSup_of_mem ν hz
 noncomputable def monWc (r c : ℕ) : Fin r →₀ ℕ :=
   ∑ ν : Fin r, Finsupp.single ν c
 lemma monWc_apply {r c : ℕ} (ν : Fin r) : monWc r c ν = c := by
   unfold monWc
-  rw [Finsupp.finsetSum_apply, Finset.sum_eq_single ν]
+  rw [finsetSum_apply, sum_eq_single ν]
   · simp
-  · intro μ _ hne; exact Finsupp.single_eq_of_ne hne.symm
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro μ _ hne; exact single_eq_of_ne hne.symm
+  · intro hnot; exact absurd (mem_univ _) hnot
 lemma coeff_mem_J_N_of_mem_truncW_ideal {r N d c : ℕ}
     {f : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))} (hf : f ∈ truncW_ideal r N d c)
     {m : Fin r →₀ ℕ} (hm : ∀ ν : Fin r, m ν ≤ c) :
@@ -23500,7 +23479,7 @@ lemma coeff_mem_J_N_of_mem_truncW_ideal {r N d c : ℕ}
       refine Ideal.add_mem _ ?_ ?_
       ·
         have hu_coeff : ∀ e : Fin r →₀ ℕ, u.coeff e ∈ famAugLam ν := by
-          refine Submodule.span_induction (p := fun w _ => ∀ e, w.coeff e ∈ famAugLam ν)
+          refine span_induction (p := fun w _ => ∀ e, w.coeff e ∈ famAugLam ν)
             ?_ (fun _ => by simp)
             (fun w₁ w₂ _ _ h₁ h₂ e => by rw [mvCoeff_add]; exact Ideal.add_mem _ (h₁ e) (h₂ e))
             (fun q w _ hw e => by
@@ -23532,17 +23511,17 @@ lemma coeff_mem_J_N_of_mem_truncW_ideal {r N d c : ℕ}
         · rw [h2] at hsum
           have hν : xy.1 ν + 1 = m' ν := by
             have := congrArg (fun f : Fin r →₀ ℕ => f ν) hsum
-            simp only [Finsupp.add_apply, Finsupp.single_eq_same] at this; exact this
+            simp only [Finsupp.add_apply, single_eq_same] at this; exact this
           have hsub_eq : k + 1 - m' ν = k - xy.1 ν := by omega
           rw [hsub_eq, MvPolynomial.coeff_X, if_pos h2.symm, mul_one]
           exact ih (a * q) (Ideal.mul_mem_right q _ ha) xy.1
         · rw [MvPolynomial.coeff_X, if_neg (Ne.symm h2), mul_zero]; exact Ideal.zero_mem _
   unfold truncW_ideal at hf
-  refine Submodule.iSup_induction (motive := fun x => x.coeff m ∈ J_N r N d) _ hf
+  refine iSup_induction (motive := fun x => x.coeff m ∈ J_N r N d) _ hf
     (fun ν x hx => ?_) (by simp) (fun x y hx hy => by rw [mvCoeff_add]; exact Ideal.add_mem _ hx hy)
   have h1 := hpow ν (c + N + 1) x hx m
   have hle : N + 1 ≤ c + N + 1 - m ν := by have := hm ν; omega
-  exact Submodule.mem_iSup_of_mem ν (Ideal.pow_le_pow_right hle h1)
+  exact mem_iSup_of_mem ν (Ideal.pow_le_pow_right hle h1)
 noncomputable def coeffWc (r N d c : ℕ) :
     (MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d)) ⧸ truncW_ideal r N d c) →+
       (AddMonoidAlgebra ℤ (LamGrp r N d) ⧸ J_N r N d) :=
@@ -23571,36 +23550,36 @@ lemma evalWc_one_sub_z_mul_prod {r N d c : ℕ} (ν₀ : Fin r)
   have hprod : phiTrunc r N d c (∏ ν : Fin r, (1 - zElem ν) ^ c) =
       Ideal.Quotient.mk (truncW_ideal r N d c) (∏ ν : Fin r, MvPolynomial.X ν ^ c) := by
     rw [map_prod, map_prod]
-    refine Finset.prod_congr rfl fun ν _ => by rw [map_pow, phiTrunc_one_sub_zElem, map_pow]
+    refine prod_congr rfl fun ν _ => by rw [map_pow, phiTrunc_one_sub_zElem, map_pow]
   rw [hprod, ← hP, ← map_mul, ← map_mul]
   change Ideal.Quotient.mk (J_N r N d) (((MvPolynomial.X ν₀ * ∏ ν : Fin r, MvPolynomial.X ν ^ c) * P).coeff (monWc r c)) = 0
   have hmon : (MvPolynomial.X ν₀ * ∏ ν : Fin r, MvPolynomial.X ν ^ c :
       MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) =
-      MvPolynomial.monomial (Finsupp.single ν₀ 1 + monWc r c) 1 := by
+      monomial (Finsupp.single ν₀ 1 + monWc r c) 1 := by
     have hprod_mon : (∏ ν : Fin r, (MvPolynomial.X ν : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) ^ c) =
-        MvPolynomial.monomial (monWc r c) 1 := by
+        monomial (monWc r c) 1 := by
       unfold monWc
       have hind : ∀ s : Finset (Fin r),
           (∏ ν ∈ s, (MvPolynomial.X ν : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) ^ c) =
-            MvPolynomial.monomial (∑ ν ∈ s, Finsupp.single ν c) 1 := by
+            monomial (∑ ν ∈ s, Finsupp.single ν c) 1 := by
         intro s; induction s using Finset.induction_on with
         | empty => simp
         | @insert ν s hν ih =>
-          rw [Finset.prod_insert hν, Finset.sum_insert hν, ih, MvPolynomial.X_pow_eq_monomial,
+          rw [prod_insert hν, sum_insert hν, ih, MvPolynomial.X_pow_eq_monomial,
             MvPolynomial.monomial_mul, one_mul]
-      exact hind Finset.univ
+      exact hind univ
     rw [hprod_mon, MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
   rw [hmon, MvPolynomial.coeff_mul]
   have h0 : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal (monWc r c),
-      (MvPolynomial.monomial (Finsupp.single ν₀ 1 + monWc r c) (1 : AddMonoidAlgebra ℤ (LamGrp r N d))).coeff x.1 * P.coeff x.2 = 0 := by
-    refine Finset.sum_eq_zero fun xy hxy => ?_
+      (monomial (Finsupp.single ν₀ 1 + monWc r c) (1 : AddMonoidAlgebra ℤ (LamGrp r N d))).coeff x.1 * P.coeff x.2 = 0 := by
+    refine sum_eq_zero fun xy hxy => ?_
     have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hxy
-    rw [MvPolynomial.coeff_monomial, if_neg]
+    rw [coeff_monomial, if_neg]
     · exact zero_mul _
     · intro heq
       have hν := congrArg (fun f : Fin r →₀ ℕ => f ν₀) hsum
       rw [← heq] at hν
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same, monWc_apply] at hν
+      simp only [Finsupp.add_apply, single_eq_same, monWc_apply] at hν
       omega
   rw [h0, map_zero]
 lemma evalWc_prod_mul_liftLam {r N d c : ℕ} (η : AddMonoidAlgebra ℤ (LamGrp r N d)) :
@@ -23609,24 +23588,24 @@ lemma evalWc_prod_mul_liftLam {r N d c : ℕ} (η : AddMonoidAlgebra ℤ (LamGrp
   change coeffWc r N d c (phiTrunc r N d c ((∏ ν : Fin r, (1 - zElem ν) ^ c) * liftLamToFull r N d η)) = _
   rw [map_mul, map_prod, phiTrunc_liftLam]
   have hprod : ∏ ν : Fin r, phiTrunc r N d c ((1 - zElem ν) ^ c) =
-      Ideal.Quotient.mk (truncW_ideal r N d c) (MvPolynomial.monomial (monWc r c) 1) := by
+      Ideal.Quotient.mk (truncW_ideal r N d c) (monomial (monWc r c) 1) := by
     have h1 : (∏ ν : Fin r, (MvPolynomial.X ν : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) ^ c) =
-        MvPolynomial.monomial (monWc r c) 1 := by
+        monomial (monWc r c) 1 := by
       unfold monWc
       have hind : ∀ s : Finset (Fin r),
           (∏ ν ∈ s, (MvPolynomial.X ν : MvPolynomial (Fin r) (AddMonoidAlgebra ℤ (LamGrp r N d))) ^ c) =
-            MvPolynomial.monomial (∑ ν ∈ s, Finsupp.single ν c) 1 := by
+            monomial (∑ ν ∈ s, Finsupp.single ν c) 1 := by
         intro s; induction s using Finset.induction_on with
         | empty => simp
         | @insert ν s hν ih =>
-          rw [Finset.prod_insert hν, Finset.sum_insert hν, ih, MvPolynomial.X_pow_eq_monomial,
+          rw [prod_insert hν, sum_insert hν, ih, MvPolynomial.X_pow_eq_monomial,
             MvPolynomial.monomial_mul, one_mul]
-      exact hind Finset.univ
+      exact hind univ
     rw [← h1, map_prod]
-    refine Finset.prod_congr rfl fun ν _ => by rw [map_pow, phiTrunc_one_sub_zElem, map_pow]
+    refine prod_congr rfl fun ν _ => by rw [map_pow, phiTrunc_one_sub_zElem, map_pow]
   rw [hprod, ← map_mul]
-  change Ideal.Quotient.mk (J_N r N d) ((MvPolynomial.monomial (monWc r c) 1 * MvPolynomial.C η).coeff (monWc r c)) = _
-  rw [mul_comm, MvPolynomial.C_mul_monomial, mul_one, MvPolynomial.coeff_monomial, if_pos rfl]
+  change Ideal.Quotient.mk (J_N r N d) ((monomial (monWc r c) 1 * MvPolynomial.C η).coeff (monWc r c)) = _
+  rw [mul_comm, MvPolynomial.C_mul_monomial, mul_one, coeff_monomial, if_pos rfl]
 end CoeffExtraction
 section RegularSeqG0
 set_option maxHeartbeats 800000 in
@@ -23660,7 +23639,7 @@ theorem quot_regular_seq_sub_pow_mem_torsion {Γ : Type} [AddCommGroup Γ]
       let e := S.sup (fun x => if hx : x ∈ S then s_fn x hx else 0)
       refine ⟨e, fun x => ?_⟩
       have hx_mem : x ∈ Submodule.span R (S : Set K.carrier) := hS.symm ▸ Submodule.mem_top
-      refine Submodule.span_induction (p := fun y _ => Δs i ^ e • y = 0)
+      refine span_induction (p := fun y _ => Δs i ^ e • y = 0)
         (fun y hy => ?_) (by simp)
         (fun a b _ _ ha hb => by rw [smul_add, ha, hb, add_zero])
         (fun r a _ ha => by rw [smul_comm, ha, smul_zero]) hx_mem
@@ -23678,7 +23657,7 @@ theorem quot_regular_seq_sub_pow_mem_torsion {Γ : Type} [AddCommGroup Γ]
         simp only [Finset.coe_empty, Set.image_empty, Ideal.span_empty, Finset.sum_empty, zero_add, pow_one]
         exact bot_le
       | @insert i T hi ih =>
-        rw [Finset.coe_insert, Set.image_insert_eq, Ideal.span_insert, Finset.sum_insert hi]
+        rw [Finset.coe_insert, Set.image_insert_eq, Ideal.span_insert, sum_insert hi]
         have hexp : e i + ∑ j ∈ T, e j + 1 = e i + ((∑ j ∈ T, e j) + 1) := by omega
         have hsup_pow : ∀ (A B : Ideal R) (a b : ℕ), (A ⊔ B) ^ (a + b) ≤ A ^ a ⊔ B ^ b := fun A B a b => by
           rw [← Ideal.add_eq_sup, ← Ideal.add_eq_sup]
@@ -23689,10 +23668,10 @@ theorem quot_regular_seq_sub_pow_mem_torsion {Γ : Type} [AddCommGroup Γ]
         refine le_trans ?_ (sup_le hA ih)
         rw [hexp]
         exact hsup_pow (Ideal.span {Δs i}) (Ideal.span (Δs '' (T : Set ι))) (e i) ((∑ j ∈ T, e j) + 1)
-    have hEq : Ideal.span (Δs '' ((Finset.univ : Finset ι) : Set ι)) = J_loc := by
+    have hEq : Ideal.span (Δs '' ((univ : Finset ι) : Set ι)) = J_loc := by
       simp [J_loc]
     rw [← hEq]
-    exact hpow_le Finset.univ
+    exact hpow_le univ
   let prefIdeal (k : ℕ) : Ideal R :=
     I₀ ⊔ Ideal.span { r : R | ∃ j : Fin m, j.val < k ∧ r = f j }
   have hpref_hom : ∀ k : ℕ, G.IsHomogIdeal (prefIdeal k) := fun k =>
@@ -23709,7 +23688,7 @@ theorem quot_regular_seq_sub_pow_mem_torsion {Γ : Type} [AddCommGroup Γ]
         have hempty : { r : R | ∃ j : Fin m, j.val < 0 ∧ r = f j } = ∅ := by ext r; simp
         rw [hempty, Ideal.span_empty, sup_bot_eq]
       have hmk_eq : G0.mk (FGGradedMod.quotIdeal G (hpref_hom 0)) = G0.mk (FGGradedMod.quotIdeal G hI₀) := by
-        refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq (prefIdeal 0) I₀ heq) ?_
+        refine G0.mk_eq_of_iso (quotEquivOfEq (prefIdeal 0) I₀ heq) ?_
         rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
       rw [hmk_eq, pow_zero, one_smul, sub_self]
       exact (G0.torsionSubmodule G J_loc).zero_mem
@@ -23764,11 +23743,11 @@ theorem quot_regular_seq_sub_pow_mem_torsion {Γ : Type} [AddCommGroup Γ]
             change Ideal.Quotient.mk (prefIdeal k) (f fk * a) = Ideal.Quotient.mk (prefIdeal k) r at hx
             have hdiff : r - f fk * a ∈ prefIdeal k := (Ideal.Quotient.eq).mp hx.symm
             have hfk_mem : f fk ∈ prefIdeal (k + 1) :=
-              Ideal.mem_sup_right (Ideal.subset_span ⟨fk, by dsimp [fk]; omega, rfl⟩)
+              mem_sup_right (Ideal.subset_span ⟨fk, by dsimp [fk]; omega, rfl⟩)
             have : r = (r - f fk * a) + f fk * a := (sub_add_cancel r _).symm
             rw [this]
             exact Ideal.add_mem _ (hle hdiff) (Ideal.mul_mem_right a _ hfk_mem)
-        let eQ := (Submodule.quotEquivOfEq _ _ hker.symm).trans (LinearMap.quotKerEquivOfSurjective π hsurj)
+        let eQ := (quotEquivOfEq _ _ hker.symm).trans (LinearMap.quotKerEquivOfSurjective π hsurj)
         refine G0.mk_eq_of_iso eQ ?_
         rintro g _ ⟨_, ⟨r, hr, rfl⟩, rfl⟩; exact ⟨r, hr, rfl⟩
       have hker_tor : G0.mk ((Mk.shift w).sub (GradedModData.isHomogSubmodule_ker hμ_deg)) ∈
@@ -23807,7 +23786,7 @@ theorem quot_regular_seq_sub_pow_mem_torsion {Γ : Type} [AddCommGroup Γ]
     simp only [Set.mem_ofPred_eq, Set.mem_range]
     exact ⟨fun ⟨j, _, hr⟩ => ⟨j, hr.symm⟩, fun ⟨j, hr⟩ => ⟨j, j.isLt, hr.symm⟩⟩
   have hmk_m : G0.mk (FGGradedMod.quotIdeal G (hpref_hom m)) = G0.mk (FGGradedMod.quotIdeal G hIf) := by
-    refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq (prefIdeal m) If heq_m) ?_
+    refine G0.mk_eq_of_iso (quotEquivOfEq (prefIdeal m) If heq_m) ?_
     rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
   rwa [hmk_m] at hm
 end RegularSeqG0
@@ -23844,7 +23823,7 @@ lemma fullGradingSr_restrict_fst {r N d q : ℕ} (o : Fin N → Fin d) (k : Type
     have hmon_wt : ∀ m : VarIdxR r N d q →₀ ℕ,
         (m.sum fun p n => (n : ℤ) • wtFull o p).1 = m.sum fun p n => (n : ℤ) • wtLam p := fun m => by
       rw [Finsupp.sum, Finsupp.sum, Prod.fst_sum]
-      refine Finset.sum_congr rfl fun p _ => by simp [wtFull]
+      refine sum_congr rfl fun p _ => by simp [wtFull]
     constructor
     · intro hf m g₀ hne
       have hg0 : g₀ = 0 := by
@@ -23859,18 +23838,18 @@ lemma fullGradingSr_restrict_fst {r N d q : ℕ} (o : Fin N → Fin d) (k : Type
         have heq : ((fullGradingSr o k).comp f w).coeff m = f.coeff m := by
           have hsum := (fullGradingSr o k).sum_comp f
           have hm' := congrArg (fun p : PolyAllR r N d q k => p.coeff m) hsum
-          rw [Finsupp.sum, MvPolynomial.coeff_sum] at hm'
+          rw [Finsupp.sum, coeff_sum] at hm'
           rw [← hm']
           symm
           by_cases hw : w ∈ ((fullGradingSr o k).comp f).support
-          · rw [Finset.sum_eq_single w]
+          · rw [sum_eq_single w]
             · intro h _ hne'
               by_contra h0'
               have hmem := (fullGradingSr o k).comp_mem f h m 0 (by simpa [GradedRingData.trivial] using h0')
               rw [zero_add] at hmem; exact hne' hmem.symm
             · intro hnot; exact absurd hw hnot
           · rw [Finsupp.notMem_support_iff.mp hw, MvPolynomial.coeff_zero]
-            refine Finset.sum_eq_zero fun h hh => ?_
+            refine sum_eq_zero fun h hh => ?_
             have hne' : h ≠ w := fun heq => hw (heq ▸ hh)
             by_contra h0'
             have hmem := (fullGradingSr o k).comp_mem f h m 0 (by simpa [GradedRingData.trivial] using h0')
@@ -23886,7 +23865,7 @@ lemma fullGradingSr_restrict_fst {r N d q : ℕ} (o : Fin N → Fin d) (k : Type
         intro h0
         have hsum := (fullGradingSr o k).sum_comp f
         have hm' := congrArg (fun p : PolyAllR r N d q k => p.coeff m) hsum
-        rw [h0, Finsupp.sum, MvPolynomial.coeff_sum] at hm'
+        rw [h0, Finsupp.sum, coeff_sum] at hm'
         have hterm : ∀ h' ∈ ((fullGradingSr o k).comp f).support,
             ((fullGradingSr o k).comp f h').coeff m = if h' = h then ((fullGradingSr o k).comp f h).coeff m else 0 := fun h' _ => by
           by_cases heq : h' = h
@@ -23894,9 +23873,9 @@ lemma fullGradingSr_restrict_fst {r N d q : ℕ} (o : Fin N → Fin d) (k : Type
           · rw [if_neg heq]; by_contra hne'
             have hwt' := (fullGradingSr o k).comp_mem f h' m 0 (by simpa [GradedRingData.trivial] using hne')
             rw [zero_add] at hwt'; exact heq (hwt'.symm.trans hm_wt)
-        rw [Finset.sum_congr rfl hterm] at hm'
+        rw [sum_congr rfl hterm] at hm'
         have hh_supp : h ∈ ((fullGradingSr o k).comp f).support := Finsupp.mem_support_iff.mpr hh
-        rw [Finset.sum_eq_single h] at hm'
+        rw [sum_eq_single h] at hm'
         · simp at hm'; exact hcm_ne hm'
         · intro h' _ hne'; simp [hne']
         · intro hnot; exact absurd hh_supp hnot
@@ -23906,18 +23885,18 @@ lemma fullGradingSr_restrict_fst {r N d q : ℕ} (o : Fin N → Fin d) (k : Type
   have hcomp : G1.comp = G2.comp := by
     apply AddMonoidHom.ext; intro f; apply Finsupp.ext; intro g
     have hsum := G1.sum_comp f
-    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+    conv_rhs => rw [← hsum, Finsupp.sum, map_sum, finsetSum_apply]
     have hterm : ∀ h : LamGrp r N d, G2.comp (G1.comp f h) g = if h = g then G1.comp f h else 0 := fun h => by
       rw [G2.comp_apply_of_mem ((hpiece h) ▸ G1.comp_mem f h)]
       by_cases hh : h = g <;> simp [hh]
     simp_rw [hterm]
     by_cases hg : g ∈ (G1.comp f).support
-    · rw [Finset.sum_eq_single g]
+    · rw [sum_eq_single g]
       · simp
       · intro h _ hne; simp [hne]
       · intro hnot; exact absurd hg hnot
     · rw [Finsupp.notMem_support_iff.mp hg]; symm
-      refine Finset.sum_eq_zero fun h hh => by simp [show h ≠ g from fun heq => hg (heq ▸ hh)]
+      refine sum_eq_zero fun h hh => by simp [show h ≠ g from fun heq => hg (heq ▸ hh)]
   exact gradedRingData_ext hpiece hcomp
 lemma sum_wtLam_block {r N d q : ℕ} (ν : Fin r) (b : Fin N) (i : Fin d → Fin q) :
     ∑ a : Fin d, wtLam (r := r) (N := N) (d := d) (q := q) (ν, b, a, i a) = 0 := by
@@ -23932,10 +23911,10 @@ lemma sum_wtZ_block {r N d q : ℕ} (o : Fin N → Fin d) (ν : Fin r) (b : Fin 
     ∑ a : Fin d, wtZ (r := r) (N := N) (d := d) (q := q) o (ν, b, a, i a) = Pi.single ν (1 : ℤ) := by
   classical
   unfold wtZ
-  rw [Finset.sum_eq_single (o b)]
+  rw [sum_eq_single (o b)]
   · simp
   · intro a _ hne; simp [hne]
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro hnot; exact absurd (mem_univ _) hnot
 lemma embFam_incEqs_mem_piece {q d N r : ℕ} {k : Type u} [Field k]
     (I : IncidenceSetup q d N k) (o : Fin N → Fin d) (ν : Fin r) (j : Fin I.c) :
     embFam (r := r) ν (I.incEqs j) ∈
@@ -23968,13 +23947,13 @@ lemma embFam_incEqs_mem_piece {q d N r : ℕ} {k : Type u} [Field k]
       intro S; induction S using Finset.induction_on with
       | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact G.one_mem
       | @insert a S ha ih =>
-        rw [Finset.prod_insert ha, Finset.sum_insert ha]
+        rw [prod_insert ha, sum_insert ha]
         exact G.mul_mem ((GradedRingData.trivial _ k).mvPolyGrading_X_mem (wtFull o) _) ih
     have hsum_wt : ∑ a : Fin d, wtFull o (ν, b, a, idx a) = (0, Pi.single ν (1 : ℤ)) := by
       apply Prod.ext
       · rw [Prod.fst_sum]; exact sum_wtLam_block ν b idx
       · rw [Prod.snd_sum]; exact sum_wtZ_block o ν b idx
-    rw [← hsum_wt]; exact hprod_gen Finset.univ
+    rw [← hsum_wt]; exact hprod_gen univ
   have hscal_mem : I.applyPiCoord j (∏ a : Fin d, (MvPolynomial.X (idx a) : MvPolynomial (Fin q) (PolyAllR r N d q k))) ∈
       G.piece 0 := by
     have hmap0 : (∏ a : Fin d, (MvPolynomial.X (idx a) : MvPolynomial (Fin q) (PolyAllR r N d q k))) =
@@ -24006,7 +23985,7 @@ lemma embFam_minorPoly_homogeneous {q d N r : ℕ} {k : Type u} [Field k]
     change ((embFam (r := r) ν).comp (embedBase o'))
       (I.applyPiCoord j ((MvPolynomial.X i : MvPolynomial (Fin q) (PolyBase q o' k)) * retainedProd' o' b)) ∈ G.piece (colWt b)
     rw [I.applyPiCoord_map ((embFam ν).comp (embedBase o')) j]
-    rw [map_mul, MvPolynomial.map_X]
+    rw [map_mul, map_X]
     unfold retainedProd'
     rw [map_prod]
     have hfac : ∀ a : {a : Fin d // a ≠ o' b},
@@ -24014,7 +23993,7 @@ lemma embFam_minorPoly_homogeneous {q d N r : ℕ} {k : Type u} [Field k]
           (∑ i' : Fin q, MvPolynomial.C (MvPolynomial.X ⟨(b, a.1, i'), a.2⟩) * MvPolynomial.X i') =
         ∑ i' : Fin q, MvPolynomial.C (MvPolynomial.X (ν, b, a.1, i')) * MvPolynomial.X i' := fun a => by
       simp [map_sum, map_mul, embFam, embedBase]
-    simp_rw [hfac, Fintype.prod_sum, Finset.mul_sum, I.applyPiCoord_sum]
+    simp_rw [hfac, Fintype.prod_sum, mul_sum, I.applyPiCoord_sum]
     refine (G.piece _).sum_mem fun idx _ => ?_
     have hprod_C : (MvPolynomial.X i : MvPolynomial (Fin q) (PolyAllR r N d q k)) *
         (∏ a : {a : Fin d // a ≠ o' b}, MvPolynomial.C (MvPolynomial.X (ν, b, a.1, idx a) : PolyAllR r N d q k) *
@@ -24031,10 +24010,10 @@ lemma embFam_minorPoly_homogeneous {q d N r : ℕ} {k : Type u} [Field k]
         intro S; induction S using Finset.induction_on with
         | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact G.one_mem
         | @insert a S ha ih =>
-          rw [Finset.prod_insert ha, Finset.sum_insert ha]
+          rw [prod_insert ha, sum_insert ha]
           rw [← hwt_indep b a.1 (idx a)]
           exact G.mul_mem ((GradedRingData.trivial _ k).mvPolyGrading_X_mem (wtFull o) _) ih
-      exact hprod_gen Finset.univ
+      exact hprod_gen univ
     have hscal_mem : I.applyPiCoord j ((MvPolynomial.X i : MvPolynomial (Fin q) (PolyAllR r N d q k)) *
         ∏ a : {a : Fin d // a ≠ o' b}, MvPolynomial.X (idx a)) ∈ G.piece 0 := by
       have hmap0 : ((MvPolynomial.X i : MvPolynomial (Fin q) (PolyAllR r N d q k)) *
@@ -24063,9 +24042,9 @@ lemma embFam_minorPoly_homogeneous {q d N r : ℕ} {k : Type u} [Field k]
       intro S; induction S using Finset.induction_on with
       | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact G.one_mem
       | @insert s S hs ih =>
-        rw [Finset.prod_insert hs, Finset.sum_insert hs]
+        rw [prod_insert hs, sum_insert hs]
         exact G.mul_mem (hentry_mem (σ s) (cols' s).1 (cols' s).2) ih
-    exact hind Finset.univ
+    exact hind univ
   have hsign : (Equiv.Perm.sign σ : ℤ) • (∏ s : Fin I.c, (((I.phiMatrix o').submatrix id cols').map
       ((embFam (r := r) ν).comp (embedBase o')).toRingHom) (σ s) s) ∈
       G.piece (∑ s : Fin I.c, colWt (cols' s).1) :=
@@ -24092,7 +24071,7 @@ lemma incIdealR_isHomog {q d N r : ℕ} {k : Type u} [Field k]
       exact Ideal.subset_span ⟨ν, j, rfl⟩
     · rw [Ideal.span_le]
       rintro _ ⟨ν, j, rfl⟩
-      exact Submodule.mem_iSup_of_mem ν (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
+      exact mem_iSup_of_mem ν (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
   rw [heq]
   exact (fullGradingSr o k).isHomogIdeal_span fun s hs => by
     rcases hs with ⟨ν, j, rfl⟩; exact ⟨(0, Pi.single ν 1), embFam_incEqs_mem_piece I o ν j⟩
@@ -24101,7 +24080,7 @@ lemma badFamIdeal_isHomog {q d N r : ℕ} {k : Type u} [Field k]
     (fullGradingSr (r := r) (N := N) (d := d) (q := q) o k).IsHomogIdeal (badFamIdeal r I ν) := by
   unfold badFamIdeal IncidenceSetup.goodBadIdeal
   rw [ideal_map_finset_prod]
-  refine (fullGradingSr o k).isHomogIdeal_finset_prod Finset.univ _ fun o' _ => ?_
+  refine (fullGradingSr o k).isHomogIdeal_finset_prod univ _ fun o' _ => ?_
   unfold IncidenceSetup.badAllIdeal IncidenceSetup.badBaseIdeal
   rw [Ideal.map_span, Ideal.map_span]
   refine (fullGradingSr o k).isHomogIdeal_span fun s hs => ?_
@@ -24110,7 +24089,7 @@ lemma badFamIdeal_isHomog {q d N r : ℕ} {k : Type u} [Field k]
 lemma badAllIdealR_isHomog {q d N r : ℕ} {k : Type u} [Field k]
     (I : IncidenceSetup q d N k) (o : Fin N → Fin d) :
     (fullGradingSr (r := r) (N := N) (d := d) (q := q) o k).IsHomogIdeal (badAllIdealR r I) :=
-  (fullGradingSr o k).isHomogIdeal_finset_prod Finset.univ _ fun ν _ => badFamIdeal_isHomog I o ν
+  (fullGradingSr o k).isHomogIdeal_finset_prod univ _ fun ν _ => badFamIdeal_isHomog I o ν
 lemma mvPoly_X_mul_mem_span_lt {c : ℕ} {B : Type*} [CommSemiring B] (k : Fin c) (q : MvPolynomial (Fin c) B)
     (hq : MvPolynomial.X k * q ∈ Ideal.span { p : MvPolynomial (Fin c) B | ∃ j : Fin c, j < k ∧ p = MvPolynomial.X j }) :
     q ∈ Ideal.span { p : MvPolynomial (Fin c) B | ∃ j : Fin c, j < k ∧ p = MvPolynomial.X j } := by
@@ -24119,13 +24098,13 @@ lemma mvPoly_X_mul_mem_span_lt {c : ℕ} {B : Type*} [CommSemiring B] (k : Fin c
     Ideal.span { p : MvPolynomial (Fin c) B | ∃ j : Fin c, j < k ∧ p = MvPolynomial.X j }
   have hcoeff0 : ∀ p ∈ J, ∀ m : Fin c →₀ ℕ, (∀ j : Fin c, j < k → m j = 0) → p.coeff m = 0 := by
     intro p hp
-    refine Submodule.span_induction
+    refine span_induction
       (p := fun w _ => ∀ m : Fin c →₀ ℕ, (∀ j < k, m j = 0) → w.coeff m = 0)
       ?_ (fun _ _ => by simp)
       (fun a b _ _ ha hb m hm => by rw [mvCoeff_add, ha m hm, hb m hm, add_zero])
       (fun r a _ ha m hm => by
         rw [smul_eq_mul, MvPolynomial.coeff_mul]
-        refine Finset.sum_eq_zero fun xy hxy => ?_
+        refine sum_eq_zero fun xy hxy => ?_
         have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hxy
         have hm2 : ∀ j < k, xy.2 j = 0 := fun j hj => by
           have := congrArg (fun f : Fin c →₀ ℕ => f j) hsum
@@ -24136,15 +24115,15 @@ lemma mvPoly_X_mul_mem_span_lt {c : ℕ} {B : Type*} [CommSemiring B] (k : Fin c
     rw [MvPolynomial.coeff_X, if_neg]
     intro heq
     have := congrArg (fun f : Fin c →₀ ℕ => f j) heq
-    simp only [Finsupp.single_eq_same] at this
+    simp only [single_eq_same] at this
     have := hm j hj; omega
-  rw [MvPolynomial.as_sum q]
+  rw [as_sum q]
   refine Ideal.sum_mem J fun m hm => ?_
   have hex_lt : ∃ j : Fin c, j < k ∧ m j ≠ 0 := by
     by_contra hall; push Not at hall
     have h0 : (MvPolynomial.X k * q).coeff (Finsupp.single k 1 + m) = 0 :=
       hcoeff0 _ hq (Finsupp.single k 1 + m) fun j hj => by
-        simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne (ne_of_lt hj), hall j hj, add_zero]
+        simp only [Finsupp.add_apply, single_eq_of_ne (ne_of_lt hj), hall j hj, add_zero]
     rw [MvPolynomial.X, MvPolynomial.coeff_monomial_mul, one_mul] at h0
     exact MvPolynomial.mem_support_iff.mp hm h0
   rcases hex_lt with ⟨j, hj, hmj⟩
@@ -24152,12 +24131,12 @@ lemma mvPoly_X_mul_mem_span_lt {c : ℕ} {B : Type*} [CommSemiring B] (k : Fin c
   have hm_eq : m = Finsupp.single j 1 + m' := by
     ext j'; simp only [m', Finsupp.add_apply, Finsupp.tsub_apply]
     by_cases h : j' = j
-    · subst h; simp only [Finsupp.single_eq_same]; omega
-    · simp [Finsupp.single_eq_of_ne h]
-  have hmon_mul : MvPolynomial.monomial (Finsupp.single j 1 + m') (q.coeff m) =
-      MvPolynomial.X j * MvPolynomial.monomial m' (q.coeff m) := by
+    · subst h; simp only [single_eq_same]; omega
+    · simp [single_eq_of_ne h]
+  have hmon_mul : monomial (Finsupp.single j 1 + m') (q.coeff m) =
+      MvPolynomial.X j * monomial m' (q.coeff m) := by
     rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
-  have hmon_eq : MvPolynomial.monomial m (q.coeff m) = MvPolynomial.X j * MvPolynomial.monomial m' (q.coeff m) := by
+  have hmon_eq : monomial m (q.coeff m) = MvPolynomial.X j * monomial m' (q.coeff m) := by
     conv_lhs => arg 1; rw [hm_eq]
     exact hmon_mul
   rw [hmon_eq]
@@ -24224,7 +24203,7 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
     intro g
     induction g using MvPolynomial.induction_on with
     | C c =>
-      rw [embedBase, embFam, MvPolynomial.rename_C, MvPolynomial.rename_C]
+      rw [embedBase, embFam, rename_C, rename_C]
       dsimp only [toTarget_raw]
       rw [MvPolynomial.aeval_C,
         IsScalarTower.algebraMap_apply k B_other (MvPolynomial (Fin I.c) B_other),
@@ -24235,16 +24214,16 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
     | mul_X f p hf =>
       simp only [map_mul, hf]
       congr 1
-      rw [embedBase, embFam, MvPolynomial.rename_X, MvPolynomial.rename_X]
+      rw [embedBase, embFam, rename_X, rename_X]
       dsimp only [toTarget_raw]
-      rw [MvPolynomial.aeval_X, dif_pos rfl, dif_pos p.2]
+      rw [aeval_X, dif_pos rfl, dif_pos p.2]
   have htoTarget_other : ∀ (μ : Fin r) (hμ : μ ≠ ν) (f : PolyAll N d q k),
       ∃ b : B_other, toTarget_raw (embFam μ f) = MvPolynomial.C b := by
     intro μ hμ f
     induction f using MvPolynomial.induction_on with
     | C c =>
       refine ⟨MvPolynomial.C (algebraMap k R_Δ c), ?_⟩
-      rw [embFam, MvPolynomial.rename_C]
+      rw [embFam, rename_C]
       dsimp only [toTarget_raw]
       rw [MvPolynomial.aeval_C,
         IsScalarTower.algebraMap_apply k B_other (MvPolynomial (Fin I.c) B_other),
@@ -24258,34 +24237,34 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
       refine ⟨b * MvPolynomial.X ⟨(μ, p), Or.inl hμ⟩, ?_⟩
       rw [map_mul, map_mul, hb, map_mul]
       congr 1
-      rw [embFam, MvPolynomial.rename_X]
-      dsimp only [toTarget_raw]; rw [MvPolynomial.aeval_X, dif_neg hμ]
+      rw [embFam, rename_X]
+      dsimp only [toTarget_raw]; rw [aeval_X, dif_neg hμ]
   have htoTarget_incEq : ∀ j : Fin I.c, toTarget_raw (embFam ν (I.incEqs j)) = MvPolynomial.X j := by
     intro j
     rw [I.incEqs_eq_phiMatrix_mul o j, map_sum, map_sum]
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+    rw [← Finset.sum_filter_add_sum_filter_not univ
       (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols)]
-    have hpiv_sum : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols),
+    have hpiv_sum : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols),
         toTarget_raw (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
         MvPolynomial.X j - ∑ f : I.FreeIdx cols,
           MvPolynomial.C (MvPolynomial.C (B j f) * MvPolynomial.X (freeToOther f)) := by
-      have hbij : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols),
+      have hbij : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols),
           toTarget_raw (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
           ∑ s : Fin I.c, MvPolynomial.C (MvPolynomial.C (A j s)) *
             (∑ j' : Fin I.c, MvPolynomial.C (MvPolynomial.C (Ainv s j')) *
               (MvPolynomial.X j' - ∑ f : I.FreeIdx cols,
                 MvPolynomial.C (MvPolynomial.C (B j' f) * MvPolynomial.X (freeToOther f)))) := by
         symm
-        refine Finset.sum_bij (fun s _ => cols s)
-          (fun s _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨s, rfl⟩⟩)
+        refine sum_bij (fun s _ => cols s)
+          (fun s _ => mem_filter.mpr ⟨mem_univ _, ⟨s, rfl⟩⟩)
           (fun s₁ _ s₂ _ h => cols.injective h)
-          (fun q_idx hq => by rcases (Finset.mem_filter.mp hq).2 with ⟨s, hs⟩; exact ⟨s, Finset.mem_univ _, hs⟩)
+          (fun q_idx hq => by rcases (mem_filter.mp hq).2 with ⟨s, hs⟩; exact ⟨s, mem_univ _, hs⟩)
           (fun s _ => by
             rw [map_mul, map_mul, htoTarget_base]
             congr 1
-            rw [embFam, MvPolynomial.rename_X]
+            rw [embFam, rename_X]
             dsimp only [toTarget_raw]
-            rw [MvPolynomial.aeval_X, dif_pos rfl, dif_neg (not_not.mpr rfl), dif_pos ⟨s, rfl⟩]
+            rw [aeval_X, dif_pos rfl, dif_neg (not_not.mpr rfl), dif_pos ⟨s, rfl⟩]
             have hch : Classical.choose (⟨s, rfl⟩ : ∃ s' : Fin I.c, cols s' = cols s) = s :=
               cols.injective (Classical.choose_spec (⟨s, rfl⟩ : ∃ s' : Fin I.c, cols s' = cols s))
             rw [hch])
@@ -24298,36 +24277,36 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
           ∑ s : Fin I.c, ∑ j' : Fin I.c, MvPolynomial.C (MvPolynomial.C (A j s * Ainv s j')) *
             (MvPolynomial.X j' - ∑ f : I.FreeIdx cols,
               MvPolynomial.C (MvPolynomial.C (B j' f) * MvPolynomial.X (freeToOther f))) := by
-        refine Finset.sum_congr rfl fun s _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j' _ => ?_
+        refine sum_congr rfl fun s _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun j' _ => ?_
         rw [← mul_assoc, ← map_mul, ← map_mul]
       rw [hdist]
-      rw [Finset.sum_comm, Finset.sum_eq_single j]
-      · rw [← Finset.sum_mul, ← map_sum, ← map_sum]
+      rw [sum_comm, sum_eq_single j]
+      · rw [← sum_mul, ← map_sum, ← map_sum]
         have h1 : (∑ s : Fin I.c, A j s * Ainv s j) = 1 := by
           have := congrFun (congrFun hA_mul_Ainv j) j; simpa [Matrix.mul_apply] using this
         rw [h1, map_one, map_one, one_mul]
       · intro j' _ hne
-        rw [← Finset.sum_mul, ← map_sum, ← map_sum]
+        rw [← sum_mul, ← map_sum, ← map_sum]
         have h0 : (∑ s : Fin I.c, A j s * Ainv s j') = 0 := by
           have := congrFun (congrFun hA_mul_Ainv j) j'; simpa [Matrix.mul_apply, hne.symm] using this
         rw [h0, map_zero, map_zero, zero_mul]
-      · intro hnot; exact absurd (Finset.mem_univ j) hnot
-    have hfree_sum : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range cols),
+      · intro hnot; exact absurd (mem_univ j) hnot
+    have hfree_sum : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range cols),
         toTarget_raw (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
         ∑ f : I.FreeIdx cols, MvPolynomial.C (MvPolynomial.C (B j f) * MvPolynomial.X (freeToOther f)) := by
       symm
-      refine Finset.sum_bij (fun f _ => f.1)
-        (fun f _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2⟩)
+      refine sum_bij (fun f _ => f.1)
+        (fun f _ => mem_filter.mpr ⟨mem_univ _, f.2⟩)
         (fun f₁ _ f₂ _ h => Subtype.ext h)
-        (fun q_idx hq => ⟨⟨q_idx, (Finset.mem_filter.mp hq).2⟩, Finset.mem_univ _, rfl⟩)
+        (fun q_idx hq => ⟨⟨q_idx, (mem_filter.mp hq).2⟩, mem_univ _, rfl⟩)
         (fun f _ => by
           rw [map_mul (embFam ν), map_mul toTarget_raw, htoTarget_base, map_mul MvPolynomial.C]
           congr 1
-          rw [embFam, MvPolynomial.rename_X]
+          rw [embFam, rename_X]
           dsimp only [toTarget_raw]
-          rw [MvPolynomial.aeval_X, dif_pos rfl, dif_neg (not_not.mpr rfl),
+          rw [aeval_X, dif_pos rfl, dif_neg (not_not.mpr rfl),
             dif_neg (fun ⟨s, hs⟩ => f.2 ⟨s, Prod.ext (congrArg Prod.fst hs) (congrArg Prod.snd hs)⟩)])
     rw [hpiv_sum, hfree_sum, sub_add_cancel]
   have hΔ_unit : IsUnit (toTarget_raw Δ_Sr) := by
@@ -24361,7 +24340,7 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
           rw [show bwd (MvPolynomial.C _) = BotherToLoc _ from mvEval₂AlgHom_C _ _ _,
             show BotherToLoc (MvPolynomial.X p) = _ from mvEval₂AlgHom_X _ _ p, locAwayLiftₐ_cs_apply]
           change toTarget_raw (MvPolynomial.X p.1) = _
-          dsimp only [toTarget_raw]; rw [MvPolynomial.aeval_X]
+          dsimp only [toTarget_raw]; rw [aeval_X]
           rcases p.2 with hne | ⟨hν, ha, hfree⟩
           · rw [dif_neg hne]
           · rw [dif_pos hν, dif_neg (not_not.mpr ha),
@@ -24376,14 +24355,14 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
       change bwd (fwd (algebraMap (PolyAllR r N d q k) Sr_loc (MvPolynomial.X p))) = _
       rw [locAwayLiftₐ_cs_apply]
       change bwd (toTarget_raw (MvPolynomial.X p)) = algebraMap (PolyAllR r N d q k) Sr_loc (MvPolynomial.X p)
-      dsimp only [toTarget_raw]; rw [MvPolynomial.aeval_X]
+      dsimp only [toTarget_raw]; rw [aeval_X]
       by_cases hν : p.1 = ν
       · rw [dif_pos hν]
         by_cases hbase : p.2.2.1 ≠ o p.2.1
         · rw [dif_pos hbase, show bwd (MvPolynomial.C _) = BotherToLoc _ from mvEval₂AlgHom_C _ _ _,
             show BotherToLoc (MvPolynomial.C _) = RΔToLoc _ from mvEval₂AlgHom_C _ _ _, locAwayLiftₐ_cs_apply]
           dsimp only [baseToLoc]
-          simp only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, embedBase, embFam, MvPolynomial.rename_X]
+          simp only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, embedBase, embFam, rename_X]
           rcases p with ⟨μ, slot⟩; dsimp at hν; subst hν; rfl
         · rw [dif_neg hbase]
           push Not at hbase
@@ -24400,29 +24379,29 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
                   (∑ t : Fin I.c, RΔToLoc (A j t) * vPiv t) +
                   (∑ f : I.FreeIdx cols, RΔToLoc (B j f) * vFree f) := fun j => by
               rw [I.incEqs_eq_phiMatrix_mul o j, map_sum, map_sum]
-              rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+              rw [← Finset.sum_filter_add_sum_filter_not univ
                 (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range cols)]
               congr 1
               · symm
-                refine Finset.sum_bij (fun t _ => cols t)
-                  (fun t _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨t, rfl⟩⟩)
+                refine sum_bij (fun t _ => cols t)
+                  (fun t _ => mem_filter.mpr ⟨mem_univ _, ⟨t, rfl⟩⟩)
                   (fun t₁ _ t₂ _ h => cols.injective h)
-                  (fun q_idx hq => by rcases (Finset.mem_filter.mp hq).2 with ⟨t, ht⟩; exact ⟨t, Finset.mem_univ _, ht⟩)
+                  (fun q_idx hq => by rcases (mem_filter.mp hq).2 with ⟨t, ht⟩; exact ⟨t, mem_univ _, ht⟩)
                   (fun t _ => by
                     rw [map_mul, map_mul]; congr 1
                     · change RΔToLoc (loc (I.phiMatrix o j (cols t))) = _
                       rw [locAwayLiftₐ_cs_apply]; rfl
-                    · dsimp only [vPiv]; rw [embFam, MvPolynomial.rename_X])
+                    · dsimp only [vPiv]; rw [embFam, rename_X])
               · symm
-                refine Finset.sum_bij (fun f _ => f.1)
-                  (fun f _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2⟩)
+                refine sum_bij (fun f _ => f.1)
+                  (fun f _ => mem_filter.mpr ⟨mem_univ _, f.2⟩)
                   (fun f₁ _ f₂ _ h => Subtype.ext h)
-                  (fun q_idx hq => ⟨⟨q_idx, (Finset.mem_filter.mp hq).2⟩, Finset.mem_univ _, rfl⟩)
+                  (fun q_idx hq => ⟨⟨q_idx, (mem_filter.mp hq).2⟩, mem_univ _, rfl⟩)
                   (fun f _ => by
                     rw [map_mul, map_mul]; congr 1
                     · change RΔToLoc (loc (I.phiMatrix o j f.1)) = _
                       rw [locAwayLiftₐ_cs_apply]; rfl
-                    · dsimp only [vFree]; rw [embFam, MvPolynomial.rename_X])
+                    · dsimp only [vFree]; rw [embFam, rename_X])
             rw [map_sum]
             have hterm : ∀ j : Fin I.c,
                 bwd (MvPolynomial.C (MvPolynomial.C (Ainv s j)) *
@@ -24436,22 +24415,22 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
               congr 1
               have hsub : ∑ f : I.FreeIdx cols, bwd (MvPolynomial.C (MvPolynomial.C (B j f) * MvPolynomial.X (freeToOther f))) =
                   ∑ f : I.FreeIdx cols, RΔToLoc (B j f) * vFree f :=
-                Finset.sum_congr rfl fun f _ => by
+                sum_congr rfl fun f _ => by
                   rw [show bwd (MvPolynomial.C _) = BotherToLoc _ from mvEval₂AlgHom_C _ _ _, map_mul,
                     show BotherToLoc (MvPolynomial.C _) = RΔToLoc _ from mvEval₂AlgHom_C _ _ _,
                     show BotherToLoc (MvPolynomial.X _) = _ from mvEval₂AlgHom_X _ _ _]
               rw [hsub, add_sub_cancel_right]
-            rw [Finset.sum_congr rfl fun j _ => hterm j]
+            rw [sum_congr rfl fun j _ => hterm j]
             have hdist2 :
                 ∑ j : Fin I.c, RΔToLoc (Ainv s j) * ∑ t : Fin I.c, RΔToLoc (A j t) * vPiv t =
                 ∑ j : Fin I.c, ∑ t : Fin I.c, RΔToLoc (Ainv s j * A j t) * vPiv t := by
-              refine Finset.sum_congr rfl fun j _ => ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun t _ => ?_
+              refine sum_congr rfl fun j _ => ?_
+              rw [mul_sum]
+              refine sum_congr rfl fun t _ => ?_
               rw [← mul_assoc, ← map_mul]
             rw [hdist2]
-            rw [Finset.sum_comm, Finset.sum_eq_single s]
-            · rw [← Finset.sum_mul, ← map_sum]
+            rw [sum_comm, sum_eq_single s]
+            · rw [← sum_mul, ← map_sum]
               have h1 : (∑ j : Fin I.c, Ainv s j * A j s) = 1 := by
                 have := congrFun (congrFun hAinv_mul_A s) s; simpa [Matrix.mul_apply] using this
               rw [h1, map_one, one_mul]
@@ -24459,11 +24438,11 @@ noncomputable def singleFamPolyU {q d N r : ℕ} {k : Type*} [Field k]
               rcases p with ⟨μ, b, a, i⟩; dsimp at hν hbase hs_eq
               rw [hs_eq, hν, hbase]
             · intro t _ hne
-              rw [← Finset.sum_mul, ← map_sum]
+              rw [← sum_mul, ← map_sum]
               have h0 : (∑ j : Fin I.c, Ainv s j * A j t) = 0 := by
                 have := congrFun (congrFun hAinv_mul_A s) t; simpa [Matrix.mul_apply, hne.symm] using this
               rw [h0, map_zero, zero_mul]
-            · intro hnot; exact absurd (Finset.mem_univ s) hnot
+            · intro hnot; exact absurd (mem_univ s) hnot
           · rw [dif_neg hpiv, show bwd (MvPolynomial.C _) = BotherToLoc _ from mvEval₂AlgHom_C _ _ _,
               show BotherToLoc (MvPolynomial.X _) = _ from mvEval₂AlgHom_X _ _ _]
       · rw [dif_neg hν, show bwd (MvPolynomial.C _) = BotherToLoc _ from mvEval₂AlgHom_C _ _ _,
@@ -24496,23 +24475,23 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
         exact Ideal.subset_span ⟨μ, hμ, j, rfl⟩
       · rw [Ideal.span_le]
         rintro _ ⟨μ, hμ, j, rfl⟩
-        exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩)))
+        exact mem_iSup_of_mem μ (mem_iSup_of_mem hμ (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩)))
     rw [heq]
     exact G.isHomogIdeal_span fun s hs => by
       rcases hs with ⟨μ, _, j, rfl⟩; exact ⟨(0, Pi.single μ 1), embFam_incEqs_mem_piece I o0 μ j⟩
   have hind : ∀ (m : ℕ) (hm : m ≤ r),
       G0.mk (FGGradedMod.quotIdeal G (hpref_hom m)) -
-        (∏ ν ∈ Finset.univ.filter (fun ν : Fin r => ν.val < m), (1 - zElem (r := r) (N := N) (d := d) ν) ^ I.c) •
+        (∏ ν ∈ univ.filter (fun ν : Fin r => ν.val < m), (1 - zElem (r := r) (N := N) (d := d) ν) ^ I.c) •
           G0.mk (FGGradedMod.self G) ∈ T_all := by
     intro m; induction m with
     | zero =>
       intro _
       have hbot : prefFam 0 = ⊥ := by
         unfold prefFam; refine le_antisymm (iSup₂_le fun μ hμ => absurd hμ (Nat.not_lt_zero _)) bot_le
-      have hfilt : Finset.univ.filter (fun ν : Fin r => ν.val < 0) = ∅ := by ext ν; simp
+      have hfilt : univ.filter (fun ν : Fin r => ν.val < 0) = ∅ := by ext ν; simp
       have hmk0 : G0.mk (FGGradedMod.quotIdeal G (hpref_hom 0)) = G0.mk (FGGradedMod.self G) := by
         let e0 : (PolyAllR r N d q k ⧸ prefFam 0) ≃ₗ[PolyAllR r N d q k] PolyAllR r N d q k :=
-          (Submodule.quotEquivOfEq (prefFam 0) ⊥ hbot).trans (Submodule.quotEquivOfEqBot ⊥ rfl)
+          (quotEquivOfEq (prefFam 0) ⊥ hbot).trans (Submodule.quotEquivOfEqBot ⊥ rfl)
         refine G0.mk_eq_of_iso e0 ?_
         rintro g _ ⟨x, hx, rfl⟩; exact hx
       rw [hmk0, hfilt, Finset.prod_empty, one_smul, sub_self]
@@ -24535,14 +24514,14 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
         have hpref_to_C : ∀ y ∈ prefFam m, eU (loc y) ∈ Ideal.map MvPolynomial.C I_other := by
           intro y hy
           unfold prefFam IncidenceSetup.incIdeal at hy
-          refine Submodule.iSup_induction (motive := fun z => eU (loc z) ∈ Ideal.map MvPolynomial.C I_other) _ hy
+          refine iSup_induction (motive := fun z => eU (loc z) ∈ Ideal.map MvPolynomial.C I_other) _ hy
             (fun μ z hz => ?_) (by rw [map_zero, map_zero]; exact Ideal.zero_mem _)
             (fun a b ha hb => by rw [map_add, map_add]; exact Ideal.add_mem _ ha hb)
-          refine Submodule.iSup_induction (motive := fun z => eU (loc z) ∈ Ideal.map MvPolynomial.C I_other) _ hz
+          refine iSup_induction (motive := fun z => eU (loc z) ∈ Ideal.map MvPolynomial.C I_other) _ hz
             (fun hμ w hw => ?_) (by rw [map_zero, map_zero]; exact Ideal.zero_mem _)
             (fun a b ha hb => by rw [map_add, map_add]; exact Ideal.add_mem _ ha hb)
           rw [Ideal.map_span] at hw
-          refine Submodule.span_induction (p := fun w _ => eU (loc w) ∈ Ideal.map MvPolynomial.C I_other)
+          refine span_induction (p := fun w _ => eU (loc w) ∈ Ideal.map MvPolynomial.C I_other)
             ?_ (by rw [map_zero, map_zero]; exact Ideal.zero_mem _)
             (fun a b _ _ ha hb => by rw [map_add, map_add]; exact Ideal.add_mem _ ha hb)
             (fun r₀ a _ ha => by rw [smul_eq_mul, map_mul, map_mul]; exact Ideal.mul_mem_left _ _ ha) hw
@@ -24550,36 +24529,36 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
           have hne : μ ≠ ν := fun h => by have := congrArg Fin.val h; dsimp [ν] at this; omega
           rcases heU_other μ hne (I.incEqs j) with ⟨b, hb⟩
           change eU (loc (embFam μ (I.incEqs j))) ∈ Ideal.map MvPolynomial.C I_other
-          rw [hb]; exact Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨μ, hμ, j, hb⟩)
+          rw [hb]; exact mem_map_of_mem _ (Ideal.subset_span ⟨μ, hμ, j, hb⟩)
         have hC_to_pref : ∀ p ∈ Ideal.map MvPolynomial.C I_other,
             eU.symm p ∈ Ideal.map loc (prefFam m) := by
           intro p hp
           rw [Ideal.map_span] at hp
-          refine Submodule.span_induction (p := fun w _ => eU.symm w ∈ Ideal.map loc (prefFam m))
+          refine span_induction (p := fun w _ => eU.symm w ∈ Ideal.map loc (prefFam m))
             ?_ (by rw [map_zero]; exact Ideal.zero_mem _)
             (fun a b _ _ ha hb => by rw [map_add]; exact Ideal.add_mem _ ha hb)
             (fun r₀ a _ ha => by rw [smul_eq_mul, map_mul]; exact Ideal.mul_mem_left _ _ ha) hp
           rintro _ ⟨b, ⟨μ, hμ, j, hb⟩, rfl⟩
           rw [← hb, AlgEquiv.symm_apply_apply]
-          exact Ideal.mem_map_of_mem _ (Submodule.mem_iSup_of_mem μ
-            (Submodule.mem_iSup_of_mem hμ (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))))
+          exact mem_map_of_mem _ (mem_iSup_of_mem μ
+            (mem_iSup_of_mem hμ (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))))
         let πB : MvPolynomial (Fin I.c) B_other →+* MvPolynomial (Fin I.c) (B_other ⧸ I_other) :=
           MvPolynomial.map (Ideal.Quotient.mk I_other)
         have hker_πB : RingHom.ker πB = Ideal.map MvPolynomial.C I_other := by
           ext p; rw [RingHom.mem_ker, MvPolynomial.ext_iff]
           constructor
           · intro hp
-            rw [MvPolynomial.as_sum p]
+            rw [as_sum p]
             refine Ideal.sum_mem _ fun m _ => ?_
             have hm0 := hp m
-            rw [MvPolynomial.coeff_map, MvPolynomial.coeff_zero, Ideal.Quotient.eq_zero_iff_mem] at hm0
-            rw [show MvPolynomial.monomial m (p.coeff m) = MvPolynomial.C (p.coeff m) * MvPolynomial.monomial m 1 by
+            rw [coeff_map, MvPolynomial.coeff_zero, Ideal.Quotient.eq_zero_iff_mem] at hm0
+            rw [show monomial m (p.coeff m) = MvPolynomial.C (p.coeff m) * monomial m 1 by
               rw [MvPolynomial.C_mul_monomial, mul_one]]
-            exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ hm0)
+            exact Ideal.mul_mem_right _ _ (mem_map_of_mem _ hm0)
           · intro hp
             have hcoeff : ∀ q ∈ Ideal.map MvPolynomial.C I_other, ∀ m : Fin I.c →₀ ℕ, q.coeff m ∈ I_other := by
               intro q hq
-              refine Submodule.span_induction (p := fun w _ => ∀ m, w.coeff m ∈ I_other)
+              refine span_induction (p := fun w _ => ∀ m, w.coeff m ∈ I_other)
                 ?_ (fun _ => by simp)
                 (fun a b _ _ ha hb m => by rw [mvCoeff_add]; exact Ideal.add_mem _ (ha m) (hb m))
                 (fun r₀ a _ ha m => by
@@ -24588,7 +24567,7 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
               rintro _ ⟨b, hb, rfl⟩ m
               rw [MvPolynomial.coeff_C]; split_ifs; exact hb; exact Ideal.zero_mem _
             intro m
-            rw [MvPolynomial.coeff_map, MvPolynomial.coeff_zero, Ideal.Quotient.eq_zero_iff_mem]
+            rw [coeff_map, MvPolynomial.coeff_zero, Ideal.Quotient.eq_zero_iff_mem]
             exact hcoeff p hp m
         let Rq := B_other ⧸ I_other
         let Jlt_S : Ideal (PolyAllR r N d q k) := Ideal.span { r | ∃ j : Fin I.c, j < j₀ ∧ r = f j }
@@ -24599,16 +24578,16 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
           have h1 : πB (eU (loc (f j₀ * x))) = πB (eU (loc u)) + πB (eU (loc v)) := by
             rw [← hfx, map_add, map_add, map_add]
           have hLHS : πB (eU (loc (f j₀ * x))) = MvPolynomial.X j₀ * πB (eU (loc x)) := by
-            rw [map_mul, map_mul, map_mul, heU_eq j₀, MvPolynomial.map_X]
+            rw [map_mul, map_mul, map_mul, heU_eq j₀, map_X]
           have hu0 : πB (eU (loc u)) = 0 :=
             (RingHom.mem_ker.mp (hker_πB.symm ▸ hpref_to_C u hu))
           have hv_mem : πB (eU (loc v)) ∈ Jlt_Q := by
-            refine Submodule.span_induction (p := fun w _ => πB (eU (loc w)) ∈ Jlt_Q)
+            refine span_induction (p := fun w _ => πB (eU (loc w)) ∈ Jlt_Q)
               ?_ (by rw [map_zero, map_zero, map_zero]; exact Ideal.zero_mem _)
               (fun a b _ _ ha hb => by rw [map_add, map_add, map_add]; exact Ideal.add_mem _ ha hb)
               (fun r₀ a _ ha => by rw [smul_eq_mul, map_mul, map_mul, map_mul]; exact Ideal.mul_mem_left _ _ ha) hv
             rintro _ ⟨j, hj, rfl⟩
-            rw [heU_eq j, MvPolynomial.map_X]
+            rw [heU_eq j, map_X]
             exact Ideal.subset_span ⟨j, hj, rfl⟩
           rw [hLHS, hu0, zero_add] at h1
           rw [h1]; exact hv_mem
@@ -24623,8 +24602,8 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
           unfold Jlt_B Jlt_Q; rw [Ideal.map_span]
           congr 1; ext p; simp only [Set.mem_image, Set.mem_ofPred_eq]
           constructor
-          · rintro ⟨_, ⟨j, hj, rfl⟩, rfl⟩; exact ⟨j, hj, MvPolynomial.map_X _ j⟩
-          · rintro ⟨j, hj, rfl⟩; exact ⟨MvPolynomial.X j, ⟨j, hj, rfl⟩, MvPolynomial.map_X _ j⟩
+          · rintro ⟨_, ⟨j, hj, rfl⟩, rfl⟩; exact ⟨j, hj, map_X _ j⟩
+          · rintro ⟨j, hj, rfl⟩; exact ⟨MvPolynomial.X j, ⟨j, hj, rfl⟩, map_X _ j⟩
         rw [← hmap_Jlt, Ideal.mem_map_iff_of_surjective πB hsurj_πB] at hx_Q
         rcases hx_Q with ⟨q, hq_Jlt, hq_eq⟩
         have hdiff_ker : eU (loc x) - q ∈ Ideal.map MvPolynomial.C I_other := by
@@ -24633,14 +24612,14 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
           have heq_x : loc x = eU.symm (eU (loc x) - q) + eU.symm q := by
             rw [map_sub, AlgEquiv.symm_apply_apply]; abel
           rw [heq_x, Ideal.map_sup]
-          refine Ideal.add_mem _ (Ideal.mem_sup_left (hC_to_pref _ hdiff_ker)) (Ideal.mem_sup_right ?_)
-          refine Submodule.span_induction (p := fun w _ => eU.symm w ∈ Ideal.map loc Jlt_S)
+          refine Ideal.add_mem _ (mem_sup_left (hC_to_pref _ hdiff_ker)) (mem_sup_right ?_)
+          refine span_induction (p := fun w _ => eU.symm w ∈ Ideal.map loc Jlt_S)
             ?_ (by rw [map_zero]; exact Ideal.zero_mem _)
             (fun a b _ _ ha hb => by rw [map_add]; exact Ideal.add_mem _ ha hb)
             (fun r₀ a _ ha => by rw [smul_eq_mul, map_mul]; exact Ideal.mul_mem_left _ _ ha) hq_Jlt
           rintro _ ⟨j, hj, rfl⟩
           rw [← heU_eq j, AlgEquiv.symm_apply_apply]
-          exact Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, hj, rfl⟩)
+          exact mem_map_of_mem _ (Ideal.subset_span ⟨j, hj, rfl⟩)
         rw [IsLocalization.mem_map_algebraMap_iff (Submonoid.powers (Δs cols)) (Localization.Away (Δs cols))] at hx_loc
         rcases hx_loc with ⟨⟨⟨y, hy⟩, ⟨s, hs⟩⟩, hmul_eq⟩
         rcases hs with ⟨s₁, rfl⟩
@@ -24656,7 +24635,7 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
       have hbad_le : badFamIdeal r I ν ≤ Ideal.span (Set.range Δs) := by
         have hgood_le : I.goodBadIdeal ≤ I.badAllIdeal o0 := by
           unfold IncidenceSetup.goodBadIdeal
-          rw [← Finset.mul_prod_erase Finset.univ (fun o' => I.badAllIdeal o') (Finset.mem_univ o0)]
+          rw [← Finset.mul_prod_erase univ (fun o' => I.badAllIdeal o') (mem_univ o0)]
           exact Ideal.mul_le_left
         refine le_trans (Ideal.map_mono hgood_le) ?_
         unfold IncidenceSetup.badAllIdeal IncidenceSetup.badBaseIdeal
@@ -24675,10 +24654,10 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
         have hpref_succ : prefFam m ⊔ Ideal.span (Set.range f) = prefFam (m + 1) := by
           unfold prefFam IncidenceSetup.incIdeal
           apply le_antisymm
-          · refine sup_le (iSup₂_le fun μ hμ x hx => Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem (by omega) hx)) ?_
+          · refine sup_le (iSup₂_le fun μ hμ x hx => mem_iSup_of_mem μ (mem_iSup_of_mem (by omega) hx)) ?_
             rw [Ideal.span_le]; rintro _ ⟨j, rfl⟩
-            exact Submodule.mem_iSup_of_mem ν (Submodule.mem_iSup_of_mem (by dsimp [ν]; omega)
-              (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩)))
+            exact mem_iSup_of_mem ν (mem_iSup_of_mem (by dsimp [ν]; omega)
+              (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩)))
           · refine iSup₂_le fun μ hμ => ?_
             by_cases hμm : μ.val < m
             · exact le_trans (le_biSup (fun x => Ideal.map (embFam x).toRingHom I.incIdeal) hμm) le_sup_left
@@ -24691,33 +24670,33 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
             (G.isHomogIdeal_add (hpref_hom m) (G.isHomogIdeal_span fun r hr => by
               rcases Set.mem_range.mp hr with ⟨k, rfl⟩; exact ⟨_, embFam_incEqs_mem_piece I o0 ν k⟩))) =
             G0.mk (FGGradedMod.quotIdeal G (hpref_hom (m + 1))) := by
-          refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hpref_succ) ?_
+          refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hpref_succ) ?_
           rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
         dsimp only at hstep
         rw [hmk_eq] at hstep
-        exact Submodule.mem_iSup_of_mem ν (G0.torsion_mono hbad_le hstep)
-      have hfilt_succ : Finset.univ.filter (fun μ : Fin r => μ.val < m + 1) =
-          insert ν (Finset.univ.filter (fun μ : Fin r => μ.val < m)) := by
-        ext μ; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff, ν]
+        exact mem_iSup_of_mem ν (G0.torsion_mono hbad_le hstep)
+      have hfilt_succ : univ.filter (fun μ : Fin r => μ.val < m + 1) =
+          insert ν (univ.filter (fun μ : Fin r => μ.val < m)) := by
+        ext μ; simp only [mem_filter, mem_univ, true_and, Finset.mem_insert, Fin.ext_iff, ν]
         omega
-      have hν_not : ν ∉ Finset.univ.filter (fun μ : Fin r => μ.val < m) := by simp [ν]
-      rw [hfilt_succ, Finset.prod_insert hν_not, mul_smul]
+      have hν_not : ν ∉ univ.filter (fun μ : Fin r => μ.val < m) := by simp [ν]
+      rw [hfilt_succ, prod_insert hν_not, mul_smul]
       have hih := ih (by omega)
       let zν : AddMonoidAlgebra ℤ (FullGrp r N d) := zElem (r := r) (N := N) (d := d) ν
       have hcomb : G0.mk (FGGradedMod.quotIdeal G (hpref_hom (m + 1))) -
-          (1 - zν) ^ I.c • ((∏ μ ∈ Finset.univ.filter (fun μ : Fin r => μ.val < m), (1 - zElem (r := r) (N := N) (d := d) μ) ^ I.c) •
+          (1 - zν) ^ I.c • ((∏ μ ∈ univ.filter (fun μ : Fin r => μ.val < m), (1 - zElem (r := r) (N := N) (d := d) μ) ^ I.c) •
             G0.mk (FGGradedMod.self G)) =
           (G0.mk (FGGradedMod.quotIdeal G (hpref_hom (m + 1))) -
             (1 - zν) ^ I.c • G0.mk (FGGradedMod.quotIdeal G (hpref_hom m))) +
           (1 - zν) ^ I.c •
             (G0.mk (FGGradedMod.quotIdeal G (hpref_hom m)) -
-              (∏ μ ∈ Finset.univ.filter (fun μ : Fin r => μ.val < m), (1 - zElem (r := r) (N := N) (d := d) μ) ^ I.c) •
+              (∏ μ ∈ univ.filter (fun μ : Fin r => μ.val < m), (1 - zElem (r := r) (N := N) (d := d) μ) ^ I.c) •
                 G0.mk (FGGradedMod.self G)) := by
         rw [smul_sub, sub_add_sub_cancel]
       rw [hcomb]
       exact T_all.add_mem hstep_T (T_all.smul_mem _ hih)
   have hr := hind r le_rfl
-  have hfilt_all : Finset.univ.filter (fun ν : Fin r => ν.val < r) = Finset.univ := by
+  have hfilt_all : univ.filter (fun ν : Fin r => ν.val < r) = univ := by
     ext ν; simp
   have hpref_all : prefFam r = incIdealR r I := by
     unfold prefFam incIdealR
@@ -24725,7 +24704,7 @@ theorem koszul_incIdealR {q d N r : ℕ} {k : Type u} [Field k]
       (iSup_le fun ν => le_biSup (fun μ => Ideal.map (embFam μ).toRingHom I.incIdeal) ν.isLt)
   have hmk_all : G0.mk (FGGradedMod.quotIdeal G (hpref_hom r)) =
       G0.mk (FGGradedMod.quotIdeal G (incIdealR_isHomog I o0)) := by
-    refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hpref_all) ?_
+    refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hpref_all) ?_
     rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
   rw [hfilt_all, hmk_all] at hr
   exact hr
@@ -24768,23 +24747,23 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
       intro f
       induction f using MvPolynomial.induction_on with
       | C c =>
-        rw [embFam, MvPolynomial.rename_C]
+        rw [embFam, rename_C]
         dsimp only [eSplit]
         simp only [RingEquiv.trans_apply, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv, MvPolynomial.renameEquiv_apply,
-          MvPolynomial.rename_C, MvPolynomial.sumRingEquiv_C]
+          rename_C, MvPolynomial.sumRingEquiv_C]
       | add f₁ f₂ h₁ h₂ => simp [map_add, h₁, h₂]
       | mul_X f p hf =>
         simp only [map_mul, hf]
         congr 1
-        rw [embFam, MvPolynomial.rename_X]
+        rw [embFam, rename_X]
         dsimp only [eSplit]
-        rw [RingEquiv.trans_apply, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X,
+        rw [RingEquiv.trans_apply, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv, MvPolynomial.renameEquiv_apply, rename_X,
           show splitIdx (ν, p) = Sum.inr p from dif_pos rfl, MvPolynomial.sumRingEquiv_X_inr]
     have hG_split : G.transfer eSplit = GSplit := by
       refine gradedRingData_transfer_eq_of_degZero G GSplit eSplit fun g f hf => ?_
       have hX_mem : ∀ p : VarIdxR r N d q, eSplit (MvPolynomial.X p) ∈ GSplit.piece (wtFull o0 p) := fun p => by
         dsimp only [eSplit]
-        rw [RingEquiv.trans_apply, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
+        rw [RingEquiv.trans_apply, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv, MvPolynomial.renameEquiv_apply, rename_X]
         by_cases h : p.1 = ν
         · rw [show splitIdx p = Sum.inr p.2 from dif_pos h, MvPolynomial.sumRingEquiv_X_inr]
           have hwt : wtFull o0 p = wtFam p.2 := by
@@ -24797,10 +24776,10 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
         have : eSplit (MvPolynomial.C c) = MvPolynomial.C (MvPolynomial.C c) := by
           dsimp only [eSplit]
           rw [RingEquiv.trans_apply, AlgEquiv.toRingEquiv_eq_coe, AlgEquiv.coe_ringEquiv, MvPolynomial.renameEquiv_apply,
-            MvPolynomial.rename_C, MvPolynomial.sumRingEquiv_C]
+            rename_C, MvPolynomial.sumRingEquiv_C]
         rw [this]
         exact GFam.mvPolyGrading_C_mem wtOther (G0k.mvPolyGrading_C_mem wtFam (by simp [G0k, GradedRingData.trivial]))
-      rw [MvPolynomial.as_sum f, map_sum]
+      rw [as_sum f, map_sum]
       refine (GSplit.piece g).sum_mem fun m hm => ?_
       have hwt : m.sum (fun p n => (n : ℤ) • wtFull o0 p) = g := by
         have := hf m 0 (by simpa [G0k, GradedRingData.trivial] using MvPolynomial.mem_support_iff.mp hm)
@@ -24811,7 +24790,7 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
         intro S; induction S using Finset.induction_on with
         | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact GSplit.one_mem
         | @insert p S hp ih =>
-          rw [Finset.prod_insert hp, Finset.sum_insert hp]
+          rw [prod_insert hp, sum_insert hp]
           exact GSplit.mul_mem (GSplit.pow_mem (hX_mem p) (m p)) ih
       have hm_prod : (∏ p ∈ m.support, eSplit (MvPolynomial.X p) ^ m p) ∈ GSplit.piece g := by
         rw [← hwt, Finsupp.sum]; exact hprod m.support
@@ -24872,7 +24851,7 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
         rw [Ideal.map_map]
         congr 1; apply RingHom.ext; intro f; exact heSplit_embFam f
       rw [G0.torsionSubmodule] at hx
-      refine Submodule.span_induction
+      refine span_induction
         (p := fun y _ => isoSplit y ∈ G0.torsionSubmodule GSplit (Ideal.map MvPolynomial.C I.goodBadIdeal))
         ?_ (by rw [map_zero]; exact Submodule.zero_mem _)
         (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
@@ -24909,31 +24888,31 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
           simp [g1, g2, gz, sub_eq_add_neg]
         · simp [wtFam, wtFull, wtZ, g1, g2, gz]
       have h1 : (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single g1 1 ∈ famAugFull ν := by
-        refine Ideal.mem_sup_left ?_
+        refine mem_sup_left ?_
         have hmem : (1 : AddMonoidAlgebra ℤ (LamGrp r N d)) - tElem (ν, b, nextFin a) ∈ famAugLam ν :=
           Ideal.subset_span ⟨(b, nextFin a), rfl⟩
-        have hmap := Ideal.mem_map_of_mem (liftLamToFull r N d) hmem
-        rw [map_sub, map_one, liftLamToFull, AddMonoidAlgebra.mapDomainRingHom_apply,
+        have hmap := mem_map_of_mem (liftLamToFull r N d) hmem
+        rw [map_sub, map_one, liftLamToFull, mapDomainRingHom_apply,
           tElem, AddMonoidAlgebra.mapDomain_single] at hmap
         exact hmap
       have h2 : (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single (-g2) 1 ∈ famAugFull ν := by
         have hpos : (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single g2 1 ∈ famAugFull ν := by
-          refine Ideal.mem_sup_left ?_
+          refine mem_sup_left ?_
           have hmem : (1 : AddMonoidAlgebra ℤ (LamGrp r N d)) - tElem (ν, b, a) ∈ famAugLam ν :=
             Ideal.subset_span ⟨(b, a), rfl⟩
-          have hmap := Ideal.mem_map_of_mem (liftLamToFull r N d) hmem
-          rw [map_sub, map_one, liftLamToFull, AddMonoidAlgebra.mapDomainRingHom_apply,
+          have hmap := mem_map_of_mem (liftLamToFull r N d) hmem
+          rw [map_sub, map_one, liftLamToFull, mapDomainRingHom_apply,
             tElem, AddMonoidAlgebra.mapDomain_single] at hmap
           exact hmap
         have hid : (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single (-g2) 1 =
             -(AddMonoidAlgebra.single (-g2) 1 * (1 - AddMonoidAlgebra.single g2 1)) := by
-          rw [mul_sub, mul_one, AddMonoidAlgebra.single_mul_single, neg_add_cancel, one_mul]
+          rw [mul_sub, mul_one, single_mul_single, neg_add_cancel, one_mul]
           change _ = -(AddMonoidAlgebra.single (-g2) 1 - 1); ring
         rw [hid]; exact Submodule.neg_mem _ (Ideal.mul_mem_left _ _ hpos)
       have hz : (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single gz 1 ∈ famAugFull ν := by
         dsimp only [gz]
         split_ifs
-        · exact Ideal.mem_sup_right (Ideal.subset_span rfl)
+        · exact mem_sup_right (Ideal.subset_span rfl)
         · change (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - 1 ∈ _; rw [sub_self]; exact Ideal.zero_mem _
       have hsum_mem : ∀ {u v : FullGrp r N d},
           (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single u 1 ∈ famAugFull ν →
@@ -24942,12 +24921,12 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
         intro u v hu hv
         have hid : (1 : AddMonoidAlgebra ℤ (FullGrp r N d)) - AddMonoidAlgebra.single (u + v) 1 =
             (1 - AddMonoidAlgebra.single u 1) + AddMonoidAlgebra.single u 1 * (1 - AddMonoidAlgebra.single v 1) := by
-          rw [mul_sub, mul_one, AddMonoidAlgebra.single_mul_single, one_mul]; ring
+          rw [mul_sub, mul_one, single_mul_single, one_mul]; ring
         rw [hid]; exact Ideal.add_mem _ hu (Ideal.mul_mem_left _ _ hv)
       dsimp only
       rw [hwt_eq]; exact hsum_mem (hsum_mem h1 h2) hz
     rw [G0.torsionSubmodule] at htor_fam
-    refine Submodule.span_induction
+    refine span_induction
       (p := fun y _ => G0.fieldEquiv (FullGrp r N d) k (sigmaFam y) ∈ (famAugFull ν) ^ (I.c + N + 1))
       ?_ (by rw [map_zero, map_zero]; exact Ideal.zero_mem _)
       (fun a b _ _ ha hb => by rw [map_add, map_add]; exact Ideal.add_mem _ ha hb)
@@ -24981,12 +24960,12 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
           exact hP_pr.ne_top (top_le_iff.mp (by simpa using htop))
         | @insert o' S ho' ih =>
           intro hle
-          rw [Finset.prod_insert ho'] at hle
+          rw [prod_insert ho'] at hle
           rcases hP_pr.mul_le.mp hle with h1 | h2
           · exact ⟨o', Finset.mem_insert_self o' S, h1⟩
           · rcases ih h2 with ⟨o'', ho'', hle''⟩
             exact ⟨o'', Finset.mem_insert_of_mem ho'', hle''⟩
-      rcases hprod Finset.univ hgood_P with ⟨o', _, ho'⟩
+      rcases hprod univ hgood_P with ⟨o', _, ho'⟩
       exact ⟨o', ho'⟩
     rcases hex_o' with ⟨o', ho'⟩
     have htr := I.prop_chart_badAll_trdeg_cN hc o' P ho'
@@ -25009,14 +24988,14 @@ theorem sigma_badFam_mem_pow {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed
           exact Matrix.det_isEmpty
         have hmem : (1 : PolyAll N d q k) ∈ I.badAllIdeal o' := by
           rw [← map_one (embedBase o'), ← hdet1]
-          exact Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨c0, rfl⟩)
+          exact mem_map_of_mem _ (Ideal.subset_span ⟨c0, rfl⟩)
         rw [← mul_one y]; exact Ideal.mul_mem_left _ y hmem
       simp [h1]
     have htop_bad : badFamIdeal r I ν = ⊤ := by
       unfold badFamIdeal; rw [htop_good, Ideal.map_top]
     have hx0 : x = 0 := by
       rw [G0.torsionSubmodule, htop_bad] at hx
-      refine Submodule.span_induction (p := fun y _ => y = 0)
+      refine span_induction (p := fun y _ => y = 0)
         ?_ rfl (fun a b _ _ ha hb => by rw [ha, hb, add_zero])
         (fun c a _ ha => by rw [ha, smul_zero]) hx
       rintro _ ⟨M, m, hm, rfl⟩
@@ -25057,7 +25036,7 @@ noncomputable def chartSolveHomR {q d N r : ℕ} {k : Type*} [Field k]
   let invΔ : R_Δ := IsLocalization.Away.invSelf Δ
   let Δ_fam (ν : Fin r) : PolyBaseR r q o k := embBaseFam ν (I.minorPoly o (cols ν))
   let invFam (ν : Fin r) : R_Δ :=
-    loc (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * invΔ
+    loc (∏ μ ∈ univ.erase ν, Δ_fam μ) * invΔ
   let locFam (ν : Fin r) : PolyBase q o k →+* R_Δ := loc.comp (embBaseFam ν).toRingHom
   let A (ν : Fin r) : Matrix (Fin I.c) (Fin I.c) R_Δ :=
     ((I.phiMatrix o).submatrix id (cols ν)).map (locFam ν)
@@ -25083,7 +25062,7 @@ lemma chartSolveHomR_embedBaseR {q d N r : ℕ} {k : Type*} [Field k]
   classical
   induction g using MvPolynomial.induction_on with
   | C c =>
-    rw [embedBaseR, MvPolynomial.rename_C]
+    rw [embedBaseR, rename_C]
     dsimp only [chartSolveHomR]
     rw [MvPolynomial.aeval_C,
       IsScalarTower.algebraMap_apply k (Localization.Away (minorProd I o cols))
@@ -25094,9 +25073,9 @@ lemma chartSolveHomR_embedBaseR {q d N r : ℕ} {k : Type*} [Field k]
   | mul_X f p hf =>
     simp only [map_mul, hf]
     congr 1
-    rw [embedBaseR, MvPolynomial.rename_X]
+    rw [embedBaseR, rename_X]
     dsimp only [chartSolveHomR]
-    rw [MvPolynomial.aeval_X, dif_pos p.2.2]
+    rw [aeval_X, dif_pos p.2.2]
 lemma chartSolveHomR_X_free {q d N r : ℕ} {k : Type*} [Field k]
     (I : IncidenceSetup q d N k) (o : Fin N → Fin d)
     (cols : Fin r → (Fin I.c ↪ Fin N × Fin q)) (f : FreeIdxR I cols) :
@@ -25104,7 +25083,7 @@ lemma chartSolveHomR_X_free {q d N r : ℕ} {k : Type*} [Field k]
       MvPolynomial.X f := by
   classical
   dsimp only [chartSolveHomR]
-  rw [MvPolynomial.aeval_X, dif_neg (not_not.mpr rfl),
+  rw [aeval_X, dif_neg (not_not.mpr rfl),
     dif_neg (fun ⟨s, hs⟩ => f.2.2 ⟨s, Prod.ext (congrArg Prod.fst hs) (congrArg Prod.snd hs)⟩)]
 lemma chartSolveHomR_incEqs {q d N r : ℕ} {k : Type*} [Field k]
     (I : IncidenceSetup q d N k) (o : Fin N → Fin d)
@@ -25116,17 +25095,17 @@ lemma chartSolveHomR_incEqs {q d N r : ℕ} {k : Type*} [Field k]
   let loc : PolyBaseR r q o k →+* R_Δ := algebraMap (PolyBaseR r q o k) R_Δ
   let invΔ : R_Δ := IsLocalization.Away.invSelf Δ
   let Δ_fam (μ : Fin r) : PolyBaseR r q o k := embBaseFam μ (I.minorPoly o (cols μ))
-  let invFam : R_Δ := loc (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * invΔ
+  let invFam : R_Δ := loc (∏ μ ∈ univ.erase ν, Δ_fam μ) * invΔ
   let locFam : PolyBase q o k →+* R_Δ := loc.comp (embBaseFam ν).toRingHom
   let A : Matrix (Fin I.c) (Fin I.c) R_Δ := ((I.phiMatrix o).submatrix id (cols ν)).map locFam
   let Ainv : Matrix (Fin I.c) (Fin I.c) R_Δ := invFam • Matrix.adjugate A
   let B : Matrix (Fin I.c) (I.FreeIdx (cols ν)) R_Δ :=
     ((I.phiMatrix o).submatrix id Subtype.val).map locFam
   have hinv_mul : invFam * locFam (I.minorPoly o (cols ν)) = 1 := by
-    change loc (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * invΔ * loc (Δ_fam ν) = 1
+    change loc (∏ μ ∈ univ.erase ν, Δ_fam μ) * invΔ * loc (Δ_fam ν) = 1
     rw [mul_right_comm, ← map_mul]
-    have hprod : (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * Δ_fam ν = Δ := by
-      rw [mul_comm]; exact Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ ν)
+    have hprod : (∏ μ ∈ univ.erase ν, Δ_fam μ) * Δ_fam ν = Δ := by
+      rw [mul_comm]; exact Finset.mul_prod_erase univ _ (mem_univ ν)
     rw [hprod]; exact IsLocalization.Away.mul_invSelf Δ
   have hA_mul_Ainv : A * Ainv = 1 := by
     dsimp only [Ainv]
@@ -25135,29 +25114,29 @@ lemma chartSolveHomR_incEqs {q d N r : ℕ} {k : Type*} [Field k]
     rw [hdet, smul_smul, hinv_mul, one_smul]
   have hemb_eq : ∀ g : PolyBase q o k, embFam ν (embedBase o g) = embedBaseR r q o (embBaseFam ν g) := by
     intro g
-    rw [embFam, embedBase, embedBaseR, embBaseFam, MvPolynomial.rename_rename, MvPolynomial.rename_rename]
+    rw [embFam, embedBase, embedBaseR, embBaseFam, rename_rename, rename_rename]
     rfl
   rw [I.incEqs_eq_phiMatrix_mul o j, map_sum, map_sum]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+  rw [← Finset.sum_filter_add_sum_filter_not univ
     (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν))]
-  have hsum_piv : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν)),
+  have hsum_piv : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν)),
       chartSolveHomR I o cols (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
       - ∑ f : I.FreeIdx (cols ν), MvPolynomial.C (B j f) * MvPolynomial.X ⟨ν, f⟩ := by
-    have hbij : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν)),
+    have hbij : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν)),
         chartSolveHomR I o cols (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
         ∑ s : Fin I.c, MvPolynomial.C (A j s) *
           (- ∑ f : I.FreeIdx (cols ν), MvPolynomial.C ((Ainv * B) s f) * MvPolynomial.X ⟨ν, f⟩) := by
       symm
-      refine Finset.sum_bij (fun s _ => cols ν s)
-        (fun s _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨s, rfl⟩⟩)
+      refine sum_bij (fun s _ => cols ν s)
+        (fun s _ => mem_filter.mpr ⟨mem_univ _, ⟨s, rfl⟩⟩)
         (fun s₁ _ s₂ _ h => (cols ν).injective h)
-        (fun q_idx hq => by rcases (Finset.mem_filter.mp hq).2 with ⟨s, hs⟩; exact ⟨s, Finset.mem_univ _, hs⟩)
+        (fun q_idx hq => by rcases (mem_filter.mp hq).2 with ⟨s, hs⟩; exact ⟨s, mem_univ _, hs⟩)
         (fun s _ => by
           rw [map_mul, map_mul, hemb_eq, chartSolveHomR_embedBaseR]
           congr 1
-          rw [embFam, MvPolynomial.rename_X]
+          rw [embFam, rename_X]
           dsimp only [chartSolveHomR]
-          rw [MvPolynomial.aeval_X, dif_neg (not_not.mpr rfl),
+          rw [aeval_X, dif_neg (not_not.mpr rfl),
             dif_pos (⟨s, rfl⟩ : ∃ s' : Fin I.c, cols ν s' = cols ν s)]
           have hch : Classical.choose (⟨s, rfl⟩ : ∃ s' : Fin I.c, cols ν s' = cols ν s) = s :=
             (cols ν).injective (Classical.choose_spec (⟨s, rfl⟩ : ∃ s' : Fin I.c, cols ν s' = cols ν s))
@@ -25169,31 +25148,31 @@ lemma chartSolveHomR_incEqs {q d N r : ℕ} {k : Type*} [Field k]
         - ∑ s : Fin I.c, ∑ f : I.FreeIdx (cols ν),
           MvPolynomial.C (A j s) * (MvPolynomial.C ((Ainv * B) s f) * MvPolynomial.X (⟨ν, f⟩ : FreeIdxR I cols)) := by
       rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun s _ => ?_
+      refine sum_congr rfl fun s _ => ?_
       rw [show MvPolynomial.C (A j s) *
           (- ∑ f : I.FreeIdx (cols ν), MvPolynomial.C ((Ainv * B) s f) * MvPolynomial.X (⟨ν, f⟩ : FreeIdxR I cols)) =
         -(MvPolynomial.C (A j s) *
           ∑ f : I.FreeIdx (cols ν), MvPolynomial.C ((Ainv * B) s f) * MvPolynomial.X (⟨ν, f⟩ : FreeIdxR I cols)) by ring,
-        Finset.mul_sum]
-    rw [hneg_sum, Finset.sum_comm]; congr 1
-    refine Finset.sum_congr rfl fun f _ => ?_
+        mul_sum]
+    rw [hneg_sum, sum_comm]; congr 1
+    refine sum_congr rfl fun f _ => ?_
     have hprod : ∑ s : Fin I.c, MvPolynomial.C (A j s) * (MvPolynomial.C ((Ainv * B) s f) * MvPolynomial.X (⟨ν, f⟩ : FreeIdxR I cols)) =
         MvPolynomial.C ((A * (Ainv * B)) j f) * MvPolynomial.X (⟨ν, f⟩ : FreeIdxR I cols) := by
-      rw [Matrix.mul_apply, map_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun s _ => by rw [← mul_assoc, ← map_mul]
+      rw [Matrix.mul_apply, map_sum, sum_mul]
+      refine sum_congr rfl fun s _ => by rw [← mul_assoc, ← map_mul]
     rw [hprod, ← Matrix.mul_assoc, hA_mul_Ainv, Matrix.one_mul]
-  have hsum_free : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range (cols ν)),
+  have hsum_free : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range (cols ν)),
       chartSolveHomR I o cols (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2))) =
       ∑ f : I.FreeIdx (cols ν), MvPolynomial.C (B j f) * MvPolynomial.X ⟨ν, f⟩ := by
     symm
-    refine Finset.sum_bij (fun f _ => f.1)
-      (fun f _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2⟩)
+    refine sum_bij (fun f _ => f.1)
+      (fun f _ => mem_filter.mpr ⟨mem_univ _, f.2⟩)
       (fun f₁ _ f₂ _ h => Subtype.ext h)
-      (fun q_idx hq => ⟨⟨q_idx, (Finset.mem_filter.mp hq).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun q_idx hq => ⟨⟨q_idx, (mem_filter.mp hq).2⟩, mem_univ _, rfl⟩)
       (fun f _ => by
         rw [map_mul, map_mul, hemb_eq, chartSolveHomR_embedBaseR]
         congr 1
-        rw [embFam, MvPolynomial.rename_X]
+        rw [embFam, rename_X]
         exact (chartSolveHomR_X_free I o cols ⟨ν, f⟩).symm)
   rw [hsum_piv, hsum_free, neg_add_cancel]
 noncomputable def chartPolyEquivR {q d N r : ℕ} {k : Type*} [Field k]
@@ -25260,7 +25239,7 @@ noncomputable def chartPolyEquivR {q d N r : ℕ} {k : Type*} [Field k]
     by_cases hbase : p.2.2.1 ≠ o p.2.1
     · have hX : chartSolveHomR I o cols (MvPolynomial.X p) =
           MvPolynomial.C (algebraMap (PolyBaseR r q o k) R_Δ (MvPolynomial.X (p.1, ⟨p.2, hbase⟩))) := by
-        dsimp only [chartSolveHomR]; rw [MvPolynomial.aeval_X, dif_pos hbase]
+        dsimp only [chartSolveHomR]; rw [aeval_X, dif_pos hbase]
       rw [hX, hbwd_C, locAwayLiftₐ_apply]
       simp [baseToA, embedBaseR]
     · push Not at hbase
@@ -25271,17 +25250,17 @@ noncomputable def chartPolyEquivR {q d N r : ℕ} {k : Type*} [Field k]
         let loc : PolyBaseR r q o k →+* R_Δ := algebraMap (PolyBaseR r q o k) R_Δ
         let invΔ : R_Δ := IsLocalization.Away.invSelf Δ
         let Δ_fam (μ : Fin r) : PolyBaseR r q o k := embBaseFam μ (I.minorPoly o (cols μ))
-        let invFam : R_Δ := loc (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * invΔ
+        let invFam : R_Δ := loc (∏ μ ∈ univ.erase ν, Δ_fam μ) * invΔ
         let locFam : PolyBase q o k →+* R_Δ := loc.comp (embBaseFam ν).toRingHom
         let A_mat : Matrix (Fin I.c) (Fin I.c) R_Δ := ((I.phiMatrix o).submatrix id (cols ν)).map locFam
         let Ainv : Matrix (Fin I.c) (Fin I.c) R_Δ := invFam • Matrix.adjugate A_mat
         let B_mat : Matrix (Fin I.c) (I.FreeIdx (cols ν)) R_Δ :=
           ((I.phiMatrix o).submatrix id Subtype.val).map locFam
         have hinv_mul : invFam * locFam (I.minorPoly o (cols ν)) = 1 := by
-          change loc (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * invΔ * loc (Δ_fam ν) = 1
+          change loc (∏ μ ∈ univ.erase ν, Δ_fam μ) * invΔ * loc (Δ_fam ν) = 1
           rw [mul_right_comm, ← map_mul]
-          have hprod : (∏ μ ∈ Finset.univ.erase ν, Δ_fam μ) * Δ_fam ν = Δ := by
-            rw [mul_comm]; exact Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ ν)
+          have hprod : (∏ μ ∈ univ.erase ν, Δ_fam μ) * Δ_fam ν = Δ := by
+            rw [mul_comm]; exact Finset.mul_prod_erase univ _ (mem_univ ν)
           rw [hprod]; exact IsLocalization.Away.mul_invSelf Δ
         have hAinv_mul_A : Ainv * A_mat = 1 := by
           dsimp only [Ainv]
@@ -25294,98 +25273,98 @@ noncomputable def chartPolyEquivR {q d N r : ℕ} {k : Type*} [Field k]
           algebraMap A A_loc (Ideal.Quotient.mk (incIdealR r I) (MvPolynomial.X (ν, f.1.1, o f.1.1, f.1.2)))
         have hemb_eq : ∀ g : PolyBase q o k, embFam ν (embedBase o g) = embedBaseR r q o (embBaseFam ν g) := by
           intro g
-          rw [embFam, embedBase, embedBaseR, embBaseFam, MvPolynomial.rename_rename, MvPolynomial.rename_rename]
+          rw [embFam, embedBase, embedBaseR, embBaseFam, rename_rename, rename_rename]
           rfl
         have hrel_j : ∀ j : Fin I.c,
             (∑ t : Fin I.c, baseLocToA (A_mat j t) * vPiv t) +
             (∑ f : I.FreeIdx (cols ν), baseLocToA (B_mat j f) * vFree f) = 0 := fun j => by
           have hj0 : algebraMap A A_loc (Ideal.Quotient.mk (incIdealR r I) (embFam ν (I.incEqs j))) = 0 := by
             have hj_mem : embFam ν (I.incEqs j) ∈ incIdealR r I :=
-              Submodule.mem_iSup_of_mem ν (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
+              mem_iSup_of_mem ν (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
             rw [Ideal.Quotient.eq_zero_iff_mem.mpr hj_mem, map_zero]
           rw [I.incEqs_eq_phiMatrix_mul o j, map_sum, map_sum, map_sum] at hj0
-          rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+          rw [← Finset.sum_filter_add_sum_filter_not univ
             (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν))] at hj0
-          have h1 : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν)),
+          have h1 : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∈ Set.range (cols ν)),
               algebraMap A A_loc (Ideal.Quotient.mk (incIdealR r I)
                 (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2)))) =
               ∑ t : Fin I.c, baseLocToA (A_mat j t) * vPiv t := by
             symm
-            refine Finset.sum_bij (fun t _ => cols ν t)
-              (fun t _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨t, rfl⟩⟩)
+            refine sum_bij (fun t _ => cols ν t)
+              (fun t _ => mem_filter.mpr ⟨mem_univ _, ⟨t, rfl⟩⟩)
               (fun t₁ _ t₂ _ h => (cols ν).injective h)
-              (fun q_idx hq => by rcases (Finset.mem_filter.mp hq).2 with ⟨t, ht⟩; exact ⟨t, Finset.mem_univ _, ht⟩)
+              (fun q_idx hq => by rcases (mem_filter.mp hq).2 with ⟨t, ht⟩; exact ⟨t, mem_univ _, ht⟩)
               (fun t _ => by
                 rw [map_mul, map_mul, map_mul, hemb_eq]; congr 1
                 · change baseLocToA (loc (embBaseFam ν (I.phiMatrix o j (cols ν t)))) = _
                   rw [locAwayLiftₐ_apply]; rfl
-                · dsimp only [vPiv]; rw [embFam, MvPolynomial.rename_X])
-          have h2 : ∑ q_idx ∈ Finset.univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range (cols ν)),
+                · dsimp only [vPiv]; rw [embFam, rename_X])
+          have h2 : ∑ q_idx ∈ univ.filter (fun q_idx : Fin N × Fin q => q_idx ∉ Set.range (cols ν)),
               algebraMap A A_loc (Ideal.Quotient.mk (incIdealR r I)
                 (embFam ν (embedBase o (I.phiMatrix o j q_idx) * MvPolynomial.X (q_idx.1, o q_idx.1, q_idx.2)))) =
               ∑ f : I.FreeIdx (cols ν), baseLocToA (B_mat j f) * vFree f := by
             symm
-            refine Finset.sum_bij (fun f _ => f.1)
-              (fun f _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2⟩)
+            refine sum_bij (fun f _ => f.1)
+              (fun f _ => mem_filter.mpr ⟨mem_univ _, f.2⟩)
               (fun f₁ _ f₂ _ h => Subtype.ext h)
-              (fun q_idx hq => ⟨⟨q_idx, (Finset.mem_filter.mp hq).2⟩, Finset.mem_univ _, rfl⟩)
+              (fun q_idx hq => ⟨⟨q_idx, (mem_filter.mp hq).2⟩, mem_univ _, rfl⟩)
               (fun f _ => by
                 rw [map_mul, map_mul, map_mul, hemb_eq]; congr 1
                 · change baseLocToA (loc (embBaseFam ν (I.phiMatrix o j f.1))) = _
                   rw [locAwayLiftₐ_apply]; rfl
-                · dsimp only [vFree]; rw [embFam, MvPolynomial.rename_X])
+                · dsimp only [vFree]; rw [embFam, rename_X])
           rw [h1, h2] at hj0; exact hj0
         have hsum_Ainv : (∑ j : Fin I.c, baseLocToA (Ainv s j) *
             ((∑ t : Fin I.c, baseLocToA (A_mat j t) * vPiv t) +
              (∑ f : I.FreeIdx (cols ν), baseLocToA (B_mat j f) * vFree f))) = 0 :=
-          Finset.sum_eq_zero fun j _ => by rw [hrel_j j, mul_zero]
+          sum_eq_zero fun j _ => by rw [hrel_j j, mul_zero]
         have hpart1 : ∑ j : Fin I.c, baseLocToA (Ainv s j) * ∑ t : Fin I.c, baseLocToA (A_mat j t) * vPiv t =
             vPiv s := by
           have hdist1 :
               ∑ j : Fin I.c, baseLocToA (Ainv s j) * ∑ t : Fin I.c, baseLocToA (A_mat j t) * vPiv t =
               ∑ j : Fin I.c, ∑ t : Fin I.c, baseLocToA (Ainv s j * A_mat j t) * vPiv t := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun t _ => ?_
+            refine sum_congr rfl fun j _ => ?_
+            rw [mul_sum]
+            refine sum_congr rfl fun t _ => ?_
             rw [← mul_assoc, ← map_mul]
-          rw [hdist1, Finset.sum_comm, Finset.sum_eq_single s]
-          · rw [← Finset.sum_mul, ← map_sum]
+          rw [hdist1, sum_comm, sum_eq_single s]
+          · rw [← sum_mul, ← map_sum]
             have h1 : (∑ j : Fin I.c, Ainv s j * A_mat j s) = 1 := by
               have := congrFun (congrFun hAinv_mul_A s) s; simpa [Matrix.mul_apply] using this
             rw [h1, map_one, one_mul]
           · intro t _ hne
-            rw [← Finset.sum_mul, ← map_sum]
+            rw [← sum_mul, ← map_sum]
             have h0 : (∑ j : Fin I.c, Ainv s j * A_mat j t) = 0 := by
               have := congrFun (congrFun hAinv_mul_A s) t; simpa [Matrix.mul_apply, hne.symm] using this
             rw [h0, map_zero, zero_mul]
-          · intro hnot; exact absurd (Finset.mem_univ s) hnot
+          · intro hnot; exact absurd (mem_univ s) hnot
         have hpart2 : ∑ j : Fin I.c, baseLocToA (Ainv s j) * ∑ f : I.FreeIdx (cols ν), baseLocToA (B_mat j f) * vFree f =
             ∑ f : I.FreeIdx (cols ν), baseLocToA ((Ainv * B_mat) s f) * vFree f := by
           have hdist2 :
               ∑ j : Fin I.c, baseLocToA (Ainv s j) * ∑ f : I.FreeIdx (cols ν), baseLocToA (B_mat j f) * vFree f =
               ∑ j : Fin I.c, ∑ f : I.FreeIdx (cols ν), baseLocToA (Ainv s j * B_mat j f) * vFree f := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun f _ => ?_
+            refine sum_congr rfl fun j _ => ?_
+            rw [mul_sum]
+            refine sum_congr rfl fun f _ => ?_
             rw [← mul_assoc, ← map_mul]
-          rw [hdist2, Finset.sum_comm]
-          refine Finset.sum_congr rfl fun f _ => by rw [← Finset.sum_mul, ← map_sum, Matrix.mul_apply]
-        simp_rw [mul_add, Finset.sum_add_distrib] at hsum_Ainv
+          rw [hdist2, sum_comm]
+          refine sum_congr rfl fun f _ => by rw [← sum_mul, ← map_sum, Matrix.mul_apply]
+        simp_rw [mul_add, sum_add_distrib] at hsum_Ainv
         rw [hpart1, hpart2] at hsum_Ainv
         have hv_eq : - ∑ f : I.FreeIdx (cols ν), baseLocToA ((Ainv * B_mat) s f) * vFree f = vPiv s :=
           neg_eq_iff_add_eq_zero.mpr (by rw [add_comm]; exact hsum_Ainv)
         have hX_piv : chartSolveHomR I o cols (MvPolynomial.X p) =
             - ∑ f : I.FreeIdx (cols ν), MvPolynomial.C ((Ainv * B_mat) s f) * MvPolynomial.X ⟨ν, f⟩ := by
-          dsimp only [chartSolveHomR]; rw [MvPolynomial.aeval_X, dif_neg (not_not.mpr hbase), dif_pos hpiv]
+          dsimp only [chartSolveHomR]; rw [aeval_X, dif_neg (not_not.mpr hbase), dif_pos hpiv]
         rw [hX_piv, map_neg, map_sum]
         have hRHS_eq : vPiv s = algebraMap A A_loc (Ideal.Quotient.mk (incIdealR r I) (MvPolynomial.X p)) := by
           dsimp only [vPiv, ν]; rcases p with ⟨μ, b, a, i⟩; dsimp at hbase hs_eq; rw [hs_eq, hbase]
         rw [← hRHS_eq, ← hv_eq]; congr 1
-        refine Finset.sum_congr rfl fun f _ => ?_
+        refine sum_congr rfl fun f _ => ?_
         rw [map_mul, hbwd_C, hbwd_X]
       · have hX_free : chartSolveHomR I o cols (MvPolynomial.X p) =
             MvPolynomial.X ⟨p.1, ⟨(p.2.1, p.2.2.2), hpiv⟩⟩ := by
-          dsimp only [chartSolveHomR]; rw [MvPolynomial.aeval_X, dif_neg (not_not.mpr hbase), dif_neg hpiv]
+          dsimp only [chartSolveHomR]; rw [aeval_X, dif_neg (not_not.mpr hbase), dif_neg hpiv]
         rw [hX_free, hbwd_X]
         rcases p with ⟨μ, b, a, i⟩; dsimp at hbase ⊢; rw [hbase]
 lemma chartPolyEquivR_symm_C_algebraMap {q d N r : ℕ} {k : Type*} [Field k]
@@ -25431,7 +25410,7 @@ lemma isHomogIdeal_map_loc {Γ : Type} [AddCommGroup Γ] {R : Type u} [CommRing 
       exact Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨G.comp a g, hI a ha g, g, G.comp_mem a g, rfl⟩
     · rw [Ideal.span_le]
       rintro _ ⟨a, ha, _, _, rfl⟩
-      exact Ideal.mem_map_of_mem _ ha
+      exact mem_map_of_mem _ ha
   rw [hspan]
   exact (G.locGrading hΔ).isHomogIdeal_span fun s hs => by
     rcases hs with ⟨_, _, g, hag, rfl⟩
@@ -25471,7 +25450,7 @@ lemma locHom_quotIdeal {Γ : Type} [AddCommGroup Γ] {R : Type u} [CommRing R]
           rw [map_mul, ← IsScalarTower.algebraMap_smul (R := R) R_Δ r]; rfl }
       (fun a ha => by
         rw [LinearMap.mem_ker]; change Ideal.Quotient.mk I_loc (algebraMap R R_Δ a) = 0
-        exact (Ideal.Quotient.eq_zero_iff_mem).mpr (Ideal.mem_map_of_mem _ ha))
+        exact (Ideal.Quotient.eq_zero_iff_mem).mpr (mem_map_of_mem _ ha))
   have hunit_R : ∀ s : S, IsUnit (algebraMap R (Module.End R (R_Δ ⧸ I_loc)) (s : R)) := by
     rintro ⟨_, n, rfl⟩
     rw [Module.End.isUnit_iff]
@@ -25559,7 +25538,7 @@ lemma isHomogIdeal_map_C {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B]
       exact Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨G.comp b g, hI b hb g, g, G.comp_mem b g, rfl⟩
     · rw [Ideal.span_le]
       rintro _ ⟨b, hb, _, _, rfl⟩
-      exact Ideal.mem_map_of_mem _ hb
+      exact mem_map_of_mem _ hb
   rw [hspan]
   refine (G.mvPolyGrading wt).isHomogIdeal_span fun s hs => ?_
   rcases hs with ⟨b, _, g, hbg, rfl⟩
@@ -25582,7 +25561,7 @@ lemma isHomogIdeal_transfer {Γ : Type} [AddCommGroup Γ] {R₁ R₂ : Type u} [
     simpa using hx
   have hcomp : (G.transfer e).comp y g = e (G.comp (e.symm y) g) := rfl
   rw [hcomp]
-  exact Ideal.mem_map_of_mem e.toRingHom (hI (e.symm y) hmem g)
+  exact mem_map_of_mem e.toRingHom (hI (e.symm y) hmem g)
 lemma transferEquiv_quotIdeal {Γ : Type} [AddCommGroup Γ] {R₁ R₂ : Type u} [CommRing R₁] [CommRing R₂]
     (G : GradedRingData Γ R₁) (e : R₁ ≃+* R₂) {I : Ideal R₁} (hI : G.IsHomogIdeal I) :
     G0.transferEquiv e (G0.mk (FGGradedMod.quotIdeal G hI)) =
@@ -25620,7 +25599,7 @@ lemma polyFGMod_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B
           exact Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨G.comp b g, hI b hb g, g, G.comp_mem b g, rfl⟩
         · rw [Ideal.span_le]
           rintro _ ⟨b, hb, _, _, rfl⟩
-          exact Ideal.mem_map_of_mem _ hb
+          exact mem_map_of_mem _ hb
       rw [hspan]
       refine (G.polyGrading w).isHomogIdeal_span fun s hs => ?_
       rcases hs with ⟨b, _, g, hbg, rfl⟩
@@ -25650,7 +25629,7 @@ lemma polyFGMod_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B
     | monomial n b =>
       intro k
       change (Polynomial.monomial n b • PolynomialModule.single B 0 (1 : B ⧸ I)).coeff k = _
-      rw [PolynomialModule.monomial_smul_single, add_zero, PolynomialModule.coeff_single, Finsupp.single_apply,
+      rw [monomial_smul_single, add_zero, PolynomialModule.coeff_single, single_apply,
         Polynomial.coeff_monomial]
       by_cases hnk : n = k
       · subst hnk; simp only [↓reduceIte]; change Ideal.Quotient.mk I b * 1 = _; rw [mul_one]
@@ -25664,10 +25643,10 @@ lemma polyFGMod_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B
       refine Ideal.sum_mem I_P fun k _ => Ideal.mul_mem_right _ I_P ?_
       have hk : Ideal.Quotient.mk I (p.coeff k) = 0 := by
         rw [← hfrom_coeff p k, hp, PolynomialModule.coeff_zero, Finsupp.zero_apply]
-      exact Ideal.mem_map_of_mem Polynomial.C ((Ideal.Quotient.eq_zero_iff_mem).mp hk)
+      exact mem_map_of_mem Polynomial.C ((Ideal.Quotient.eq_zero_iff_mem).mp hk)
     · intro hp
       have hp_coeff : ∀ k, p.coeff k ∈ I := by
-        refine Submodule.span_induction (p := fun q _ => ∀ k, q.coeff k ∈ I) ?_
+        refine span_induction (p := fun q _ => ∀ k, q.coeff k ∈ I) ?_
           (fun k => by simp) (fun a b _ _ ha hb k => by rw [Polynomial.coeff_add]; exact I.add_mem (ha k) (hb k))
           (fun q a _ ha k => by
             rw [smul_eq_mul, Polynomial.coeff_mul]
@@ -25684,16 +25663,16 @@ lemma polyFGMod_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B
     apply PolynomialModule.coeff_injective; ext k
     rw [hfrom_coeff p k, Polynomial.finsetSum_coeff]
     by_cases hk : k ∈ f.coeff.support
-    · rw [Finset.sum_eq_single k]
+    · rw [sum_eq_single k]
       · rw [Polynomial.coeff_monomial_same]; exact (Ideal.Quotient.mk_surjective (f.coeff k)).choose_spec
       · intro j _ hjk; rw [Polynomial.coeff_monomial_of_ne _ hjk.symm]
       · intro hnot; exact absurd hk hnot
     · rw [Finsupp.notMem_support_iff.mp hk]
       have h0 : ∑ j ∈ f.coeff.support, (Polynomial.monomial j (Ideal.Quotient.mk_surjective (f.coeff j)).choose).coeff k = 0 :=
-        Finset.sum_eq_zero fun j hj => Polynomial.coeff_monomial_of_ne _ (fun heq : k = j => hk (heq ▸ hj))
+        sum_eq_zero fun j hj => Polynomial.coeff_monomial_of_ne _ (fun heq : k = j => hk (heq ▸ hj))
       rw [h0, map_zero]
   let eQ : (Polynomial B ⧸ I_P) ≃ₗ[Polynomial B] (polyFGMod G w (FGGradedMod.quotIdeal G hI)).carrier :=
-    (Submodule.quotEquivOfEq I_P (LinearMap.ker fromPoly) hker_eq.symm).trans
+    (quotEquivOfEq I_P (LinearMap.ker fromPoly) hker_eq.symm).trans
       (fromPoly.quotKerEquivOfSurjective hsurj)
   symm
   refine G0.mk_eq_of_iso eQ ?_
@@ -25704,7 +25683,7 @@ lemma polyFGMod_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B
       (polyFGMod G w (FGGradedMod.quotIdeal G hI)).graded.piece 0 := by
     intro k g₀ hne
     change (FGGradedMod.quotIdeal G hI).graded.comp ((PolynomialModule.single B 0 (1 : B ⧸ I)).coeff k) g₀ ≠ 0 at hne
-    rw [PolynomialModule.coeff_single, Finsupp.single_apply] at hne
+    rw [PolynomialModule.coeff_single, single_apply] at hne
     split_ifs at hne with hk0
     · subst hk0
       have h1_mem : (1 : B ⧸ I) ∈ (FGGradedMod.quotIdeal G hI).graded.piece 0 := ⟨1, G.one_mem, rfl⟩
@@ -25738,7 +25717,7 @@ lemma pullbackMvFin_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRi
         (isHomogIdeal_transfer (G.mvPolyGrading wt) e0 (isHomogIdeal_map_C G wt hI))) =
         G0.mk (FGGradedMod.quotIdeal ((G.mvPolyGrading wt).transfer e0)
           (hmap_eq ▸ isHomogIdeal_transfer (G.mvPolyGrading wt) e0 (isHomogIdeal_map_C G wt hI))) := by
-      refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hmap_eq) ?_
+      refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hmap_eq) ?_
       rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
     rw [heq1, castEquiv_quotIdeal]
   | succ n ih =>
@@ -25764,7 +25743,7 @@ lemma pullbackMvFin_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRi
         (isHomogIdeal_transfer (G.mvPolyGrading wt) e (isHomogIdeal_map_C G wt hI))) =
         G0.mk (FGGradedMod.quotIdeal ((G.mvPolyGrading wt).transfer e)
           (hmap_eq ▸ isHomogIdeal_transfer (G.mvPolyGrading wt) e (isHomogIdeal_map_C G wt hI))) := by
-      refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hmap_eq) ?_
+      refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hmap_eq) ?_
       rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
     rw [heq1, castEquiv_quotIdeal]
 lemma pullbackMvPoly_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommRing B]
@@ -25787,7 +25766,7 @@ lemma pullbackMvPoly_quotIdeal {Γ : Type} [AddCommGroup Γ] {B : Type u} [CommR
       (isHomogIdeal_transfer (G.mvPolyGrading (wt ∘ e)) er (isHomogIdeal_map_C G (wt ∘ e) hI))) =
       G0.mk (FGGradedMod.quotIdeal ((G.mvPolyGrading (wt ∘ e)).transfer er)
         (hmap_eq ▸ isHomogIdeal_transfer (G.mvPolyGrading (wt ∘ e)) er (isHomogIdeal_map_C G (wt ∘ e) hI))) := by
-    refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hmap_eq) ?_
+    refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hmap_eq) ?_
     rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
   rw [heq1, castEquiv_quotIdeal]
 set_option maxHeartbeats 1450000 in
@@ -25870,7 +25849,7 @@ private lemma loc_quot_base_change {Γ : Type} [AddCommGroup Γ]
     (isHomogIdeal_map_C (GB.locGrading hdB) wt (isHomogIdeal_map_loc GB hdB hQB))
   have heq1 : G0.mk (FGGradedMod.quotIdeal (((GB.locGrading hdB).mvPolyGrading wt).transfer eBar) htr_hom) =
       G0.mk (FGGradedMod.quotIdeal (((GB.locGrading hdB).mvPolyGrading wt).transfer eBar) (hmap_eq ▸ htr_hom)) := by
-    refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hmap_eq) ?_
+    refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hmap_eq) ?_
     rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
   rw [heq1, castEquiv_quotIdeal heBar (hmap_eq ▸ htr_hom) (isHomogIdeal_map_loc GA hdA hQA)]
 private lemma mvPolyGrading_transfer_eq_of_C_X {Γ : Type} [AddCommGroup Γ]
@@ -25882,18 +25861,18 @@ private lemma mvPolyGrading_transfer_eq_of_C_X {Γ : Type} [AddCommGroup Γ]
     (hX : ∀ f : σ, e (MvPolynomial.X f) ∈ GA.piece (wt f)) :
     (GB.mvPolyGrading wt).transfer e = GA := by
   refine gradedRingData_transfer_eq_of_degZero (GB.mvPolyGrading wt) GA e fun g p hp => ?_
-  rw [MvPolynomial.as_sum p, map_sum]
+  rw [as_sum p, map_sum]
   refine (GA.piece g).sum_mem fun m _ => ?_
   rw [MvPolynomial.monomial_eq, map_mul, Finsupp.prod, map_prod]
   have hsum_c := GB.sum_comp (p.coeff m)
-  rw [← hsum_c, Finsupp.sum, map_sum, map_sum, Finset.sum_mul]
+  rw [← hsum_c, Finsupp.sum, map_sum, map_sum, sum_mul]
   refine (GA.piece g).sum_mem fun g₀ hg₀ => ?_
   have hwt := hp m g₀ (Finsupp.mem_support_iff.mp hg₀)
   have hprod : ∀ S : Finset σ, (∏ f ∈ S, e (MvPolynomial.X f) ^ m f) ∈ GA.piece (∑ f ∈ S, (m f : ℤ) • wt f) := by
     intro S; induction S using Finset.induction_on with
     | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact GA.one_mem
     | @insert f S hf ih =>
-      rw [Finset.prod_insert hf, Finset.sum_insert hf]
+      rw [prod_insert hf, sum_insert hf]
       exact GA.mul_mem (GA.pow_mem (hX f) (m f)) ih
   have hmul := GA.mul_mem (hC g₀ (GB.comp (p.coeff m) g₀) (GB.comp_mem (p.coeff m) g₀)) (hprod m.support)
   rw [Finsupp.sum] at hwt
@@ -25949,7 +25928,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
     intro g b hb
     change Ideal.Quotient.mk (incIdealR r I) (embedBaseR r q o0 b) ∈ G_A.piece g
     refine ⟨embedBaseR r q o0 b, ?_, rfl⟩
-    rw [MvPolynomial.as_sum b, map_sum]
+    rw [as_sum b, map_sum]
     refine (G_Sr.piece g).sum_mem fun m hm => ?_
     have hwt : m.sum (fun p n => (n : ℤ) • wtBase p) = g := by
       have := hb m 0 (by simpa [G0k, GradedRingData.trivial] using MvPolynomial.mem_support_iff.mp hm)
@@ -25960,13 +25939,13 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
       intro S; induction S using Finset.induction_on with
       | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact G_Sr.one_mem
       | @insert p S hp ih =>
-        rw [Finset.prod_insert hp, Finset.sum_insert hp, embedBaseR, MvPolynomial.rename_X]
+        rw [prod_insert hp, sum_insert hp, embedBaseR, rename_X]
         exact G_Sr.mul_mem (G_Sr.pow_mem (hX_Sr (p.1, p.2.1)) (m p)) ih
     have hm_prod : (∏ p ∈ m.support, embedBaseR r q o0 (MvPolynomial.X p) ^ m p) ∈ G_Sr.piece g := by
       rw [← hwt, Finsupp.sum]; exact hprod m.support
     have hmul := G_Sr.mul_mem (hC_Sr (b.coeff m)) hm_prod
     rw [zero_add] at hmul
-    simpa only [map_pow, embedBaseR, MvPolynomial.rename_C] using hmul
+    simpa only [map_pow, embedBaseR, rename_C] using hmul
   let ColsIdx := Fin r → (Fin I.c ↪ Fin N × Fin q)
   let Δ_fn : ColsIdx → B := fun cols => minorProd I o0 cols
   have hI_bad_le : I_badA ≤ Ideal.span (Set.range fun cols : ColsIdx => algebraMap B A (Δ_fn cols)) := by
@@ -25976,7 +25955,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
         intro ν
         have hgood_le : I.goodBadIdeal ≤ I.badAllIdeal o0 := by
           unfold IncidenceSetup.goodBadIdeal
-          rw [← Finset.mul_prod_erase Finset.univ (fun o' => I.badAllIdeal o') (Finset.mem_univ o0)]
+          rw [← Finset.mul_prod_erase univ (fun o' => I.badAllIdeal o') (mem_univ o0)]
           exact Ideal.mul_le_left
         refine le_trans (Ideal.map_mono hgood_le) ?_
         unfold IncidenceSetup.badAllIdeal IncidenceSetup.badBaseIdeal
@@ -26001,26 +25980,26 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
             Ideal.subset_span ⟨fun _ => I.defaultCols, rfl⟩
           exact le_of_eq (Ideal.eq_top_of_isUnit_mem _ h1 isUnit_one).symm
         | @insert ν S hν ih =>
-          rw [Finset.prod_insert hν]
+          rw [prod_insert hν]
           refine le_trans (Ideal.mul_mono (hfam ν) ih) ?_
           rw [Ideal.span_mul_span, Ideal.span_le]
           rintro _ ⟨a, ⟨c₀, rfl⟩, b, ⟨cols, rfl⟩, rfl⟩
           let cols' : ColsIdx := fun μ => if μ = ν then c₀ else cols μ
           refine Ideal.subset_span ⟨cols', ?_⟩
-          rw [Finset.prod_insert hν]
+          rw [prod_insert hν]
           refine congrArg₂ (· * ·) ?_ ?_
           · simp [cols']
-          · refine Finset.prod_congr rfl fun μ hμ => by simp [cols', show μ ≠ ν from fun h => hν (h ▸ hμ)]
-      have hU := hprod_le Finset.univ
+          · refine prod_congr rfl fun μ hμ => by simp [cols', show μ ≠ ν from fun h => hν (h ▸ hμ)]
+      have hU := hprod_le univ
       refine le_trans hU (Ideal.span_mono ?_)
       rintro _ ⟨cols, rfl⟩
       refine ⟨cols, ?_⟩
       change embedBaseR r q o0 (∏ ν : Fin r, embBaseFam ν (I.minorPoly o0 (cols ν))) = _
       rw [map_prod]
-      refine Finset.prod_congr rfl fun ν _ => ?_
+      refine prod_congr rfl fun ν _ => ?_
       have hemb_eq : ∀ g : PolyBase q o0 k, embedBaseR r q o0 (embBaseFam ν g) = embFam ν (embedBase o0 g) := by
         intro g
-        rw [embedBaseR, embBaseFam, embFam, embedBase, MvPolynomial.rename_rename, MvPolynomial.rename_rename]
+        rw [embedBaseR, embBaseFam, embFam, embedBase, rename_rename, rename_rename]
         rfl
       exact hemb_eq _
     unfold I_badA
@@ -26042,7 +26021,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
           · rw [Ideal.map, Ideal.span_le]; rintro _ ⟨q, hq, rfl⟩
             rw [← G_B.sum_comp q, Finsupp.sum, map_sum]
             refine Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨G_B.comp q g, hQ q hq g, g, G_B.comp_mem q g, rfl⟩
-          · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact Ideal.mem_map_of_mem _ hq
+          · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact mem_map_of_mem _ hq
         rw [hspan]; exact G_A.isHomogIdeal_span fun s hs => by rcases hs with ⟨_, _, g, hqg, rfl⟩; exact ⟨g, hBA_deg g _ hqg⟩
       ∃ η : AddMonoidAlgebra ℤ Γ,
         qmk (G0.mk (FGGradedMod.quotIdeal G_A hQA)) = η • qmk (G0.mk (FGGradedMod.self G_A)) := by
@@ -26094,21 +26073,21 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
           intro b hb g; rw [← hPQ, Ideal.mem_comap] at hb ⊢
           have h1 : G_A.comp (algebraMap B A b) g = algebraMap B A (G_B.comp b g) := by
             have hsum := G_B.sum_comp b
-            conv_lhs => rw [← hsum, Finsupp.sum, map_sum, map_sum, Finsupp.finsetSum_apply]
+            conv_lhs => rw [← hsum, Finsupp.sum, map_sum, map_sum, finsetSum_apply]
             have hterm : ∀ h ∈ (G_B.comp b).support,
                 G_A.comp (algebraMap B A (G_B.comp b h)) g = if h = g then algebraMap B A (G_B.comp b g) else 0 := fun h _ => by
               rw [G_A.comp_apply_of_mem (hBA_deg h _ (G_B.comp_mem b h))]
               by_cases hh : h = g
               · subst hh; simp
               · simp [hh]
-            rw [Finset.sum_congr rfl hterm]
+            rw [sum_congr rfl hterm]
             by_cases hg : g ∈ (G_B.comp b).support
-            · rw [Finset.sum_eq_single g]
+            · rw [sum_eq_single g]
               · simp
               · intro h _ hne; simp [hne]
               · intro hnot; exact absurd hg hnot
             · rw [Finsupp.notMem_support_iff.mp hg, map_zero]
-              refine Finset.sum_eq_zero fun h hh => by simp [show h ≠ g from fun heq => hg (heq ▸ hh)]
+              refine sum_eq_zero fun h hh => by simp [show h ≠ g from fun heq => hg (heq ▸ hh)]
           rw [← h1]; exact hP_hom _ hb g
         have hΔ_hom : ∃ wΔ : Γ, Δ_fn cols ∈ G_B.piece wΔ := by
           have h1 : ∀ ν : Fin r, ∃ g : Γ, embBaseFam (r := r) (q := q) (o := o0) ν (I.minorPoly o0 (cols ν)) ∈ G_B.piece g := by
@@ -26118,7 +26097,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
             have hmem_Sr : embedBaseR r q o0 (embBaseFam ν (I.minorPoly o0 (cols ν))) ∈ G_Sr.piece (φ g_full) := by
               have hemb : embedBaseR r q o0 (embBaseFam ν (I.minorPoly o0 (cols ν))) =
                   embFam ν (embedBase o0 (I.minorPoly o0 (cols ν))) := by
-                rw [embedBaseR, embBaseFam, embFam, embedBase, MvPolynomial.rename_rename, MvPolynomial.rename_rename]
+                rw [embedBaseR, embBaseFam, embFam, embedBase, rename_rename, rename_rename]
                 rfl
               rw [hemb]
               exact gradedRingData_mem_restrict_of_mem (fullGradingSr o0 k) φ hg_full
@@ -26144,16 +26123,16 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               have heq_m : ((fullGradingSr o0 k).comp f_Sr w_full).coeff m_Sr = f_Sr.coeff m_Sr := by
                 have hsum := (fullGradingSr o0 k).sum_comp f_Sr
                 have hm' := congrArg (fun f : PolyAllR r N d q k => f.coeff m_Sr) hsum
-                rw [Finsupp.sum, MvPolynomial.coeff_sum] at hm'
+                rw [Finsupp.sum, coeff_sum] at hm'
                 rw [← hm']; symm
                 by_cases hw : w_full ∈ ((fullGradingSr o0 k).comp f_Sr).support
-                · rw [Finset.sum_eq_single w_full]
+                · rw [sum_eq_single w_full]
                   · intro h _ hne'; by_contra hne0
                     have := (fullGradingSr o0 k).comp_mem f_Sr h m_Sr 0 (by simpa [GradedRingData.trivial] using hne0)
                     rw [zero_add] at this; exact hne' this.symm
                   · intro hnot; exact absurd hw hnot
                 · rw [Finsupp.notMem_support_iff.mp hw, MvPolynomial.coeff_zero]
-                  refine Finset.sum_eq_zero fun h hh => by
+                  refine sum_eq_zero fun h hh => by
                     by_contra hne0
                     have := (fullGradingSr o0 k).comp_mem f_Sr h m_Sr 0 (by simpa [GradedRingData.trivial] using hne0)
                     rw [zero_add] at this
@@ -26165,7 +26144,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               dsimp only [w_full, m_Sr]
               rw [Finsupp.sum_mapDomain_index (by simp) (by intros; simp [add_smul]),
                 Finsupp.sum, Finsupp.sum, map_sum]
-              refine Finset.sum_congr rfl fun p _ => by rw [map_zsmul]
+              refine sum_congr rfl fun p _ => by rw [map_zsmul]
             rw [← hwt_eq]; exact hφ_eq
           choose g_fam hg_fam using h1
           refine ⟨∑ ν : Fin r, g_fam ν, ?_⟩
@@ -26173,8 +26152,8 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               G_B.piece (∑ ν ∈ S, g_fam ν) := by
             intro S; induction S using Finset.induction_on with
             | empty => simp only [Finset.prod_empty, Finset.sum_empty]; exact G_B.one_mem
-            | @insert ν S hν ih => rw [Finset.prod_insert hν, Finset.sum_insert hν]; exact G_B.mul_mem (hg_fam ν) ih
-          exact hind Finset.univ
+            | @insert ν S hν ih => rw [prod_insert hν, sum_insert hν]; exact G_B.mul_mem (hg_fam ν) ih
+          exact hind univ
         rcases hΔ_hom with ⟨wΔ, hΔ_piece⟩
         have hQA_hom : G_A.IsHomogIdeal (Q₀.map (algebraMap B A)) := by
           have hspan : Q₀.map (algebraMap B A) =
@@ -26183,7 +26162,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
             · rw [Ideal.map, Ideal.span_le]; rintro _ ⟨q, hq, rfl⟩
               rw [← G_B.sum_comp q, Finsupp.sum, map_sum]
               refine Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨G_B.comp q g, hQ₀_hom q hq g, g, G_B.comp_mem q g, rfl⟩
-            · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact Ideal.mem_map_of_mem _ hq
+            · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact mem_map_of_mem _ hq
           rw [hspan]; exact G_A.isHomogIdeal_span fun s hs => by rcases hs with ⟨_, _, g, hqg, rfl⟩; exact ⟨g, hBA_deg g _ hqg⟩
         let Bbar := B ⧸ Q₀
         let G_Bbar : GradedRingData Γ Bbar := G_B.quotRing hQ₀_hom
@@ -26217,7 +26196,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
             (fun b hb => by
               change φAbar (Ideal.Quotient.mk QA (algebraMap B A b)) = 0
               have h0 : (Ideal.Quotient.mk QA (algebraMap B A b) : Abar) = 0 :=
-                (Ideal.Quotient.eq_zero_iff_mem).mpr (Ideal.mem_map_of_mem _ hb)
+                (Ideal.Quotient.eq_zero_iff_mem).mpr (mem_map_of_mem _ hb)
               rw [h0]
               exact φAbar.map_zero)
         have hΔ_unit_Ab : IsUnit (BbarToAbarLoc Δ_Bbar) :=
@@ -26242,7 +26221,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
             rw [AlgEquiv.apply_symm_apply] at h1
             exact h1.symm
           change MvPolynomial.map RΔToBbarLoc (eC (algebraMap A A_loc (algebraMap B A b))) = 0
-          rw [he, MvPolynomial.map_C]
+          rw [he, map_C]
           have h0 : RΔToBbarLoc (algebraMap B R_Δ b) = 0 := by
             dsimp only [RΔToBbarLoc]
             rw [IsLocalization.Away.lift_eq, RingHom.comp_apply, (Ideal.Quotient.eq_zero_iff_mem).mpr hb, map_zero]
@@ -26261,13 +26240,13 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
         have hRΔ_eq : ∀ b : B, RΔToBbarLoc (algebraMap B R_Δ b) = algebraMap Bbar Bbar_loc (Ideal.Quotient.mk Q₀ b) := fun b =>
           IsLocalization.Away.lift_eq (Δ_fn cols) hΔ_unit_Bb b
         have heBar_left : fwdBar.comp bwdBar = RingHom.id _ := by
-          apply MvPolynomial.ringHom_ext'
+          apply ringHom_ext'
           · apply IsLocalization.ringHom_ext (Submonoid.powers Δ_Bbar)
             apply Ideal.Quotient.ringHom_ext
             apply RingHom.ext; intro b
             simp only [RingHom.comp_apply, RingHom.id_apply]
             change fwdBar (bwdBar (MvPolynomial.C (algebraMap Bbar Bbar_loc (Ideal.Quotient.mk Q₀ b)))) = _
-            rw [MvPolynomial.eval₂Hom_C, hBbar_eq]
+            rw [eval₂Hom_C, hBbar_eq]
             change fwdBar (φAbar (Ideal.Quotient.mk QA (algebraMap B A b))) = _
             rw [hfwd_eq]
             change MvPolynomial.map RΔToBbarLoc (eC (algebraMap A A_loc (algebraMap B A b))) = _
@@ -26275,14 +26254,14 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               have h1 := congrArg eC (chartPolyEquivR_symm_C_algebraMap I o0 cols b)
               rw [AlgEquiv.apply_symm_apply] at h1
               exact h1.symm
-            rw [he, MvPolynomial.map_C, hRΔ_eq]
+            rw [he, map_C, hRΔ_eq]
           · intro f
             simp only [RingHom.comp_apply, RingHom.id_apply]
             rw [MvPolynomial.eval₂Hom_X', hfwd_eq]
             change MvPolynomial.map RΔToBbarLoc (eC (algebraMap A A_loc _)) = MvPolynomial.X f
             have h1 := congrArg eC (chartPolyEquivR_symm_X I o0 cols f)
             rw [AlgEquiv.apply_symm_apply] at h1
-            rw [← h1, MvPolynomial.map_X]
+            rw [← h1, map_X]
         have heBar_right : bwdBar.comp fwdBar = RingHom.id _ := by
           apply IsLocalization.ringHom_ext (Submonoid.powers Δ_Abar)
           apply Ideal.Quotient.ringHom_ext
@@ -26307,7 +26286,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
             have hC_alg : ∀ b : B,
                 bwdBar (MvPolynomial.map RΔToBbarLoc (MvPolynomial.C (algebraMap B R_Δ b))) =
                   A_locToAbarLoc (eC.symm (MvPolynomial.C (algebraMap B R_Δ b))) := fun b => by
-              rw [MvPolynomial.map_C, MvPolynomial.eval₂Hom_C, hRΔ_eq, hBbar_eq,
+              rw [map_C, eval₂Hom_C, hRΔ_eq, hBbar_eq,
                 chartPolyEquivR_symm_C_algebraMap]
               change φAbar (Ideal.Quotient.mk QA (algebraMap B A b)) = A_locToAbarLoc (algebraMap A A_loc (algebraMap B A b))
               rw [hAloc_eq]; rfl
@@ -26332,7 +26311,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               exact hunit.mul_left_cancel (h1.trans h2.symm)
             | add p₁ p₂ ih₁ ih₂ => rw [map_add, map_add, map_add, map_add, ih₁, ih₂]
             | mul_X p₁ f ih =>
-              rw [map_mul, map_mul, map_mul, map_mul, ih, MvPolynomial.map_X, MvPolynomial.eval₂Hom_X',
+              rw [map_mul, map_mul, map_mul, map_mul, ih, map_X, MvPolynomial.eval₂Hom_X',
                 chartPolyEquivR_symm_X]
               congr 1
               change φAbar (Ideal.Quotient.mk QA (Ideal.Quotient.mk (incIdealR r I) _)) =
@@ -26359,7 +26338,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
           · rintro g₀ _ ⟨bbar, n, hbbar, rfl⟩
             obtain ⟨b, hb_piece, rfl⟩ := hbbar
             change bwdBar (MvPolynomial.C (Localization.mk (Ideal.Quotient.mk Q₀ b) (⟨Δ_Bbar ^ n, ⟨n, rfl⟩⟩ : Submonoid.powers Δ_Bbar))) ∈ G_AbarLoc.piece g₀
-            rw [MvPolynomial.eval₂Hom_C,
+            rw [eval₂Hom_C,
               away_lift_mk_pow Δ_Bbar Δ_Abar BbarToAbarLoc hΔ_unit_Ab rfl (Ideal.Quotient.mk Q₀ b)
                 (Ideal.Quotient.mk QA (algebraMap B A b)) rfl n]
             exact ⟨Ideal.Quotient.mk QA (algebraMap B A b), n, ⟨algebraMap B A b, hBA_deg _ _ hb_piece, rfl⟩, rfl⟩
@@ -26375,7 +26354,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
         have hPbar_hom : G_Abar.IsHomogIdeal Pbar := by
           rintro x hx g
           rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hx with ⟨a, ha, rfl⟩
-          rw [G_A.quotRing_comp_mk]; exact Ideal.mem_map_of_mem _ (hP_hom a ha g)
+          rw [G_A.quotRing_comp_mk]; exact mem_map_of_mem _ (hP_hom a ha g)
         let isoBar : G0 G_poly ≃ₗ[AddMonoidAlgebra ℤ Γ] G0 G_AbarLoc :=
           (G0.transferEquiv eBar).trans (G0.castEquiv heBar_transfer)
         let x_loc := locHom G_Abar hΔ_Abar_piece (G0.mk (FGGradedMod.quotIdeal G_Abar hPbar_hom))
@@ -26391,7 +26370,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
                   u = G0.mk (FGGradedMod.quotIdeal G_Bbar (by
                     intro x hx g
                     rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hx with ⟨b, hb, rfl⟩
-                    rw [G_B.quotRing_comp_mk]; exact Ideal.mem_map_of_mem _ (hQ' b hb g) : G_Bbar.IsHomogIdeal (Q'.map (Ideal.Quotient.mk Q₀)))) } := by
+                    rw [G_B.quotRing_comp_mk]; exact mem_map_of_mem _ (hQ' b hb g) : G_Bbar.IsHomogIdeal (Q'.map (Ideal.Quotient.mk Q₀)))) } := by
             intro z
             induction z using G0.induction_on with
             | hzero => exact Submodule.zero_mem _
@@ -26409,7 +26388,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
                         u = G0.mk (FGGradedMod.quotIdeal G_Bbar (by
                           intro x hx g
                           rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hx with ⟨b, hb, rfl⟩
-                          rw [G_B.quotRing_comp_mk]; exact Ideal.mem_map_of_mem _ (hQ' b hb g) : G_Bbar.IsHomogIdeal (Q'.map (Ideal.Quotient.mk Q₀)))) } := by
+                          rw [G_B.quotRing_comp_mk]; exact mem_map_of_mem _ (hQ' b hb g) : G_Bbar.IsHomogIdeal (Q'.map (Ideal.Quotient.mk Q₀)))) } := by
                 intro l
                 induction l with
                 | nil => simp only [List.map_nil, List.sum_nil]; exact Submodule.zero_mem _
@@ -26426,11 +26405,11 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
                   have hmap_eq : Q'.map (Ideal.Quotient.mk Q₀) = item.1 :=
                     Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective item.1
                   refine Submodule.subset_span ⟨Q', hQ'_hom, hQ₀Q', ?_⟩
-                  refine G0.mk_eq_of_iso (Submodule.quotEquivOfEq _ _ hmap_eq).symm ?_
+                  refine G0.mk_eq_of_iso (quotEquivOfEq _ _ hmap_eq).symm ?_
                   rintro g _ ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
               exact hL_mem L
           intro z
-          refine Submodule.span_induction
+          refine span_induction
             (p := fun u _ => ∃ w : G0 G_Abar,
               locHom G_Abar hΔ_Abar_piece w = isoBar (pullbackMvPoly (G_Bbar.locGrading hΔ_Bbar_piece) wtFree (locHom G_Bbar hΔ_Bbar_piece u)) ∧
               qmk (G0.pushQuot hQA_hom w) ∈ SpanA)
@@ -26447,18 +26426,18 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               · rw [Ideal.map, Ideal.span_le]; rintro _ ⟨q, hq, rfl⟩
                 rw [← G_B.sum_comp q, Finsupp.sum, map_sum]
                 refine Ideal.sum_mem _ fun g _ => Ideal.subset_span ⟨G_B.comp q g, hQ' q hq g, g, G_B.comp_mem q g, rfl⟩
-              · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact Ideal.mem_map_of_mem _ hq
+              · rw [Ideal.span_le]; rintro _ ⟨q, hq, _, _, rfl⟩; exact mem_map_of_mem _ hq
             rw [hspan]; exact G_A.isHomogIdeal_span fun s hs => by rcases hs with ⟨_, _, g, hqg, rfl⟩; exact ⟨g, hBA_deg g _ hqg⟩
           let Q'bar : Ideal Bbar := Q'.map (Ideal.Quotient.mk Q₀)
           let Q'Abar : Ideal Abar := (Q'.map (algebraMap B A)).map (Ideal.Quotient.mk QA)
           have hQ'Abar_hom : G_Abar.IsHomogIdeal Q'Abar := fun x hx g => by
             rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hx with ⟨a, ha, rfl⟩
-            rw [G_A.quotRing_comp_mk]; exact Ideal.mem_map_of_mem _ (hQ'A_hom a ha g)
+            rw [G_A.quotRing_comp_mk]; exact mem_map_of_mem _ (hQ'A_hom a ha g)
           refine ⟨G0.mk (FGGradedMod.quotIdeal G_Abar hQ'Abar_hom), ?_, ?_⟩
           ·
             have hQ'bar_hom : G_Bbar.IsHomogIdeal Q'bar := fun x hx g => by
               rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hx with ⟨b, hb, rfl⟩
-              rw [G_B.quotRing_comp_mk]; exact Ideal.mem_map_of_mem _ (hQ' b hb g)
+              rw [G_B.quotRing_comp_mk]; exact mem_map_of_mem _ (hQ' b hb g)
             have hmap_eq : ((Q'bar.map (algebraMap Bbar Bbar_loc)).map MvPolynomial.C).map eBar.toRingHom =
                 Q'Abar.map φAbar := by
               dsimp only [Q'bar, Q'Abar]
@@ -26468,7 +26447,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
               simp only [RingHom.comp_apply]
               change bwdBar (MvPolynomial.C (algebraMap Bbar Bbar_loc (Ideal.Quotient.mk Q₀ b))) =
                 φAbar (Ideal.Quotient.mk QA (algebraMap B A b))
-              rw [MvPolynomial.eval₂Hom_C, hBbar_eq]; rfl
+              rw [eval₂Hom_C, hBbar_eq]; rfl
             exact loc_quot_base_change G_Bbar G_Abar hΔ_Bbar_piece hΔ_Abar_piece wtFree eBar heBar_transfer
               hQ'bar_hom hQ'Abar_hom hmap_eq
           ·
@@ -26486,7 +26465,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
           dsimp only [y_BbarLoc]; rw [hpb, LinearEquiv.apply_symm_apply, sub_self]
         have hdiff_span : qmk (G0.pushQuot hQA_hom (G0.mk (FGGradedMod.quotIdeal G_Abar hPbar_hom) - w)) ∈ SpanA := by
           rw [G0.torsionSubmodule] at hdiff_ker
-          refine Submodule.span_induction
+          refine span_induction
             (p := fun z _ => qmk (G0.pushQuot hQA_hom z) ∈ SpanA)
             ?_ (by simp)
             (fun a b _ _ ha hb => by rw [map_add, map_add]; exact SpanA.add_mem ha hb)
@@ -26503,7 +26482,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
                 obtain ⟨s, hs⟩ := @Module.Finite.fg_top Abar M.carrier _ _ _ M.finite
                 refine ⟨⟨s, ?_⟩⟩; rw [eq_top_iff]; intro y _
                 have hy : y ∈ Submodule.span Abar (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
-                refine Submodule.span_induction (fun z hz => Submodule.subset_span hz) (Submodule.zero_mem _)
+                refine span_induction (fun z hz => Submodule.subset_span hz) (Submodule.zero_mem _)
                   (fun a b _ _ ha hb => Submodule.add_mem _ ha hb) (fun r a _ ha => ?_) hy
                 obtain ⟨a₀, rfl⟩ := Ideal.Quotient.mk_surjective r
                 exact Submodule.smul_mem _ a₀ ha
@@ -26539,7 +26518,7 @@ theorem pullback_inc_surjective {Γ : Type} [AddCommGroup Γ] (hord : HasOrdGrad
                 rw [map_pow]
                 exact (Module.mem_annihilator.mp (hm (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_singleton _)) m))) z
               have hQ₀_lt : Q₀ < item.1.comap (algebraMap B A) := lt_of_le_of_ne
-                (fun b hb => hQA_le (Ideal.mem_map_of_mem _ hb))
+                (fun b hb => hQA_le (mem_map_of_mem _ hb))
                 (fun heq => hΔ_notQ (heq ▸ hΔ_in))
               exact ih (item.1.comap (algebraMap B A)) hQ₀_lt item.1 item.2.2.2.1 rfl
           exact hL_mem L
@@ -26616,15 +26595,15 @@ lemma gradedRingData_quotRing_restrict {Γ₁ Γ₂ : Type} [AddCommGroup Γ₁]
       rw [Finsupp.mem_support_iff, G.quotRing_comp_mk] at hg₁
       rw [Finsupp.mem_support_iff]
       intro h0; rw [h0, map_zero] at hg₁; exact hg₁ rfl
-    rw [Finset.sum_subset hsupp]
-    · refine Finset.sum_congr rfl fun g₁ _ => ?_
-      simp only [Finsupp.single_apply]
+    rw [sum_subset hsupp]
+    · refine sum_congr rfl fun g₁ _ => ?_
+      simp only [single_apply]
       by_cases h : φ g₁ = g₂
       · simp [h, G.quotRing_comp_mk]
       · simp [h]
     · intro g₁ _ hnot
       rw [Finsupp.notMem_support_iff] at hnot
-      simp only [Finsupp.single_apply]
+      simp only [single_apply]
       by_cases h : φ g₁ = g₂
       · rw [if_pos h, hnot]
       · rw [if_neg h]
@@ -26645,7 +26624,7 @@ lemma regradeHom_mem_torsion {Γ₁ Γ₂ : Type} [AddCommGroup Γ₁] [AddCommG
     {J : Ideal R} {x : G0 G} (hx : x ∈ G0.torsionSubmodule G J) :
     G0.regradeHom φ x ∈ G0.torsionSubmodule (G.restrict φ) J := by
   rw [G0.torsionSubmodule] at hx
-  refine Submodule.span_induction
+  refine span_induction
     (p := fun z _ => G0.regradeHom φ z ∈ G0.torsionSubmodule (G.restrict φ) J)
     ?_ (by rw [map_zero]; exact Submodule.zero_mem _)
     (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
@@ -26682,7 +26661,7 @@ lemma badAllIdealA_isHomog {q d N r : ℕ} {k : Type u} [Field k]
   intro x hx g
   rcases (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp hx with ⟨f, hf, rfl⟩
   rw [(fullGradingSr I.defaultO k).quotRing_comp_mk]
-  exact Ideal.mem_map_of_mem _ (badAllIdealR_isHomog I I.defaultO f hf g)
+  exact mem_map_of_mem _ (badAllIdealR_isHomog I I.defaultO f hf g)
 noncomputable def evalFull {q d N r : ℕ} {k : Type u} [Field k]
     (I : IncidenceSetup q d N k) :
     G0 (fullGradingA (r := r) I) →+ (AddMonoidAlgebra ℤ (LamGrp r N d) ⧸ J_N r N d) :=
@@ -26702,7 +26681,7 @@ lemma evalFull_eq_zero_of_mem_torsion {q d N r : ℕ} {k : Type u} [Field k] [Is
   let pQ := G0.pushQuot hinc
   have hpQ_tor : pQ x ∈ G0.torsionSubmodule G_Sr (badAllIdealR r I) := by
     rw [G0.torsionSubmodule] at hx
-    refine Submodule.span_induction
+    refine span_induction
       (p := fun z _ => pQ z ∈ G0.torsionSubmodule G_Sr (badAllIdealR r I))
       ?_ (by rw [map_zero]; exact Submodule.zero_mem _)
       (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
@@ -26714,7 +26693,7 @@ lemma evalFull_eq_zero_of_mem_torsion {q d N r : ℕ} {k : Type u} [Field k] [Is
     rw [Module.mem_annihilator]; intro y
     change Ideal.Quotient.mk (incIdealR r I) f • y = 0
     have hfm : Ideal.Quotient.mk (incIdealR r I) f ∈ (badAllIdealA r I) ^ m := by
-      rw [← Ideal.map_pow]; exact Ideal.mem_map_of_mem _ hf
+      rw [← Ideal.map_pow]; exact mem_map_of_mem _ hf
     exact (Module.mem_annihilator.mp (hm hfm)) y
   have hprod_le : ∀ s : Finset (Fin r),
       G0.torsionSubmodule G_Sr (∏ ν ∈ s, badFamIdeal r I ν) ≤
@@ -26732,12 +26711,12 @@ lemma evalFull_eq_zero_of_mem_torsion {q d N r : ℕ} {k : Type u} [Field k] [Is
       rw [G0.mk_eq_zero_of_subsingleton M]
       exact Submodule.zero_mem _
     | @insert ν s hν ih =>
-      rw [Finset.prod_insert hν]
+      rw [prod_insert hν]
       refine le_trans (G0.torsion_mul (badFamIdeal_isHomog I o0 ν)) ?_
       exact sup_le (le_iSup₂_of_le ν (Finset.mem_insert_self _ _) le_rfl)
         (le_trans ih (iSup₂_mono' fun μ hμ => ⟨μ, Finset.mem_insert_of_mem hμ, le_rfl⟩))
   have hpQ_sup : pQ x ∈ ⨆ ν : Fin r, G0.torsionSubmodule G_Sr (badFamIdeal r I ν) := by
-    have h1 := hprod_le Finset.univ hpQ_tor
+    have h1 := hprod_le univ hpQ_tor
     simpa [badAllIdealR] using h1
   let Φ : G0 G_Sr →+ (AddMonoidAlgebra ℤ (LamGrp r N d) ⧸ J_N r N d) :=
     (evalWc r N d I.c).comp
@@ -26750,7 +26729,7 @@ lemma evalFull_eq_zero_of_mem_torsion {q d N r : ℕ} {k : Type u} [Field k] [Is
       evalWc_eq_zero_of_mem_famAugFull_pow ν (sigma_badFam_mem_pow I ν hz)
     intro z hz
     change z ∈ ⨆ ν : Fin r, G0.torsionSubmodule G_Sr (badFamIdeal r I ν) at hz
-    refine Submodule.iSup_induction (motive := fun w => Φ w = 0) _ hz
+    refine iSup_induction (motive := fun w => Φ w = 0) _ hz
       (fun ν w hw => h1 ν w hw) (map_zero Φ) (fun w₁ w₂ h₁ h₂ => by rw [map_add, h₁, h₂, add_zero])
   exact hle_ker hpQ_sup
 lemma evalFull_smul_self {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed k]
@@ -26773,7 +26752,7 @@ lemma evalFull_smul_self {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed k]
     (evalWc r N d I.c).comp
       ((G0.fieldEquiv (FullGrp r N d) k).toLinearMap.comp (sigmaMvPoly G0k (wtFull o0))).toAddMonoidHom
   have hΦ_zero : ∀ z ∈ ⨆ ν : Fin r, G0.torsionSubmodule G_Sr (badFamIdeal r I ν), Φ z = 0 := fun z hz =>
-    Submodule.iSup_induction (motive := fun w => Φ w = 0) _ hz
+    iSup_induction (motive := fun w => Φ w = 0) _ hz
       (fun ν w hw => evalWc_eq_zero_of_mem_famAugFull_pow ν (sigma_badFam_mem_pow I ν hw))
       (map_zero Φ) (fun w₁ w₂ h₁ h₂ => by rw [map_add, h₁, h₂, add_zero])
   have hη_diff : η • (pQ (G0.mk (FGGradedMod.self (fullGradingA (r := r) I))) -
@@ -26902,7 +26881,7 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
     refine ⟨φ, ?_, ?_, ?_⟩
     · intro lam x
       change (zSubmodPart I 0 hm).mkQ (G0.castEquiv hG0 (G0.regradeHom e0 ((AddMonoidAlgebra.single lam 1) • x))) = _
-      rw [G0.regradeHom_smul, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single,
+      rw [G0.regradeHom_smul, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single,
         map_smul, map_smul]; rfl
     · change (zSubmodPart I 0 hm).mkQ (G0.castEquiv hG0 (G0.regradeHom e0 (G0.mk (FGGradedMod.self _)))) = _
       rw [regradeHom_self, castEquiv_self]; rfl
@@ -26933,8 +26912,8 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
         change (((fullGradingSr (r := r) o0 k).comp f).mapDomain
           (eStep.symm.toAddMonoidHom.comp (projPart (m + 1) hm))) (g, z) = 0
         rw [Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum]
-        refine Finset.sum_eq_zero fun p hp => ?_
-        rw [Finsupp.single_apply]
+        refine sum_eq_zero fun p hp => ?_
+        rw [single_apply]
         split_ifs with heq
         · exfalso
           have hcomp_ne : (fullGradingSr (r := r) o0 k).comp f p ≠ 0 := Finsupp.mem_support_iff.mp hp
@@ -26977,7 +26956,7 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
           · simp at hne'
         exact hp ((fullGradingSr (r := r) o0 k).comp_ne_of_mem h1 (Ne.symm hne))
       rw [h0, map_zero]; rfl
-    let gens : Finset A := Finset.univ.image (fun v : VarIdxR r N d q => Ideal.Quotient.mk (incIdealR r I) (MvPolynomial.X v))
+    let gens : Finset A := univ.image (fun v : VarIdxR r N d q => Ideal.Quotient.mk (incIdealR r I) (MvPolynomial.X v))
     have hgens_top : Algebra.adjoin k (gens : Set A) = ⊤ := by
       rw [eq_top_iff]; intro a _
       obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
@@ -26988,11 +26967,11 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
         | add f₁ f₂ ih₁ ih₂ => rw [map_add]; exact Subalgebra.add_mem _ ih₁ ih₂
         | mul_X f₁ v ih =>
           rw [map_mul]
-          exact Subalgebra.mul_mem _ ih (Algebra.subset_adjoin (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ v))))
+          exact Subalgebra.mul_mem _ ih (Algebra.subset_adjoin (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (mem_univ v))))
       exact hmem f
     have hgens_deg1 : ∀ s ∈ gens, ∀ (g : PartGrp r N d m) (z : ℤ), Gz.comp s (g, z) ≠ 0 → z ≤ 1 := by
       intro s hs g z hne
-      rcases Finset.mem_image.mp hs with ⟨v, _, rfl⟩
+      rcases mem_image.mp hs with ⟨v, _, rfl⟩
       rw [hGz_quot, GradedRingData.quotRing_comp_mk] at hne
       have hX_mem : (MvPolynomial.X v : PolyAllR r N d q k) ∈ (fullGradingSr (r := r) o0 k).piece (wtFull o0 v) := by
         intro mon g₀ hne'
@@ -27053,7 +27032,7 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
       rw [Submodule.mem_smul_pointwise_iff_exists] at hz
       rcases hz with ⟨y, _, rfl⟩
       change (zSubmodPart I (m + 1) hm).mkQ (toNext ((1 - AddMonoidAlgebra.single (0, 1) 1) • y)) = 0
-      rw [htoNext_smul, map_sub, map_one, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
+      rw [htoNext_smul, map_sub, map_one, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
       have he1 : eStep.toAddMonoidHom ((0 : PartGrp r N d m), (1 : ℤ)) = ((0 : LamGrp r N d), Pi.single (Fin.last m) (1 : ℤ)) := by
         refine Prod.ext rfl ?_
         funext j
@@ -27062,7 +27041,7 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
         · intro i; simp [eStep, stepPartEquiv, Fin.snoc_castSucc]
       rw [he1]
       exact (Submodule.Quotient.mk_eq_zero _).mpr
-        (Submodule.mem_iSup_of_mem (Fin.last m) ⟨toNext y, Submodule.mem_top, rfl⟩)
+        (mem_iSup_of_mem (Fin.last m) ⟨toNext y, Submodule.mem_top, rfl⟩)
     let qNextQuot : S.G0ModOneSubZ →+ (G0 (partGradingA (r := r) I (m + 1) hm) ⧸ zSubmodPart (r := r) I (m + 1) hm) :=
       QuotientAddGroup.lift _ qNext hqNext_kill
     let stepRaw : G0 (partGradingA (r := r) I m hm_le) →+
@@ -27079,7 +27058,7 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
       rw [← hy]
       change (zSubmodPart I (m + 1) hm).mkQ (toNext ((AddMonoidAlgebra.single (g, (0 : ℤ)) (1 : ℤ)) • y)) =
         _ • (zSubmodPart I (m + 1) hm).mkQ (toNext y)
-      rw [htoNext_smul, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single, map_smul]; rfl
+      rw [htoNext_smul, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single, map_smul]; rfl
     have hstepRaw_smul : ∀ (a : AddMonoidAlgebra ℤ (PartGrp r N d m)) (x : G0 (partGradingA (r := r) I m hm_le)),
         stepRaw (a • x) = (AddMonoidAlgebra.mapDomainRingHom ℤ (eStep.toAddMonoidHom.comp (AddMonoidHom.inl _ ℤ)) a) • stepRaw x := by
       intro a x
@@ -27088,17 +27067,17 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
         change stepRaw ((AddMonoidAlgebra.single g (1 : ℤ)) • x) =
           (AddMonoidAlgebra.mapDomainRingHom ℤ (eStep.toAddMonoidHom.comp (AddMonoidHom.inl _ ℤ))
             (AddMonoidAlgebra.single g (1 : ℤ))) • stepRaw x
-        rw [hstepRaw_single, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]; rfl
+        rw [hstepRaw_single, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]; rfl
       | add a b iha ihb => rw [add_smul, map_add, map_add, add_smul, iha, ihb]
       | smul c a ih => rw [smul_assoc, map_zsmul, map_zsmul, ih, smul_assoc]
     have hstepRaw_kill : ∀ z ∈ zSubmodPart (r := r) I m hm_le, stepRaw z = 0 := by
       intro z hz
-      refine Submodule.iSup_induction (motive := fun w => stepRaw w = 0) _ hz ?_ (map_zero stepRaw)
+      refine iSup_induction (motive := fun w => stepRaw w = 0) _ hz ?_ (map_zero stepRaw)
         (fun w₁ w₂ h₁ h₂ => by rw [map_add, h₁, h₂, add_zero])
       intro j w hw
       rw [Submodule.mem_smul_pointwise_iff_exists] at hw
       rcases hw with ⟨u, _, rfl⟩
-      rw [hstepRaw_smul, map_sub, map_one, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
+      rw [hstepRaw_smul, map_sub, map_one, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
       have hej : (eStep.toAddMonoidHom.comp (AddMonoidHom.inl _ ℤ)) ((0 : LamGrp r N d), Pi.single j (1 : ℤ)) =
           ((0 : LamGrp r N d), Pi.single j.castSucc (1 : ℤ)) := by
         refine Prod.ext rfl ?_
@@ -27115,7 +27094,7 @@ noncomputable def reesDescentPart {q d N r : ℕ} {k : Type u} [Field k]
       obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ (stepRaw u)
       rw [← hv]
       exact (Submodule.Quotient.mk_eq_zero _).mpr
-        (Submodule.mem_iSup_of_mem j.castSucc ⟨v, Submodule.mem_top, rfl⟩)
+        (mem_iSup_of_mem j.castSucc ⟨v, Submodule.mem_top, rfl⟩)
     let stepQuot : (G0 (partGradingA (r := r) I m hm_le) ⧸ zSubmodPart (r := r) I m hm_le) →+
         (G0 (partGradingA (r := r) I (m + 1) hm) ⧸ zSubmodPart (r := r) I (m + 1) hm) :=
       QuotientAddGroup.lift _ stepRaw hstepRaw_kill
@@ -27172,7 +27151,7 @@ noncomputable def evalTheta {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed 
     (evalFull I).comp (G0.castEquiv hpart_r).toAddMonoidHom
   have hevalR_kill : ∀ z ∈ zSubmodPart (r := r) I r le_rfl, evalR z = 0 := by
     intro z hz
-    refine Submodule.iSup_induction (motive := fun w => evalR w = 0) _ hz ?_ (map_zero evalR)
+    refine iSup_induction (motive := fun w => evalR w = 0) _ hz ?_ (map_zero evalR)
       (fun w₁ w₂ h₁ h₂ => by rw [map_add, h₁, h₂, add_zero])
     intro ν w hw
     rw [Submodule.mem_smul_pointwise_iff_exists] at hw
@@ -27193,7 +27172,7 @@ noncomputable def evalTheta {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed 
       change desc ((AddMonoidAlgebra.single lam (1 : ℤ)) • x) =
         (AddMonoidAlgebra.mapDomainRingHom ℤ (AddMonoidHom.inl (LamGrp r N d) (Fin r → ℤ))
           (AddMonoidAlgebra.single lam (1 : ℤ))) • desc x
-      rw [hdesc.1 lam x, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]; rfl
+      rw [hdesc.1 lam x, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]; rfl
     | add a b iha ihb => rw [add_smul, map_add, map_add, add_smul, iha, ihb]
     | smul c a ih => rw [smul_assoc, map_zsmul, map_zsmul, ih, smul_assoc]
   refine ⟨Θ, ?_, ?_⟩
@@ -27218,7 +27197,7 @@ lemma stateWt_apply {r N d : ℕ} (a : StateIdx r N d) (p : SlotPos r N d) :
     stateWt a p = if p.2.2 = a (p.1, p.2.1) then 1 else 0 := by
   classical
   unfold stateWt
-  rw [Finset.sum_apply, Finset.sum_eq_single (p.1, p.2.1)]
+  rw [Finset.sum_apply, sum_eq_single (p.1, p.2.1)]
   · by_cases h : p.2.2 = a (p.1, p.2.1)
     · rw [if_pos h]
       have hp : p = (p.1, p.2.1, a (p.1, p.2.1)) := by rcases p with ⟨ν, b, s⟩; exact congrArg (fun x => (ν, b, x)) h
@@ -27229,17 +27208,17 @@ lemma stateWt_apply {r N d : ℕ} (a : StateIdx r N d) (p : SlotPos r N d) :
     rw [Pi.single_eq_of_ne]
     intro heq
     exact hne (Prod.ext (congrArg Prod.fst heq).symm (congrArg (fun x : SlotPos r N d => x.2.1) heq).symm)
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro hnot; exact absurd (mem_univ _) hnot
 lemma diagHom_stateWt {r N d : ℕ} (a : StateIdx r N d) :
     diagHom r N d (stateWt a) = fun _ => (1 : ℤ) := by
   classical
   funext β
   change ∑ s : Fin d, stateWt a (β.1, β.2, s) = 1
   simp_rw [stateWt_apply]
-  rw [Finset.sum_eq_single (a β)]
+  rw [sum_eq_single (a β)]
   · simp
   · intro s _ hne; simp [hne]
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro hnot; exact absurd (mem_univ _) hnot
 def rotStateNext {r N d : ℕ} (β : BlkIdx r N) (a : StateIdx r N d) : StateIdx r N d :=
   fun β' => if β' = β then nextFin (a β') else a β'
 def rotStatePrev {r N d : ℕ} (β : BlkIdx r N) (a : StateIdx r N d) : StateIdx r N d :=
@@ -27282,20 +27261,20 @@ lemma torusChar_add {r N d : ℕ} {k : Type*} [Field k] (lam₁ lam₂ : LamGrp 
     torusChar (lam₁ + lam₂) t = torusChar lam₁ t * torusChar lam₂ t := by
   unfold torusChar
   rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun p _ => ?_
+  refine prod_congr rfl fun p _ => ?_
   rw [Pi.add_apply, zpow_add₀ (Units.ne_zero (t p))]
 lemma torusChar_neg {r N d : ℕ} {k : Type*} [Field k] (lam : LamGrp r N d)
     (t : SlotPos r N d → kˣ) :
     torusChar (-lam) t = (torusChar lam t)⁻¹ := by
   unfold torusChar
   rw [← Finset.prod_inv_distrib]
-  refine Finset.prod_congr rfl fun p _ => by simp [zpow_neg]
+  refine prod_congr rfl fun p _ => by simp [zpow_neg]
 lemma torusChar_mul {r N d : ℕ} {k : Type*} [Field k] (lam : LamGrp r N d)
     (t₁ t₂ : SlotPos r N d → kˣ) :
     torusChar lam (t₁ * t₂) = torusChar lam t₁ * torusChar lam t₂ := by
   unfold torusChar
   rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun p _ => by simp [mul_zpow]
+  refine prod_congr rfl fun p _ => by simp [mul_zpow]
 lemma torusChar_ne_zero {r N d : ℕ} {k : Type*} [Field k] (lam : LamGrp r N d)
     (t : SlotPos r N d → kˣ) :
     torusChar lam t ≠ 0 :=
@@ -27308,7 +27287,7 @@ lemma torusChar_pi_single {r N d : ℕ} {k : Type*} [Field k]
   rw [Finset.prod_eq_single p₀]
   · simp
   · intro p _ hne; simp [Pi.single_eq_of_ne hne]
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro hnot; exact absurd (mem_univ _) hnot
 lemma torusChar_wtLam {r N d q : ℕ} {k : Type*} [Field k]
     (v : VarIdxR r N d q) (t : SlotPos r N d → kˣ) :
     torusChar (wtLam v) t = (t (v.1, v.2.1, nextFin v.2.2.1) : k) * ((t (v.1, v.2.1, v.2.2.1) : k))⁻¹ := by
@@ -27326,8 +27305,8 @@ lemma torusChar_stateWt {r N d : ℕ} {k : Type*} [Field k]
     intro s; induction s using Finset.induction_on with
     | empty => simp [torusChar_zero]
     | @insert β s hβ ih =>
-      rw [Finset.sum_insert hβ, Finset.prod_insert hβ, torusChar_add, torusChar_pi_single, zpow_one, ih]
-  exact hind Finset.univ
+      rw [sum_insert hβ, prod_insert hβ, torusChar_add, torusChar_pi_single, zpow_one, ih]
+  exact hind univ
 lemma torus_character_separation {r N d : ℕ} {k V : Type*} [Field k] [Infinite k]
     [AddCommGroup V] [Module k V] :
     ∀ (S : Finset (LamGrp r N d)) (v : LamGrp r N d → V),
@@ -27345,7 +27324,7 @@ lemma torus_character_separation {r N d : ℕ} {k V : Type*} [Field k] [Infinite
         intro t₂ t₁
         have h1 := hsum t₁
         have h2 := hsum (t₁ * t₂)
-        rw [Finset.sum_insert hlam₀] at h1 h2
+        rw [sum_insert hlam₀] at h1 h2
         have hcomb : torusChar lam₀ t₂ • (torusChar lam₀ t₁ • v lam₀ + ∑ lam ∈ S, torusChar lam t₁ • v lam) -
             (torusChar lam₀ (t₁ * t₂) • v lam₀ + ∑ lam ∈ S, torusChar lam (t₁ * t₂) • v lam) = 0 := by
           rw [h1, h2, smul_zero, sub_zero]
@@ -27392,7 +27371,7 @@ lemma torus_character_separation {r N d : ℕ} {k V : Type*} [Field k] [Infinite
           rw [Finset.prod_eq_single p₀]
           · simp [t₂]
           · intro p _ hne'; simp [t₂, Function.update_of_ne hne']
-          · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          · intro hnot; exact absurd (mem_univ _) hnot
         rw [hval lam₀, hval lam]
         exact sub_ne_zero.mpr hc
       have hkill := ih (fun μ => (torusChar lam₀ t₂ - torusChar μ t₂) • v μ) (hdiff t₂) lam hlam
@@ -27400,8 +27379,8 @@ lemma torus_character_separation {r N d : ℕ} {k V : Type*} [Field k] [Infinite
     intro lam hlam
     rcases Finset.mem_insert.mp hlam with rfl | hmem
     · have h1 := hsum 1
-      rw [Finset.sum_insert hlam₀, torusChar_one, one_smul,
-        Finset.sum_eq_zero fun μ hμ => by rw [hS_zero μ hμ, smul_zero], add_zero] at h1
+      rw [sum_insert hlam₀, torusChar_one, one_smul,
+        sum_eq_zero fun μ hμ => by rw [hS_zero μ hμ, smul_zero], add_zero] at h1
       exact h1
     · exact hS_zero lam hmem
 noncomputable def torusPoly {r N d q : ℕ} {k : Type*} [Field k] (t : SlotPos r N d → kˣ) :
@@ -27411,13 +27390,13 @@ noncomputable def torusPoly {r N d q : ℕ} {k : Type*} [Field k] (t : SlotPos r
     (MvPolynomial.aeval fun v => MvPolynomial.C (torusChar (wtLam v) t⁻¹) * MvPolynomial.X v)
     (by
       apply MvPolynomial.algHom_ext; intro v
-      rw [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X, map_mul, MvPolynomial.aeval_C,
-        MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
+      rw [AlgHom.comp_apply, AlgHom.id_apply, aeval_X, map_mul, MvPolynomial.aeval_C,
+        aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
         ← torusChar_mul, inv_mul_cancel, torusChar_one, map_one, one_mul])
     (by
       apply MvPolynomial.algHom_ext; intro v
-      rw [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X, map_mul, MvPolynomial.aeval_C,
-        MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
+      rw [AlgHom.comp_apply, AlgHom.id_apply, aeval_X, map_mul, MvPolynomial.aeval_C,
+        aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
         ← torusChar_mul, mul_inv_cancel, torusChar_one, map_one, one_mul])
 lemma torusPoly_X {r N d q : ℕ} {k : Type*} [Field k] (t : SlotPos r N d → kˣ) (v : VarIdxR r N d q) :
     torusPoly t (MvPolynomial.X v) = MvPolynomial.C (torusChar (wtLam v) t) * MvPolynomial.X v := by
@@ -27426,8 +27405,8 @@ lemma torusPoly_piece {r N d q : ℕ} {k : Type u} [Field k] (t : SlotPos r N d 
     {lam : LamGrp r N d} {f : PolyAllR r N d q k} (hf : f ∈ (lamGradingSr (r := r) (N := N) (d := d) (q := q) k).piece lam) :
     torusPoly t f = MvPolynomial.C (torusChar lam t) * f := by
   classical
-  rw [MvPolynomial.as_sum f, map_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m hm => ?_
+  rw [as_sum f, map_sum, mul_sum]
+  refine sum_congr rfl fun m hm => ?_
   have hwt : m.sum (fun v e => (e : ℤ) • wtLam v) = lam := by
     have h0 := hf m 0 (by simpa [GradedRingData.trivial] using MvPolynomial.mem_support_iff.mp hm)
     simpa only [zero_add] using h0
@@ -27446,7 +27425,7 @@ lemma torusPoly_piece {r N d q : ℕ} {k : Type u} [Field k] (t : SlotPos r N d 
       intro s; induction s using Finset.induction_on with
       | empty => simp [torusChar_zero]
       | @insert v s hv ih =>
-        rw [Finset.prod_insert hv, Finset.prod_insert hv, Finset.sum_insert hv,
+        rw [prod_insert hv, prod_insert hv, sum_insert hv,
           torusChar_add, torusPoly_X, mul_pow, ← map_pow, ih]
         have hpow : torusChar ((m v : ℤ) • wtLam v) t = (torusChar (wtLam v) t) ^ (m v) := by
           induction m v with
@@ -27537,16 +27516,16 @@ noncomputable def rotPolyAut {r N d q : ℕ} {k : Type*} [Field k]
       apply MvPolynomial.algHom_ext; intro v
       have hblk : ((rotVarPrev β).symm v).1 = v.1 ∧ ((rotVarPrev β).symm v).2.1 = v.2.1 := by
         unfold rotVarPrev; by_cases h : (v.1, v.2.1) = β <;> simp [h]
-      rw [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X, map_mul, MvPolynomial.aeval_C,
-        MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
+      rw [AlgHom.comp_apply, AlgHom.id_apply, aeval_X, map_mul, MvPolynomial.aeval_C,
+        aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
         Equiv.apply_symm_apply, hblk.1, hblk.2, Units.val_inv_eq_inv_val, inv_mul_cancel₀ (Units.ne_zero _),
         map_one, one_mul])
     (by
       apply MvPolynomial.algHom_ext; intro v
       have hblk : (rotVarPrev β v).1 = v.1 ∧ (rotVarPrev β v).2.1 = v.2.1 := by
         unfold rotVarPrev; by_cases h : (v.1, v.2.1) = β <;> simp [h]
-      rw [AlgHom.comp_apply, AlgHom.id_apply, MvPolynomial.aeval_X, map_mul, MvPolynomial.aeval_C,
-        MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
+      rw [AlgHom.comp_apply, AlgHom.id_apply, aeval_X, map_mul, MvPolynomial.aeval_C,
+        aeval_X, MvPolynomial.algebraMap_eq, ← mul_assoc, ← map_mul,
         Equiv.symm_apply_apply, hblk.1, hblk.2, Units.val_inv_eq_inv_val, mul_inv_cancel₀ (Units.ne_zero _),
         map_one, one_mul])
 lemma rotPolyAut_X {r N d q : ℕ} {k : Type*} [Field k]
@@ -27558,7 +27537,7 @@ lemma rotPolyAut_piece {r N d q : ℕ} {k : Type u} [Field k]
     (hf : f ∈ (lamGradingSr (r := r) (N := N) (d := d) (q := q) k).piece lam) :
     rotPolyAut β ζ f ∈ (lamGradingSr (r := r) (N := N) (d := d) (q := q) k).piece ((rotLam β).symm lam) := by
   classical
-  rw [MvPolynomial.as_sum f, map_sum]
+  rw [as_sum f, map_sum]
   refine ((lamGradingSr k).piece _).sum_mem fun m hm => ?_
   have hwt : m.sum (fun v e => (e : ℤ) • wtLam v) = lam := by
     have h0 := hf m 0 (by simpa [GradedRingData.trivial] using MvPolynomial.mem_support_iff.mp hm)
@@ -27595,7 +27574,7 @@ lemma rotPolyAut_piece {r N d q : ℕ} {k : Type u} [Field k]
       intro s; induction s using Finset.induction_on with
       | empty => simp [(lamGradingSr k).one_mem]
       | @insert v s hv ih =>
-        rw [Finset.prod_insert hv, Finset.sum_insert hv, map_zsmul]
+        rw [prod_insert hv, sum_insert hv, map_zsmul]
         exact (lamGradingSr k).mul_mem ((lamGradingSr k).pow_mem (hX_mem v) (m v)) ih
     exact hind m.support
   simpa only [zero_add] using (lamGradingSr k).mul_mem (hC0 (f.coeff m)) hprod
@@ -27627,11 +27606,11 @@ lemma rotPolyAut_incEqs {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceSetu
           MvPolynomial.C (MvPolynomial.C (ζ (ν, b) : k)) *
             MvPolynomial.map (embFam (r := r) ν).toRingHom
               (∑ i : Fin q, MvPolynomial.C (MvPolynomial.X (b, prevFin a, i)) * MvPolynomial.X i) := fun a => by
-        rw [map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, RingHom.comp_apply,
+        rw [map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [map_mul, map_C, map_X, RingHom.comp_apply,
           hrot_rh, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-          embFam, MvPolynomial.rename_X, rotPolyAut_X, rotVarPrev, Equiv.coe_fn_mk,
+          embFam, rename_X, rotPolyAut_X, rotVarPrev, Equiv.coe_fn_mk,
           hνb, ↓reduceIte, mul_assoc]
       simp_rw [hfactor]
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
@@ -27647,11 +27626,11 @@ lemma rotPolyAut_incEqs {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceSetu
           MvPolynomial.C (MvPolynomial.C (ζ (ν, b) : k)) *
             MvPolynomial.map (embFam (r := r) ν).toRingHom
               (∑ i : Fin q, MvPolynomial.C (MvPolynomial.X (b, a, i)) * MvPolynomial.X i) := fun a => by
-        rw [map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, RingHom.comp_apply,
+        rw [map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [map_mul, map_C, map_X, RingHom.comp_apply,
           hrot_rh, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-          embFam, MvPolynomial.rename_X, rotPolyAut_X, rotVarPrev, Equiv.coe_fn_mk,
+          embFam, rename_X, rotPolyAut_X, rotVarPrev, Equiv.coe_fn_mk,
           hνb, ↓reduceIte, mul_assoc]
       simp_rw [hfactor]
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
@@ -27660,7 +27639,7 @@ lemma rotPolyAut_incEqs {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceSetu
         rw [← Units.val_pow_eq_pow_val, hζ_pow (ν, b), Units.val_one]
       rw [hζ1, map_one, map_one, one_mul]
   congr 1
-  refine Finset.sum_congr rfl fun b _ => hsum_eq b
+  refine sum_congr rfl fun b _ => hsum_eq b
 lemma rotPolyAut_incIdealR {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceSetup q d N k)
     (β : BlkIdx r N) (ζ : BlkIdx r N → kˣ) (hζ_pow : ∀ β', (ζ β') ^ d = 1) :
     (incIdealR r I).map (rotPolyAut β ζ).toRingHom = incIdealR r I := by
@@ -27676,7 +27655,7 @@ lemma rotPolyAut_incIdealR {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceS
     rintro _ ⟨j, rfl⟩
     change rotPolyAut β ζ' (embFam ν (I.incEqs j)) ∈ incIdealR r I
     rw [rotPolyAut_incEqs I β ζ' hpow' ν j]
-    exact Submodule.mem_iSup_of_mem ν (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
+    exact mem_iSup_of_mem ν (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
   apply le_antisymm (hle ζ hζ_pow)
   intro f hf
   rw [Ideal.mem_map_iff_of_surjective (rotPolyAut β ζ).toRingHom (rotPolyAut β ζ).surjective]
@@ -27694,8 +27673,8 @@ lemma rotPolyAut_incIdealR {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceS
       apply (rotPolyAut β ζ).injective
       rw [AlgEquiv.apply_symm_apply, rotPolyAut_incEqs I β ζ hζ_pow ν j]
     rw [hfix]
-    exact Submodule.mem_iSup_of_mem ν (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
-  exact hsymm (Ideal.mem_map_of_mem _ hf)
+    exact mem_iSup_of_mem ν (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩))
+  exact hsymm (mem_map_of_mem _ hf)
 private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : IncidenceSetup q d N k)
     (β : BlkIdx r N) (ζ : BlkIdx r N → kˣ) (ν : Fin r) (o : Fin N → Fin d)
     (cols : Fin I.c → Fin N × Fin q) :
@@ -27714,7 +27693,7 @@ private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : In
     intro b
     unfold retainedProd'
     rw [map_prod, map_prod]
-    have hcard : (Finset.univ : Finset {a : Fin d // a ≠ o b}).card = d - 1 := by
+    have hcard : (univ : Finset {a : Fin d // a ≠ o b}).card = d - 1 := by
       have h1 : Fintype.card {a : Fin d // a ≠ o b} = d - 1 := by
         rw [Fintype.card_subtype_compl, Fintype.card_fin]
         have h2 : Fintype.card {a : Fin d // a = o b} = 1 := Fintype.card_subtype_eq (o b)
@@ -27729,10 +27708,10 @@ private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : In
               (∑ i : Fin q, MvPolynomial.C (MvPolynomial.X ⟨(b, prevFin a.1, i), by
                 intro heq; dsimp only [o'] at heq; rw [if_pos hνb] at heq
                 exact a.2 (by rw [← nextFin_prevFin a.1, heq, nextFin_prevFin])⟩) * MvPolynomial.X i) := fun a => by
-        rw [map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, AlgHom.toRingHom_eq_coe,
-          RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, embFam, embedBase, MvPolynomial.rename_X,
+        rw [map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [map_mul, map_C, map_X, AlgHom.toRingHom_eq_coe,
+          RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, embFam, embedBase, rename_X,
           rotPolyAut_X, rotVarPrev, Equiv.coe_fn_mk, hνb, ↓reduceIte, mul_assoc]
       simp_rw [hfactor]
       rw [Finset.prod_mul_distrib, Finset.prod_const, hcard, ← map_pow, ← map_pow, Units.val_pow_eq_pow_val]
@@ -27740,7 +27719,7 @@ private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : In
       refine Finset.prod_bij (fun a _ => ⟨prevFin a.1, by
           intro heq; dsimp only [o'] at heq; rw [if_pos hνb] at heq
           exact a.2 (by rw [← nextFin_prevFin a.1, heq, nextFin_prevFin])⟩)
-        (fun _ _ => Finset.mem_univ _)
+        (fun _ _ => mem_univ _)
         (fun a₁ _ a₂ _ h => Subtype.ext (by
           have h1 : prevFin a₁.1 = prevFin a₂.1 := congrArg Subtype.val h
           rw [← nextFin_prevFin a₁.1, h1, nextFin_prevFin]))
@@ -27749,7 +27728,7 @@ private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : In
           have h1 : a'.1 = prevFin (o b) := by rw [← prevFin_nextFin a'.1, heq]
           have ho' : o' b = prevFin (o b) := by dsimp only [o']; rw [if_pos hνb]
           exact a'.2 (h1.trans ho'.symm)⟩,
-          Finset.mem_univ _, Subtype.ext (prevFin_nextFin a'.1)⟩)
+          mem_univ _, Subtype.ext (prevFin_nextFin a'.1)⟩)
         (fun _ _ => rfl)
     · have ho'b : o' b = o b := by simp [o', hνb]
       have hfactor : ∀ a : {a : Fin d // a ≠ o b},
@@ -27758,17 +27737,17 @@ private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : In
           MvPolynomial.C (MvPolynomial.C (ζ (ν, b) : k)) *
             MvPolynomial.map ((embFam (r := r) ν).comp (embedBase o')).toRingHom
               (∑ i : Fin q, MvPolynomial.C (MvPolynomial.X ⟨(b, a.1, i), fun h => a.2 (h.trans ho'b)⟩) * MvPolynomial.X i) := fun a => by
-        rw [map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, AlgHom.toRingHom_eq_coe,
-          RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, embFam, embedBase, MvPolynomial.rename_X,
+        rw [map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [map_mul, map_C, map_X, AlgHom.toRingHom_eq_coe,
+          RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, embFam, embedBase, rename_X,
           rotPolyAut_X, rotVarPrev, Equiv.coe_fn_mk, hνb, ↓reduceIte, mul_assoc]
       simp_rw [hfactor]
       rw [Finset.prod_mul_distrib, Finset.prod_const, hcard, ← map_pow, ← map_pow, Units.val_pow_eq_pow_val]
       congr 1
-      refine Finset.prod_bij (fun a _ => ⟨a.1, fun h => a.2 (h.trans ho'b)⟩) (fun _ _ => Finset.mem_univ _)
+      refine Finset.prod_bij (fun a _ => ⟨a.1, fun h => a.2 (h.trans ho'b)⟩) (fun _ _ => mem_univ _)
         (fun a₁ _ a₂ _ h => Subtype.ext (by simpa using congrArg Subtype.val h))
-        (fun a' _ => ⟨⟨a'.1, fun h => a'.2 (h.trans ho'b.symm)⟩, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
+        (fun a' _ => ⟨⟨a'.1, fun h => a'.2 (h.trans ho'b.symm)⟩, mem_univ _, rfl⟩) (fun _ _ => rfl)
   unfold IncidenceSetup.minorPoly
   have hmap1 : rotPolyAut β ζ (embFam (r := r) ν (embedBase o (Matrix.det ((I.phiMatrix o).submatrix id cols)))) =
       Matrix.det (((I.phiMatrix o).submatrix id cols).map
@@ -27787,10 +27766,10 @@ private lemma rotPolyAut_minorPoly {q d N r : ℕ} {k : Type*} [Field k] (I : In
     ext r_idx c_idx
     simp only [Matrix.map_apply, Matrix.submatrix_apply, id_eq, Matrix.of_apply,
       IncidenceSetup.phiMatrix, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    rw [I.applyPiCoord_map, I.applyPiCoord_map, map_mul, map_mul, MvPolynomial.map_X, MvPolynomial.map_X,
+    rw [I.applyPiCoord_map, I.applyPiCoord_map, map_mul, map_mul, map_X, map_X,
       hret (cols c_idx).1, mul_left_comm, I.applyPiCoord_C_mul]
-  rw [hcol_scale, Matrix.det_apply, Matrix.det_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [hcol_scale, Matrix.det_apply, Matrix.det_apply, mul_sum]
+  refine sum_congr rfl fun σ _ => ?_
   simp only [Matrix.of_apply]
   rw [Finset.prod_mul_distrib, Units.coe_prod, map_prod]
   exact (mul_smul_comm _ _ _).symm
@@ -27836,7 +27815,7 @@ lemma rotPolyAut_badAllIdealR {q d N r : ℕ} {k : Type*} [Field k] (I : Inciden
     exact Equiv.prod_comp oShift (fun o' => Ideal.map (embFam (r := r) ν).toRingHom (I.badAllIdeal o'))
   unfold badAllIdealR
   rw [ideal_map_finset_prod]
-  refine Finset.prod_congr rfl fun ν _ => hfam ν
+  refine prod_congr rfl fun ν _ => hfam ν
 private lemma mvPoly_exists_eval_ne_zero {σ k : Type*} [Field k] [Infinite k]
     {p : MvPolynomial σ k} (hp : p ≠ 0) : ∃ z : σ → k, MvPolynomial.eval z p ≠ 0 := by
   by_contra hall; push Not at hall
@@ -27913,15 +27892,15 @@ private lemma mem_mainPrime_of_eval_chart {q d N : ℕ} {k : Type*} [Field k] [I
       choose n_of b_of h_of using hfin
       let N_max : ℕ := P.support.sup fun mon => if h : mon ∈ P.support then n_of mon h else 0
       let Q : MvPolynomial (I.FreeIdx I.defaultCols) (PolyBase q o0 k) :=
-        ∑ mon ∈ P.support.attach, MvPolynomial.monomial mon.1 (Δ₁ ^ (N_max - n_of mon.1 mon.2) * b_of mon.1 mon.2)
+        ∑ mon ∈ P.support.attach, monomial mon.1 (Δ₁ ^ (N_max - n_of mon.1 mon.2) * b_of mon.1 mon.2)
       refine ⟨N_max, Q, ?_⟩
       ext mon
-      rw [MvPolynomial.coeff_map, MvPolynomial.coeff_C_mul]
+      rw [coeff_map, MvPolynomial.coeff_C_mul]
       dsimp only [Q]
-      rw [MvPolynomial.coeff_sum, map_sum]
+      rw [coeff_sum, map_sum]
       by_cases hmon : mon ∈ P.support
-      · rw [Finset.sum_eq_single ⟨mon, hmon⟩]
-        · rw [MvPolynomial.coeff_monomial, if_pos rfl, map_mul, map_pow, h_of mon hmon, ← mul_assoc,
+      · rw [sum_eq_single ⟨mon, hmon⟩]
+        · rw [coeff_monomial, if_pos rfl, map_mul, map_pow, h_of mon hmon, ← mul_assoc,
             ← map_pow, ← map_mul, ← pow_add]
           have hle : n_of mon hmon ≤ N_max := by
             have := Finset.le_sup (f := fun m => if h : m ∈ P.support then n_of m h else 0) hmon
@@ -27929,11 +27908,11 @@ private lemma mem_mainPrime_of_eval_chart {q d N : ℕ} {k : Type*} [Field k] [I
             exact this
           rw [Nat.sub_add_cancel hle]
         · rintro ⟨m', hm'⟩ _ hne
-          rw [MvPolynomial.coeff_monomial, if_neg (fun heq => hne (Subtype.ext heq)), map_zero]
+          rw [coeff_monomial, if_neg (fun heq => hne (Subtype.ext heq)), map_zero]
         · intro hnot; exact absurd (Finset.mem_attach _ ⟨mon, hmon⟩) hnot
       · rw [MvPolynomial.notMem_support_iff.mp hmon, mul_zero]
-        refine Finset.sum_eq_zero fun m' _ => ?_
-        rw [MvPolynomial.coeff_monomial, if_neg (fun heq : m'.1 = mon => hmon (heq ▸ m'.2)), map_zero]
+        refine sum_eq_zero fun m' _ => ?_
+        rw [coeff_monomial, if_neg (fun heq : m'.1 = mon => hmon (heq ▸ m'.2)), map_zero]
     rcases hex_lift with ⟨n, Q, hQ⟩
     have hQ0 : Q = 0 := by
       let eFlat := (MvPolynomial.sumRingEquiv k (I.FreeIdx I.defaultCols) (BaseIdx q o0)).symm
@@ -27956,13 +27935,13 @@ private lemma mem_mainPrime_of_eval_chart {q d N : ℕ} {k : Type*} [Field k] [I
         let ζ_m : SlotIdx N d q → k := fun p => evP₁ (I.chartSolveHom o0 I.defaultCols (MvPolynomial.X p))
         have hev_ζ : ∀ h : PolyAll N d q k, evP₁ (I.chartSolveHom o0 I.defaultCols h) = MvPolynomial.eval ζ_m h := fun h => by
           have hcomp : evP₁.comp (I.chartSolveHom o0 I.defaultCols).toRingHom = MvPolynomial.eval ζ_m := by
-            apply MvPolynomial.ringHom_ext'
+            apply ringHom_ext'
             · ext c
-              simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.eval_C]
+              simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eval_C]
               rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
               change evP₁ (MvPolynomial.C (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁) (MvPolynomial.C c))) = c
               dsimp only [evP₁]
-              rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_C c
+              rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_C c
             · intro p; simp [ζ_m]
           exact RingHom.congr_fun hcomp h
         have hζ_inc : ∀ j : Fin I.c, MvPolynomial.eval ζ_m (I.incEqs j) = 0 := fun j => by
@@ -27970,29 +27949,29 @@ private lemma mem_mainPrime_of_eval_chart {q d N : ℕ} {k : Type*} [Field k] [I
         have hζ_Δ : MvPolynomial.eval ζ_m (embedBase o0 Δ₁) ≠ 0 := by
           rw [← hev_ζ, I.chartSolveHom_embedBase]
           dsimp only [evP₁]
-          rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact hΔz
+          rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact hΔz
         have hPg0 : evP₁ P = 0 := by rw [hev_ζ g]; exact hg_chart ζ_m hζ_inc hζ_Δ
         have hQ_eval : evP₁ (MvPolynomial.map (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁)) Q) =
             MvPolynomial.eval z Q_flat := by
           have hcomp : (evP₁.comp (MvPolynomial.map (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁)))).comp
               (MvPolynomial.sumRingEquiv k (I.FreeIdx I.defaultCols) (BaseIdx q o0)).toRingHom =
               MvPolynomial.eval z := by
-            apply MvPolynomial.ringHom_ext'
+            apply ringHom_ext'
             · ext c
               change evP₁ (MvPolynomial.map (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁))
                 ((MvPolynomial.sumRingEquiv k (I.FreeIdx I.defaultCols) (BaseIdx q o0)) (MvPolynomial.C c))) =
                 MvPolynomial.eval z (MvPolynomial.C c)
-              rw [MvPolynomial.sumRingEquiv_C, MvPolynomial.map_C, MvPolynomial.eval_C]
+              rw [MvPolynomial.sumRingEquiv_C, map_C, eval_C]
               dsimp only [evP₁]
-              rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_C c
+              rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_C c
             · rintro (f_i | b_i)
               · change evP₁ (MvPolynomial.map _ ((MvPolynomial.sumRingEquiv k _ _) (MvPolynomial.X (Sum.inl f_i)))) = _
-                rw [MvPolynomial.sumRingEquiv_X_inl, MvPolynomial.map_X, MvPolynomial.eval_X]
+                rw [MvPolynomial.sumRingEquiv_X_inl, map_X, eval_X]
                 simp [evP₁]
               · change evP₁ (MvPolynomial.map _ ((MvPolynomial.sumRingEquiv k _ _) (MvPolynomial.X (Sum.inr b_i)))) = _
-                rw [MvPolynomial.sumRingEquiv_X_inr, MvPolynomial.map_C, MvPolynomial.eval_X]
+                rw [MvPolynomial.sumRingEquiv_X_inr, map_C, eval_X]
                 dsimp only [evP₁]
-                rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_X b_i
+                rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_X b_i
           have := RingHom.congr_fun hcomp Q_flat
           simpa [Q_flat, eFlat] using this
         rw [hQ, map_mul, hPg0, mul_zero] at hQ_eval
@@ -28002,7 +27981,7 @@ private lemma mem_mainPrime_of_eval_chart {q d N : ℕ} {k : Type*} [Field k] [I
         rw [map_zero] at h0'
         have hcomp : (MvPolynomial.eval₂Hom MvPolynomial.C (Sum.elim (fun _ : I.FreeIdx I.defaultCols => (0 : PolyBase q o0 k)) MvPolynomial.X)).comp
             (MvPolynomial.rename Sum.inr).toRingHom = RingHom.id _ :=
-          MvPolynomial.ringHom_ext' (by ext c; simp) (fun p => by simp)
+          ringHom_ext' (by ext c; simp) (fun p => by simp)
         exact (RingHom.congr_fun hcomp Δ₁).symm.trans h0')
       have hQf0 : Q_flat = 0 := (mul_eq_zero.mp hprod0).resolve_right hΔ_flat_ne
       exact eFlat.injective (hQf0.trans (map_zero eFlat).symm)
@@ -28036,13 +28015,13 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
     let ξ : VarIdxR r N d q → k := fun v => evPoly (chartSolveHomR I o0 c0 (MvPolynomial.X v))
     have hev_eq : ∀ g : PolyAllR r N d q k, evPoly (chartSolveHomR I o0 c0 g) = MvPolynomial.eval ξ g := fun g => by
       have h1 : evPoly.comp (chartSolveHomR I o0 c0).toRingHom = MvPolynomial.eval ξ := by
-        apply MvPolynomial.ringHom_ext'
+        apply ringHom_ext'
         · ext c
-          simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.eval_C]
+          simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eval_C]
           rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
           change evPoly (MvPolynomial.C (algebraMap (PolyBaseR r q o0 k) R_Δ (MvPolynomial.C c))) = c
           dsimp only [evPoly]
-          rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_C c
+          rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_C c
         · intro v; simp [ξ]
       exact RingHom.congr_fun h1 g
     refine ⟨ξ, ⟨?_, ?_⟩, hev_eq⟩
@@ -28054,7 +28033,7 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
           MvPolynomial.eval (fun p => ξ (ν, p)) (I.incEqs j) := by
         have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom =
             MvPolynomial.eval (fun p => ξ (ν, p)) :=
-          MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+          ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
         exact RingHom.congr_fun hcomp _
       rw [← h2, ← h1]
     · intro ν
@@ -28063,7 +28042,7 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
           MvPolynomial.eval ξ (embFam (r := r) ν (embedBase o0 (I.minorPoly o0 I.defaultCols))) := by
         have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom =
             MvPolynomial.eval (fun p => ξ (ν, p)) :=
-          MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+          ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
         exact (RingHom.congr_fun hcomp _).symm
       rw [h2, ← hev_eq]
       have hbase : embFam (r := r) ν (embedBase o0 (I.minorPoly o0 I.defaultCols)) =
@@ -28073,12 +28052,12 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
         exact AlgHom.congr_fun hcomp _
       rw [hbase, chartSolveHomR_embedBaseR]
       dsimp only [evPoly]
-      rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]
+      rw [eval₂Hom_C, IsLocalization.Away.lift_eq]
       intro h0
       apply hΔ_ξ
       unfold Δ minorProd
       rw [map_prod]
-      exact Finset.prod_eq_zero (Finset.mem_univ ν) h0
+      exact Finset.prod_eq_zero (mem_univ ν) h0
   constructor
   ·
     intro hf ξ ⟨hξ_inc, hξ_good⟩
@@ -28114,7 +28093,7 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
             rintro _ ⟨j, rfl⟩
             change MvPolynomial.eval η (embFam ν (I.incEqs j)) = 0
             have hcomp : (MvPolynomial.eval η).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => η (ν, p)) :=
-              MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+              ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
             have h1 := RingHom.congr_fun hcomp (I.incEqs j)
             rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1
             rw [h1]; exact hη_inc ν (Nat.zero_le _) j
@@ -28132,7 +28111,7 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
             exact AlgHom.congr_fun hcomp _
           rw [hbase]
           have hcomp : (MvPolynomial.eval η).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => η (ν, p)) :=
-            MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+            ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
           have h1 := RingHom.congr_fun hcomp (embedBase o0 (I.minorPoly o0 I.defaultCols))
           rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1
           rw [h1]
@@ -28152,7 +28131,7 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
           let η' : VarIdxR r N d q → k := fun v => if v.1 = ν_m then ζ_m v.2 else η v
           have hev_g : MvPolynomial.eval ζ_m g = MvPolynomial.eval η' f := by
             have hcomp : (MvPolynomial.eval ζ_m).comp spec.toRingHom = MvPolynomial.eval η' := by
-              apply MvPolynomial.ringHom_ext'
+              apply ringHom_ext'
               · ext c; simp [spec]
               · intro v; by_cases hv : v.1 = ν_m <;> simp [spec, η', hv]
             exact RingHom.congr_fun hcomp f
@@ -28182,12 +28161,12 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
           (hξ_inc ν_m) hξm_Δ hg_main
         have hev_eq : MvPolynomial.eval (fun p => ξ (ν_m, p)) g = MvPolynomial.eval η f := by
           have hcomp : (MvPolynomial.eval (fun p => ξ (ν_m, p))).comp spec.toRingHom = MvPolynomial.eval η := by
-            apply MvPolynomial.ringHom_ext'
+            apply ringHom_ext'
             · ext c; simp [spec]
             · intro v
               by_cases hv : v.1 = ν_m
               · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, spec,
-                  MvPolynomial.aeval_X, hv, ↓reduceIte, MvPolynomial.eval_X]
+                  aeval_X, hv, ↓reduceIte, eval_X]
                 have hv' : v = (ν_m, v.2) := Prod.ext hv rfl
                 rw [hv', ← hη_lt ν_m (Nat.lt_succ_self m) v.2]
               · simp [spec, hv]
@@ -28213,15 +28192,15 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
         choose n_of b_of h_of using hfin
         let N_max : ℕ := P.support.sup fun mon => if h : mon ∈ P.support then n_of mon h else 0
         let Q : MvPolynomial (FreeIdxR I c0) (PolyBaseR r q o0 k) :=
-          ∑ mon ∈ P.support.attach, MvPolynomial.monomial mon.1 (Δ ^ (N_max - n_of mon.1 mon.2) * b_of mon.1 mon.2)
+          ∑ mon ∈ P.support.attach, monomial mon.1 (Δ ^ (N_max - n_of mon.1 mon.2) * b_of mon.1 mon.2)
         refine ⟨N_max, Q, ?_⟩
         ext mon
-        rw [MvPolynomial.coeff_map, MvPolynomial.coeff_C_mul]
+        rw [coeff_map, MvPolynomial.coeff_C_mul]
         dsimp only [Q]
-        rw [MvPolynomial.coeff_sum, map_sum]
+        rw [coeff_sum, map_sum]
         by_cases hmon : mon ∈ P.support
-        · rw [Finset.sum_eq_single ⟨mon, hmon⟩]
-          · rw [MvPolynomial.coeff_monomial, if_pos rfl, map_mul, map_pow, h_of mon hmon, ← mul_assoc,
+        · rw [sum_eq_single ⟨mon, hmon⟩]
+          · rw [coeff_monomial, if_pos rfl, map_mul, map_pow, h_of mon hmon, ← mul_assoc,
               ← map_pow, ← map_mul, ← pow_add]
             have hle : n_of mon hmon ≤ N_max := by
               have := Finset.le_sup (f := fun m => if h : m ∈ P.support then n_of m h else 0) hmon
@@ -28229,11 +28208,11 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
               exact this
             rw [Nat.sub_add_cancel hle]
           · rintro ⟨m', hm'⟩ _ hne
-            rw [MvPolynomial.coeff_monomial, if_neg (fun heq => hne (Subtype.ext heq)), map_zero]
+            rw [coeff_monomial, if_neg (fun heq => hne (Subtype.ext heq)), map_zero]
           · intro hnot; exact absurd (Finset.mem_attach _ ⟨mon, hmon⟩) hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmon, mul_zero]
-          refine Finset.sum_eq_zero fun m' _ => ?_
-          rw [MvPolynomial.coeff_monomial, if_neg (fun heq : m'.1 = mon => hmon (heq ▸ m'.2)), map_zero]
+          refine sum_eq_zero fun m' _ => ?_
+          rw [coeff_monomial, if_neg (fun heq : m'.1 = mon => hmon (heq ▸ m'.2)), map_zero]
       rcases hex_lift with ⟨n, Q, hQ⟩
       have hQ0 : Q = 0 := by
         let eFlat := (MvPolynomial.sumRingEquiv k (FreeIdxR I c0) (BaseIdxR r q o0)).symm
@@ -28257,22 +28236,22 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
           have hQ_eval : evP (MvPolynomial.map (algebraMap (PolyBaseR r q o0 k) R_Δ) Q) = MvPolynomial.eval z Q_flat := by
             have hcomp : (evP.comp (MvPolynomial.map (algebraMap (PolyBaseR r q o0 k) R_Δ))).comp
                 (MvPolynomial.sumRingEquiv k (FreeIdxR I c0) (BaseIdxR r q o0)).toRingHom = MvPolynomial.eval z := by
-              apply MvPolynomial.ringHom_ext'
+              apply ringHom_ext'
               · ext c
                 change evP (MvPolynomial.map (algebraMap (PolyBaseR r q o0 k) R_Δ)
                   ((MvPolynomial.sumRingEquiv k (FreeIdxR I c0) (BaseIdxR r q o0)) (MvPolynomial.C c))) =
                   MvPolynomial.eval z (MvPolynomial.C c)
-                rw [MvPolynomial.sumRingEquiv_C, MvPolynomial.map_C, MvPolynomial.eval_C]
+                rw [MvPolynomial.sumRingEquiv_C, map_C, eval_C]
                 dsimp only [evP]
-                rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_C c
+                rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_C c
               · rintro (f_i | b_i)
                 · change evP (MvPolynomial.map _ ((MvPolynomial.sumRingEquiv k _ _) (MvPolynomial.X (Sum.inl f_i)))) = _
-                  rw [MvPolynomial.sumRingEquiv_X_inl, MvPolynomial.map_X, MvPolynomial.eval_X]
+                  rw [MvPolynomial.sumRingEquiv_X_inl, map_X, eval_X]
                   simp [evP]
                 · change evP (MvPolynomial.map _ ((MvPolynomial.sumRingEquiv k _ _) (MvPolynomial.X (Sum.inr b_i)))) = _
-                  rw [MvPolynomial.sumRingEquiv_X_inr, MvPolynomial.map_C, MvPolynomial.eval_X]
+                  rw [MvPolynomial.sumRingEquiv_X_inr, map_C, eval_X]
                   dsimp only [evP]
-                  rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_X b_i
+                  rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_X b_i
             have := RingHom.congr_fun hcomp Q_flat
             simpa [Q_flat, eFlat] using this
           rw [hQ, map_mul, hPf0, mul_zero] at hQ_eval
@@ -28282,7 +28261,7 @@ theorem mem_mainPrimeR_iff_goodPt {q d N r : ℕ} {k : Type*} [Field k] [IsAlgCl
           rw [map_zero] at h0'
           have hcomp : (MvPolynomial.eval₂Hom MvPolynomial.C (Sum.elim (fun _ : FreeIdxR I c0 => (0 : PolyBaseR r q o0 k)) MvPolynomial.X)).comp
               (MvPolynomial.rename Sum.inr).toRingHom = RingHom.id _ :=
-            MvPolynomial.ringHom_ext' (by ext c; simp) (fun p => by simp)
+            ringHom_ext' (by ext c; simp) (fun p => by simp)
           exact (RingHom.congr_fun hcomp Δ).symm.trans h0')
         exact eFlat.injective (((mul_eq_zero.mp hprod0).resolve_right hΔ_flat_ne).trans (map_zero eFlat).symm)
       rw [hQ0, map_zero] at hQ
@@ -28298,7 +28277,7 @@ lemma mainPrimeR_not_ge_badAllIdealR {q d N r : ℕ} {k : Type*} [Field k] [IsAl
     intro ν hle
     apply I.mainPrime_not_ge_goodBadIdeal
     intro g hg
-    have hmem : embFam (r := r) ν g ∈ mainPrimeR r I := hle (Ideal.mem_map_of_mem _ hg)
+    have hmem : embFam (r := r) ν g ∈ mainPrimeR r I := hle (mem_map_of_mem _ hg)
     obtain ⟨z₀, hz₀⟩ := mvPoly_exists_eval_ne_zero I.defaultCols_minor_ne_zero
     let evR₀ : Localization.Away (I.minorPoly I.defaultO I.defaultCols) →+* k :=
       IsLocalization.Away.lift (I.minorPoly I.defaultO I.defaultCols) (IsUnit.mk0 _ hz₀)
@@ -28308,13 +28287,13 @@ lemma mainPrimeR_not_ge_badAllIdealR {q d N r : ℕ} {k : Type*} [Field k] [IsAl
     let ξ₀ : SlotIdx N d q → k := fun p => evP₀ (I.chartSolveHom I.defaultO I.defaultCols (MvPolynomial.X p))
     have hξ₀_eq : ∀ h : PolyAll N d q k, evP₀ (I.chartSolveHom I.defaultO I.defaultCols h) = MvPolynomial.eval ξ₀ h := fun h => by
       have hcomp : evP₀.comp (I.chartSolveHom I.defaultO I.defaultCols).toRingHom = MvPolynomial.eval ξ₀ := by
-        apply MvPolynomial.ringHom_ext'
+        apply ringHom_ext'
         · ext c
-          simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.eval_C]
+          simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eval_C]
           rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
           change evP₀ (MvPolynomial.C (algebraMap (PolyBase q I.defaultO k) _ (MvPolynomial.C c))) = c
           dsimp only [evP₀]
-          rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact MvPolynomial.eval_C c
+          rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact eval_C c
         · intro p; simp [ξ₀]
       exact RingHom.congr_fun hcomp h
     have hξ₀_inc : ∀ j : Fin I.c, MvPolynomial.eval ξ₀ (I.incEqs j) = 0 := fun j => by
@@ -28322,7 +28301,7 @@ lemma mainPrimeR_not_ge_badAllIdealR {q d N r : ℕ} {k : Type*} [Field k] [IsAl
     have hξ₀_Δ : MvPolynomial.eval ξ₀ (embedBase I.defaultO (I.minorPoly I.defaultO I.defaultCols)) ≠ 0 := by
       rw [← hξ₀_eq, I.chartSolveHom_embedBase]
       dsimp only [evP₀]
-      rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]; exact hz₀
+      rw [eval₂Hom_C, IsLocalization.Away.lift_eq]; exact hz₀
     refine mem_mainPrime_of_eval_chart I g fun ζ hζ_inc hζ_Δ => ?_
     let ξ : VarIdxR r N d q → k := fun v => if v.1 = ν then ζ v.2 else ξ₀ v.2
     have hgood : IsGoodPtR I ξ := ⟨fun μ j => by
@@ -28335,7 +28314,7 @@ lemma mainPrimeR_not_ge_badAllIdealR {q d N r : ℕ} {k : Type*} [Field k] [IsAl
         · exact ⟨I.defaultO, I.defaultCols, by simpa [ξ, h] using hξ₀_Δ⟩⟩
     have h0 := (mem_mainPrimeR_iff_goodPt I (embFam ν g)).mp hmem ξ hgood
     have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval ζ :=
-      MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam, ξ])
+      ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam, ξ])
     have h1 := RingHom.congr_fun hcomp g
     rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1
     rwa [h1] at h0
@@ -28347,11 +28326,11 @@ lemma mainPrimeR_not_ge_badAllIdealR {q d N r : ℕ} {k : Type*} [Field k] [IsAl
       intro h1; exfalso
       exact (mainPrimeR_isPrime I).ne_top (eq_top_iff.mpr (by simpa [Ideal.one_eq_top] using h1))
     | @insert ν s hν ih =>
-      intro h1; rw [Finset.prod_insert hν] at h1
+      intro h1; rw [prod_insert hν] at h1
       rcases (Ideal.IsPrime.mul_le (mainPrimeR_isPrime I)).mp h1 with hν_le | hs_le
       · exact ⟨ν, Finset.mem_insert_self ν s, hν_le⟩
       · rcases ih hs_le with ⟨μ, hμ, hμ_le⟩; exact ⟨μ, Finset.mem_insert_of_mem hμ, hμ_le⟩
-  rcases hprod Finset.univ hle with ⟨ν, _, hν_le⟩
+  rcases hprod univ hle with ⟨ν, _, hν_le⟩
   exact hfam_not ν hν_le
 lemma torusPoly_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k]
     (I : IncidenceSetup q d N k) (t : SlotPos r N d → kˣ) :
@@ -28365,14 +28344,14 @@ lemma torusPoly_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k]
           MvPolynomial.eval ξ (torusPoly t' (embFam (r := r) ν (I.incEqs j))) := by
         have hcomp : (MvPolynomial.eval ξ).comp ((torusPoly t').toAlgHom.comp (embFam (r := r) ν)).toRingHom =
             MvPolynomial.eval (fun p => torusChar (wtLam (ν, p)) t' * ξ (ν, p)) := by
-          apply MvPolynomial.ringHom_ext'
+          apply ringHom_ext'
           · ext c
             change MvPolynomial.eval ξ (torusPoly t' (embFam (r := r) ν (MvPolynomial.C c))) = MvPolynomial.eval _ (MvPolynomial.C c)
-            rw [embFam, MvPolynomial.rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes,
-              MvPolynomial.algebraMap_eq, MvPolynomial.eval_C, MvPolynomial.eval_C]
+            rw [embFam, rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes,
+              MvPolynomial.algebraMap_eq, eval_C, eval_C]
           · intro p
             change MvPolynomial.eval ξ (torusPoly t' (embFam (r := r) ν (MvPolynomial.X p))) = _
-            rw [embFam, MvPolynomial.rename_X, torusPoly_X, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, MvPolynomial.eval_X]
+            rw [embFam, rename_X, torusPoly_X, map_mul, eval_C, eval_X, eval_X]
         exact (RingHom.congr_fun hcomp _).symm
       rw [h1]
       have h0_mem : embFam (r := r) ν (I.incEqs j) ∈ (lamGradingSr (r := r) (N := N) (d := d) (q := q) k).piece 0 := by
@@ -28384,7 +28363,7 @@ lemma torusPoly_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k]
         rw [hp_eq]; rfl
       rw [torusPoly_piece t' h0_mem, torusChar_zero, map_one, one_mul]
       have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => ξ (ν, p)) :=
-        MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+        ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
       have h1' := RingHom.congr_fun hcomp (I.incEqs j)
       rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1'
       rw [h1']; exact hinc ν j
@@ -28394,14 +28373,14 @@ lemma torusPoly_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k]
           MvPolynomial.eval ξ (torusPoly t' (embFam (r := r) ν (embedBase o (I.minorPoly o cols)))) := by
         have hcomp : (MvPolynomial.eval ξ).comp ((torusPoly t').toAlgHom.comp (embFam (r := r) ν)).toRingHom =
             MvPolynomial.eval (fun p => torusChar (wtLam (ν, p)) t' * ξ (ν, p)) := by
-          apply MvPolynomial.ringHom_ext'
+          apply ringHom_ext'
           · ext c
             change MvPolynomial.eval ξ (torusPoly t' (embFam (r := r) ν (MvPolynomial.C c))) = MvPolynomial.eval _ (MvPolynomial.C c)
-            rw [embFam, MvPolynomial.rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes,
-              MvPolynomial.algebraMap_eq, MvPolynomial.eval_C, MvPolynomial.eval_C]
+            rw [embFam, rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes,
+              MvPolynomial.algebraMap_eq, eval_C, eval_C]
           · intro p
             change MvPolynomial.eval ξ (torusPoly t' (embFam (r := r) ν (MvPolynomial.X p))) = _
-            rw [embFam, MvPolynomial.rename_X, torusPoly_X, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, MvPolynomial.eval_X]
+            rw [embFam, rename_X, torusPoly_X, map_mul, eval_C, eval_X, eval_X]
         exact (RingHom.congr_fun hcomp _).symm
       rw [h1]
       rcases embFam_minorPoly_homogeneous I o o ν cols with ⟨w, hw⟩
@@ -28412,9 +28391,9 @@ lemma torusPoly_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k]
         have hp_eq : p = w := by
           by_contra hne; exact hp ((fullGradingSr o k).comp_ne_of_mem hw (Ne.symm hne))
         rw [hp_eq]; rfl
-      rw [torusPoly_piece t' hw_lam, map_mul, MvPolynomial.eval_C]
+      rw [torusPoly_piece t' hw_lam, map_mul, eval_C]
       have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => ξ (ν, p)) :=
-        MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+        ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
       have h1' := RingHom.congr_fun hcomp (embedBase o (I.minorPoly o cols))
       rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1'
       rw [h1']
@@ -28427,13 +28406,13 @@ lemma torusPoly_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k]
     intro t' ξ g
     have hcomp : (MvPolynomial.eval ξ).comp (torusPoly t').toRingHom =
         MvPolynomial.eval (fun v => torusChar (wtLam v) t' * ξ v) := by
-      apply MvPolynomial.ringHom_ext'
+      apply ringHom_ext'
       · ext c
         change MvPolynomial.eval ξ (torusPoly t' (MvPolynomial.C c)) = MvPolynomial.eval _ (MvPolynomial.C c)
-        rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.eval_C, MvPolynomial.eval_C]
+        rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, MvPolynomial.algebraMap_eq, eval_C, eval_C]
       · intro v
         change MvPolynomial.eval ξ (torusPoly t' (MvPolynomial.X v)) = _
-        rw [torusPoly_X, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, MvPolynomial.eval_X]
+        rw [torusPoly_X, map_mul, eval_C, eval_X, eval_X]
     exact RingHom.congr_fun hcomp g
   constructor
   · intro h ξ hξ
@@ -28461,11 +28440,11 @@ lemma mainPrimeR_isHomog {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed k]
         rw [← this] at hf; exact hf
       have hexp : torusPoly t f = ∑ μ ∈ S, MvPolynomial.C (torusChar μ t) * G.comp f μ := by
         conv_lhs => rw [← G.sum_comp f, Finsupp.sum, map_sum]
-        refine Finset.sum_congr rfl fun μ _ => torusPoly_piece t (G.comp_mem f μ)
+        refine sum_congr rfl fun μ _ => torusPoly_piece t (G.comp_mem f μ)
       rw [← Ideal.Quotient.eq_zero_iff_mem, hexp, map_sum] at ht_mem
-      refine (Finset.sum_congr rfl fun μ _ => ?_).trans ht_mem
+      refine (sum_congr rfl fun μ _ => ?_).trans ht_mem
       change Ideal.Quotient.mk (mainPrimeR r I) (torusChar μ t • G.comp f μ) = _
-      rw [MvPolynomial.smul_eq_C_mul, map_mul]
+      rw [smul_eq_C_mul, map_mul]
     have h0 := torus_character_separation S (fun μ => Ideal.Quotient.mk (mainPrimeR r I) (G.comp f μ)) hsum lam hlam
     exact (Ideal.Quotient.eq_zero_iff_mem).mp h0
   · rw [Finsupp.notMem_support_iff.mp hlam]; exact (mainPrimeR r I).zero_mem
@@ -28483,24 +28462,24 @@ lemma rotPolyAut_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k
           MvPolynomial.eval ξ (rotPolyAut β ζ g) := fun g => by
       have hcomp : (MvPolynomial.eval ξ).comp (rotPolyAut β ζ).toRingHom =
           MvPolynomial.eval (fun v => (ζ (v.1, v.2.1) : k) * ξ (rotVarPrev β v)) := by
-        apply MvPolynomial.ringHom_ext'
+        apply ringHom_ext'
         · ext c
           change MvPolynomial.eval ξ (rotPolyAut β ζ (MvPolynomial.C c)) = MvPolynomial.eval _ (MvPolynomial.C c)
-          rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.eval_C, MvPolynomial.eval_C]
+          rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, MvPolynomial.algebraMap_eq, eval_C, eval_C]
         · intro v
           change MvPolynomial.eval ξ (rotPolyAut β ζ (MvPolynomial.X v)) = _
-          rw [rotPolyAut_X, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, MvPolynomial.eval_X]
+          rw [rotPolyAut_X, map_mul, eval_C, eval_X, eval_X]
       exact (RingHom.congr_fun hcomp g).symm
     refine ⟨fun ν j => ?_, fun ν => ?_⟩
     · have h1 : MvPolynomial.eval (fun p => (ζ (ν, p.1) : k) * ξ (rotVarPrev β (ν, p))) (I.incEqs j) =
           MvPolynomial.eval (fun v => (ζ (v.1, v.2.1) : k) * ξ (rotVarPrev β v)) (embFam ν (I.incEqs j)) := by
         have hcomp : (MvPolynomial.eval (fun v => (ζ (v.1, v.2.1) : k) * ξ (rotVarPrev β v))).comp
             (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => (ζ (ν, p.1) : k) * ξ (rotVarPrev β (ν, p))) :=
-          MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+          ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
         exact (RingHom.congr_fun hcomp _).symm
       rw [h1, hev_rot, rotPolyAut_incEqs I β ζ hζ_pow ν j]
       have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => ξ (ν, p)) :=
-        MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+        ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
       have h1' := RingHom.congr_fun hcomp (I.incEqs j)
       rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1'
       rw [h1']; exact hinc ν j
@@ -28513,7 +28492,7 @@ lemma rotPolyAut_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k
         rw [← hev_rot]
         have hcomp : (MvPolynomial.eval (fun v => (ζ (v.1, v.2.1) : k) * ξ (rotVarPrev β v))).comp
             (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => (ζ (ν, p.1) : k) * ξ (rotVarPrev β (ν, p))) :=
-          MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+          ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
         exact (RingHom.congr_fun hcomp _).symm
       rw [h1]
       have hshift_back : (fun b => if (ν, b) = β then prevFin (o_next b) else o_next b) = o := by
@@ -28521,9 +28500,9 @@ lemma rotPolyAut_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k
       have hminor_eq := rotPolyAut_minorPoly I β ζ ν o_next cols
       dsimp only at hminor_eq
       rw [hshift_back] at hminor_eq
-      rw [hminor_eq, map_mul, MvPolynomial.eval_C]
+      rw [hminor_eq, map_mul, eval_C]
       have hcomp : (MvPolynomial.eval ξ).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (fun p => ξ (ν, p)) :=
-        MvPolynomial.ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
+        ringHom_ext' (by ext c; simp [embFam]) (fun x => by simp [embFam])
       have h1' := RingHom.congr_fun hcomp (embedBase o (I.minorPoly o cols))
       rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1'
       rw [h1']
@@ -28599,13 +28578,13 @@ lemma rotPolyAut_mainPrimeR {q d N r : ℕ} {k : Type*} [Field k] [IsAlgClosed k
     intro ξ g
     have hcomp : (MvPolynomial.eval ξ).comp (rotPolyAut β ζ).toRingHom =
         MvPolynomial.eval (fun v => (ζ (v.1, v.2.1) : k) * ξ (rotVarPrev β v)) := by
-      apply MvPolynomial.ringHom_ext'
+      apply ringHom_ext'
       · ext c
         change MvPolynomial.eval ξ (rotPolyAut β ζ (MvPolynomial.C c)) = MvPolynomial.eval _ (MvPolynomial.C c)
-        rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.eval_C, MvPolynomial.eval_C]
+        rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, MvPolynomial.algebraMap_eq, eval_C, eval_C]
       · intro v
         change MvPolynomial.eval ξ (rotPolyAut β ζ (MvPolynomial.X v)) = _
-        rw [rotPolyAut_X, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, MvPolynomial.eval_X]
+        rw [rotPolyAut_X, map_mul, eval_C, eval_X, eval_X]
     exact RingHom.congr_fun hcomp g
   constructor
   · intro h ξ hξ
@@ -28673,14 +28652,14 @@ lemma diagHom_wtLam {r N d q : ℕ} (v : VarIdxR r N d q) :
     Pi.single (M := fun _ : SlotPos r N d => ℤ) (v.1, v.2.1, v.2.2.1) (1 : ℤ) (β.1, β.2, s)) = 0
   rw [Finset.sum_sub_distrib]
   by_cases h : (v.1, v.2.1) = β
-  · rw [Finset.sum_eq_single (nextFin v.2.2.1), Finset.sum_eq_single v.2.2.1]
+  · rw [sum_eq_single (nextFin v.2.2.1), sum_eq_single v.2.2.1]
     · rcases h with rfl; simp
     · intro s _ hne; rw [Pi.single_eq_of_ne (fun heq => hne (congrArg (fun x : SlotPos r N d => x.2.2) heq))]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
     · intro s _ hne; rw [Pi.single_eq_of_ne (fun heq => hne (congrArg (fun x : SlotPos r N d => x.2.2) heq))]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
+    · intro hnot; exact absurd (mem_univ _) hnot
   · have h0 : ∀ a₀ : Fin d, ∑ s : Fin d, Pi.single (M := fun _ : SlotPos r N d => ℤ) (v.1, v.2.1, a₀) (1 : ℤ) (β.1, β.2, s) = 0 := fun a₀ =>
-      Finset.sum_eq_zero fun s _ => Pi.single_eq_of_ne (M := fun _ : SlotPos r N d => ℤ)
+      sum_eq_zero fun s _ => Pi.single_eq_of_ne (M := fun _ : SlotPos r N d => ℤ)
         (fun heq : (β.1, β.2, s) = (v.1, v.2.1, a₀) =>
           h (Prod.ext (congrArg Prod.fst heq).symm (congrArg (fun x : SlotPos r N d => x.2.1) heq).symm)) (1 : ℤ)
     rw [h0, h0, sub_self]
@@ -28705,7 +28684,7 @@ lemma lamGradingA_restrict_diag {q d N r : ℕ} {k : Type u} [Field k]
     have hwt := hcomp mon 0 (by simpa [GradedRingData.trivial] using hmon)
     rw [zero_add] at hwt
     rw [← hwt, Finsupp.sum, map_sum]
-    exact Finset.sum_eq_zero fun v _ => by rw [map_zsmul, diagHom_wtLam v, smul_zero]
+    exact sum_eq_zero fun v _ => by rw [map_zsmul, diagHom_wtLam v, smul_zero]
   have hcomp : ((lamGradingA (r := r) I).restrict (diagHom r N d)).comp =
       (GradedRingData.trivial (DiagGrp r N) A).comp := by
     ext a g
@@ -28721,7 +28700,7 @@ private lemma domCongr_single_one {G H : Type*} [AddGroup G] [AddGroup H] (e : G
     AddMonoidAlgebra.domCongr ℤ ℤ e (AddMonoidAlgebra.single g (1 : ℤ)) =
       AddMonoidAlgebra.single (e g) (1 : ℤ) := by
   change AddMonoidAlgebra.mapDomainRingHom ℤ e.toAddMonoidHom (AddMonoidAlgebra.single g (1 : ℤ)) = _
-  rw [AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]; rfl
+  rw [mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]; rfl
 private lemma domCongr_toRingEquiv_single_one {G H : Type*} [AddGroup G] [AddGroup H] (e : G ≃+ H) (g : G) :
     (AddMonoidAlgebra.domCongr ℤ ℤ e).toRingEquiv (AddMonoidAlgebra.single g (1 : ℤ)) =
       AddMonoidAlgebra.single (e g) (1 : ℤ) :=
@@ -28748,20 +28727,20 @@ lemma invLamAlg_mem_J_N {r N d : ℕ} {x : AddMonoidAlgebra ℤ (LamGrp r N d)} 
     have heq : (1 - AddMonoidAlgebra.single (-Pi.single (ν, b, a) (1 : ℤ)) (1 : ℤ) : AddMonoidAlgebra ℤ (LamGrp r N d)) =
         (-AddMonoidAlgebra.single (-Pi.single (ν, b, a) (1 : ℤ)) (1 : ℤ)) * (1 - tElem (ν, b, a)) := by
       unfold tElem
-      rw [mul_sub, mul_one, neg_mul, AddMonoidAlgebra.single_mul_single, neg_add_cancel, mul_one]
+      rw [mul_sub, mul_one, neg_mul, single_mul_single, neg_add_cancel, mul_one]
       change _ = -AddMonoidAlgebra.single (-Pi.single (ν, b, a) 1) 1 - -1
       abel
     rw [heq]
     exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨(b, a), rfl⟩)
   unfold J_N at hx ⊢
-  refine Submodule.iSup_induction (motive := fun y => invLamAlg r N d y ∈ ⨆ ν : Fin r, (famAugLam ν) ^ (N + 1))
+  refine iSup_induction (motive := fun y => invLamAlg r N d y ∈ ⨆ ν : Fin r, (famAugLam ν) ^ (N + 1))
     _ hx ?_ (by rw [map_zero]; exact Ideal.zero_mem _) (fun a b ha hb => by rw [map_add]; exact Ideal.add_mem _ ha hb)
   intro ν y hy
   have hpow : invLamAlg r N d y ∈ (famAugLam ν) ^ (N + 1) := by
     have := Ideal.pow_right_mono (hfam ν) (N + 1)
     rw [← Ideal.map_pow] at this
-    exact this (Ideal.mem_map_of_mem _ hy)
-  exact Submodule.mem_iSup_of_mem ν hpow
+    exact this (mem_map_of_mem _ hy)
+  exact mem_iSup_of_mem ν hpow
 lemma invLamAlg_rotAlg {r N d : ℕ} (β : BlkIdx r N) (η : AddMonoidAlgebra ℤ (LamGrp r N d)) :
     invLamAlg r N d (rotAlg β η) = rotAlg β (invLamAlg r N d η) := by
   induction η using AddMonoidAlgebra.induction_on with
@@ -28782,8 +28761,8 @@ lemma diagAlg_invLamAlg {r N d : ℕ} (η : AddMonoidAlgebra ℤ (LamGrp r N d))
     change diagAlg r N d (invLamAlg r N d (AddMonoidAlgebra.single lam (1 : ℤ))) =
       AddMonoidAlgebra.domCongr ℤ ℤ (AddEquiv.neg (DiagGrp r N)) (diagAlg r N d (AddMonoidAlgebra.single lam (1 : ℤ)))
     unfold diagAlg invLamAlg
-    rw [domCongr_toRingEquiv_single_one, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single,
-      AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single, domCongr_single_one]
+    rw [domCongr_toRingEquiv_single_one, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single,
+      mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single, domCongr_single_one]
     congr 1; exact map_neg (diagHom r N d) lam
   | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
   | smul c a ha => rw [map_zsmul, map_zsmul, map_zsmul, map_zsmul, ha]
@@ -28809,7 +28788,7 @@ private lemma domPrimeA_not_bad {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClo
   apply mainPrimeR_not_ge_badAllIdealR I
   intro f hf
   have hmem : Ideal.Quotient.mk (incIdealR r I) f ∈ RingHom.ker (domQuotMap r I) :=
-    hle (Ideal.mem_map_of_mem _ hf)
+    hle (mem_map_of_mem _ hf)
   exact (Ideal.Quotient.eq_zero_iff_mem).mp hmem
 private noncomputable def domLocEquiv {q d N : ℕ} (r : ℕ) {k : Type u} [Field k]
     (I : IncidenceSetup q d N k) :
@@ -28929,7 +28908,7 @@ private lemma domPieceSubmod_loc_finite {q d N : ℕ} (r : ℕ) {k : Type u} [Fi
     have hm : m ∈ Submodule.span A (s : Set (domPieceSubmod r I M g)) := hs.symm ▸ Submodule.mem_top
     have hmk1 : (LocalizedModule.mk m 1 : LocalizedModule S_P (domPieceSubmod r I M g)) ∈
         Submodule.span K (s' : Set (LocalizedModule S_P (domPieceSubmod r I M g))) := by
-      refine Submodule.span_induction ?_ (by rw [LocalizedModule.zero_mk]; exact Submodule.zero_mem _)
+      refine span_induction ?_ (by rw [LocalizedModule.zero_mk]; exact Submodule.zero_mem _)
         (fun x y _ _ hx hy => by
           have hadd : (LocalizedModule.mk (x + y) (1 : S_P) : LocalizedModule S_P (domPieceSubmod r I M g)) =
               LocalizedModule.mk x 1 + LocalizedModule.mk y 1 :=
@@ -28972,7 +28951,7 @@ private noncomputable def domMkRk {q d N : ℕ} (r : ℕ) {k : Type u} [Field k]
     have hbot : ∀ m : domPieceSubmod r I M g, m = 0 := fun ⟨m, hm⟩ => Subtype.ext <| by
       have hm_span : m ∈ Submodule.span A (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
       have hcomp0 : M.graded.comp m g = 0 := by
-        refine Submodule.span_induction (p := fun y _ => M.graded.comp y g = 0) ?_
+        refine span_induction (p := fun y _ => M.graded.comp y g = 0) ?_
           (by simp) (fun a b _ _ ha hb => by rw [map_add, Finsupp.add_apply, ha, hb, add_zero])
           (fun r₀ a _ ha => by
             have hr : r₀ ∈ G_triv.piece 0 := by simp [G_triv, GradedRingData.trivial]
@@ -29000,16 +28979,16 @@ private lemma coeff_single_one_mul {G : Type*} [AddCommGroup G]
     (w : G) (x : AddMonoidAlgebra ℤ G) (g : G) :
     (AddMonoidAlgebra.single w (1 : ℤ) * x).coeff g = x.coeff (g - w) := by
   classical
-  rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
+  rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_single, sum_single_index (by simp)]
   by_cases hmem : g - w ∈ x.coeff.support
-  · rw [Finsupp.sum, Finset.sum_eq_single (g - w)]
+  · rw [Finsupp.sum, sum_eq_single (g - w)]
     · simp [add_sub_cancel]
     · intro m₂ _ hne
       have hne' : w + m₂ ≠ g := fun heq => hne (eq_sub_of_add_eq' heq)
       simp [hne']
     · intro hnot; exact absurd hmem hnot
   · rw [Finsupp.notMem_support_iff.mp hmem, Finsupp.sum]
-    refine Finset.sum_eq_zero fun m₂ hm₂ => ?_
+    refine sum_eq_zero fun m₂ hm₂ => ?_
     have hne' : w + m₂ ≠ g := fun heq => hmem ((eq_sub_of_add_eq' heq) ▸ hm₂)
     simp [hne']
 set_option maxHeartbeats 1450000 in
@@ -29286,10 +29265,10 @@ private lemma locMod_finrank_eq_of_lattice {R B K : Type*} [CommRing R] [CommRin
     have hTB_ne : T_B ≠ 0 := Finset.prod_ne_zero_iff.mpr fun a _ => nonZeroDivisors.ne_zero (t_of a).2
     obtain ⟨u_A, hu_A⟩ := hπ_surj T_B
     have hu_S : u_A ∈ S := (hS_iff u_A).mpr (hu_A ▸ hTB_ne)
-    let v_B : ι → B := fun a => (∏ a' ∈ Finset.univ.erase a, (t_of a').1) * b_of a
+    let v_B : ι → B := fun a => (∏ a' ∈ univ.erase a, (t_of a').1) * b_of a
     have hv_eq : ∀ a : ι, algebraMap B K (v_B a) = algebraMap B K T_B * w a := fun a => by
       dsimp only [v_B, T_B]
-      rw [map_mul, h_of a, ← mul_assoc, ← map_mul, Finset.prod_erase_mul _ _ (Finset.mem_univ a)]
+      rw [map_mul, h_of a, ← mul_assoc, ← map_mul, Finset.prod_erase_mul _ _ (mem_univ a)]
     have hv_mem : v_B ∈ L := (hL v_B).mpr (by
       have : (fun a => algebraMap B K (v_B a)) = algebraMap B K T_B • w := funext hv_eq
       rw [this]; exact U_K.smul_mem _ hw)
@@ -29317,9 +29296,9 @@ private lemma domRkGen_smul_self {q d N r : ℕ} {k : Type u} [Field k]
       (G0.regradeHom (diagHom r N d) ((AddMonoidAlgebra.single lam (1 : ℤ)) • G0.mk (FGGradedMod.self (lamGradingA (r := r) I))))) =
       diagAlg r N d (AddMonoidAlgebra.single lam (1 : ℤ))
     rw [G0.regradeHom_smul, regradeHom_self, map_smul, castEquiv_self,
-      AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single, G0.single_smul_mk]
+      mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single, G0.single_smul_mk]
     dsimp only [domRkTriv, diagAlg]
-    rw [G0.lift_mk, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
+    rw [G0.lift_mk, mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
     ext g
     rw [domMkRk_coeff, AddMonoidAlgebra.coeff_single]
     unfold domDegRank
@@ -29327,7 +29306,7 @@ private lemma domRkGen_smul_self {q d N r : ℕ} {k : Type u} [Field k]
       Module.compHom _ eLocK.symm.toRingHom
     by_cases hg : g = diagHom r N d lam
     · subst hg
-      rw [Finsupp.single_eq_same]
+      rw [single_eq_same]
       norm_cast
       let eN : domPieceSubmod r I ((FGGradedMod.self G_triv).shift (diagHom r N d lam)) (diagHom r N d lam) ≃ₗ[A] A :=
         { toFun := fun x => x.1
@@ -29339,7 +29318,7 @@ private lemma domRkGen_smul_self {q d N r : ℕ} {k : Type u} [Field k]
           map_add' := fun _ _ => rfl
           map_smul' := fun _ _ => rfl }
       exact locMod_finrank_eq_one_of_equiv S_P eLocK eN
-    · rw [Finsupp.single_eq_of_ne hg]
+    · rw [single_eq_of_ne hg]
       norm_cast
       have hsub : Subsingleton (LocalizedModule S_P (domPieceSubmod r I ((FGGradedMod.self G_triv).shift (diagHom r N d lam)) g)) := ⟨fun x y => by
         induction x using LocalizedModule.induction_on with | h a₁ u₁ =>
@@ -29369,7 +29348,7 @@ private lemma domRkGen_tor {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed k
     castEquiv_mem_torsion _ (regradeHom_mem_torsion (lamGradingA (r := r) I) (diagHom r N d) hx)
   change domRkTriv r I (G0.castEquiv (lamGradingA_restrict_diag I) (G0.regradeHom (diagHom r N d) x)) = 0
   rw [G0.torsionSubmodule] at htriv_tor
-  refine Submodule.span_induction (p := fun z _ => domRkTriv r I z = 0) ?_ (map_zero _)
+  refine span_induction (p := fun z _ => domRkTriv r I z = 0) ?_ (map_zero _)
     (fun a b _ _ ha hb => by rw [map_add, ha, hb, add_zero])
     (fun c a _ ha => by
       induction c using AddMonoidAlgebra.induction_on with
@@ -29444,26 +29423,26 @@ private noncomputable def domAmbGrad {q d N : ℕ} (r : ℕ) {k : Type u} [Field
       (∑ a' : StateIdx r N d, (G_B.comp (v a')).sum fun μ bμ =>
           Finsupp.single (μ - stateWt a') (Pi.single a' bμ)) lam a =
         G_B.comp (v a) (lam + stateWt a) := fun v lam a => by
-    rw [Finsupp.finsetSum_apply, Finset.sum_apply, Finset.sum_eq_single a]
-    · rw [Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_apply]
+    rw [finsetSum_apply, Finset.sum_apply, sum_eq_single a]
+    · rw [Finsupp.sum, finsetSum_apply, Finset.sum_apply]
       by_cases hμ : lam + stateWt a ∈ (G_B.comp (v a)).support
-      · rw [Finset.sum_eq_single (lam + stateWt a)]
+      · rw [sum_eq_single (lam + stateWt a)]
         · simp [add_sub_cancel_right]
         · intro μ _ hne
           have hne' : lam ≠ μ - stateWt a := fun heq => hne (eq_add_of_sub_eq heq.symm)
-          rw [Finsupp.single_eq_of_ne hne']; rfl
+          rw [single_eq_of_ne hne']; rfl
         · intro hnot; exact absurd hμ hnot
       · rw [Finsupp.notMem_support_iff.mp hμ]
-        refine Finset.sum_eq_zero fun μ hμ' => ?_
+        refine sum_eq_zero fun μ hμ' => ?_
         have hne' : lam ≠ μ - stateWt a := fun heq => hμ (eq_add_of_sub_eq heq.symm ▸ hμ')
-        rw [Finsupp.single_eq_of_ne hne']; rfl
+        rw [single_eq_of_ne hne']; rfl
     · intro a' _ hne
-      rw [Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_apply]
-      refine Finset.sum_eq_zero fun μ _ => ?_
+      rw [Finsupp.sum, finsetSum_apply, Finset.sum_apply]
+      refine sum_eq_zero fun μ _ => ?_
       by_cases hμ : μ - stateWt a' = lam
-      · rw [hμ, Finsupp.single_eq_same, Pi.single_eq_of_ne hne.symm]
-      · rw [Finsupp.single_eq_of_ne (Ne.symm hμ)]; rfl
-    · intro hnot; exact absurd (Finset.mem_univ a) hnot
+      · rw [hμ, single_eq_same, Pi.single_eq_of_ne hne.symm]
+      · rw [single_eq_of_ne (Ne.symm hμ)]; rfl
+    · intro hnot; exact absurd (mem_univ a) hnot
   exact
     { piece := fun lam =>
         { carrier := { v | ∀ a : StateIdx r N d, v a ∈ G_B.piece (lam + stateWt a) }
@@ -29479,9 +29458,9 @@ private noncomputable def domAmbGrad {q d N : ℕ} (r : ℕ) {k : Type u} [Field
               Finsupp.single (μ - stateWt a) (Pi.single a bμ)
           map_zero' := by simp
           map_add' := fun v₁ v₂ => by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Pi.add_apply, map_add, Finsupp.sum_add_index' (fun _ => by simp)
+            rw [← sum_add_distrib]
+            refine sum_congr rfl fun a _ => ?_
+            rw [Pi.add_apply, map_add, sum_add_index' (fun _ => by simp)
               (fun _ b₁ b₂ => by rw [Pi.single_add, Finsupp.single_add])] }
       comp_mem := fun v lam a => by
         show (∑ a' : StateIdx r N d, (G_B.comp (v a')).sum fun μ bμ =>
@@ -29493,8 +29472,8 @@ private noncomputable def domAmbGrad {q d N : ℕ} (r : ℕ) {k : Type u} [Field
           intro ι s F; induction s using Finset.induction_on with
           | empty => simp
           | @insert i s hi ih =>
-            rw [Finset.sum_insert hi, Finset.sum_insert hi,
-              Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
+            rw [sum_insert hi, sum_insert hi,
+              sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), ih]
         have hsum_finsupp : ∀ (f : LamGrp r N d →₀ B) (g : LamGrp r N d → B → LamGrp r N d →₀ (StateIdx r N d → B)),
             (f.sum g).sum (fun _ w => w) = f.sum (fun μ b => (g μ b).sum (fun _ w => w)) := fun f g => by
           rw [Finsupp.sum, Finsupp.sum]
@@ -29502,23 +29481,23 @@ private noncomputable def domAmbGrad {q d N : ℕ} (r : ℕ) {k : Type u} [Field
         funext a
         change ((∑ a' : StateIdx r N d, (G_B.comp (v a')).sum fun μ bμ =>
           Finsupp.single (μ - stateWt a') (Pi.single a' bμ)).sum fun _ w => w) a = v a
-        rw [hsum_finset Finset.univ (fun a' => (G_B.comp (v a')).sum fun μ bμ =>
-          Finsupp.single (μ - stateWt a') (Pi.single a' bμ)), Finset.sum_apply, Finset.sum_eq_single a]
+        rw [hsum_finset univ (fun a' => (G_B.comp (v a')).sum fun μ bμ =>
+          Finsupp.single (μ - stateWt a') (Pi.single a' bμ)), Finset.sum_apply, sum_eq_single a]
         · rw [hsum_finsupp, Finsupp.sum, Finset.sum_apply]
-          refine (Finset.sum_congr rfl fun μ _ => ?_).trans (G_B.sum_comp (v a))
-          rw [Finsupp.sum_single_index rfl, Pi.single_eq_same]
+          refine (sum_congr rfl fun μ _ => ?_).trans (G_B.sum_comp (v a))
+          rw [sum_single_index rfl, Pi.single_eq_same]
         · intro a' _ hne
           rw [hsum_finsupp, Finsupp.sum, Finset.sum_apply]
-          exact Finset.sum_eq_zero fun μ _ => by rw [Finsupp.sum_single_index rfl, Pi.single_eq_of_ne hne.symm]
-        · intro hnot; exact absurd (Finset.mem_univ a) hnot
+          exact sum_eq_zero fun μ _ => by rw [sum_single_index rfl, Pi.single_eq_of_ne hne.symm]
+        · intro hnot; exact absurd (mem_univ a) hnot
       comp_of_mem := fun {lam} v hv => by
         ext μ a
         show (∑ a' : StateIdx r N d, (G_B.comp (v a')).sum fun ν bν =>
           Finsupp.single (ν - stateWt a') (Pi.single a' bν)) μ a = (Finsupp.single lam v μ) a
         rw [hcomp_eval v μ a]
         by_cases hμlam : μ = lam
-        · subst hμlam; rw [Finsupp.single_eq_same, G_B.comp_self_of_mem (hv a)]
-        · rw [Finsupp.single_eq_of_ne hμlam,
+        · subst hμlam; rw [single_eq_same, G_B.comp_self_of_mem (hv a)]
+        · rw [single_eq_of_ne hμlam,
             G_B.comp_ne_of_mem (hv a) (fun heq => hμlam (add_right_cancel heq.symm)), Pi.zero_apply] }
 private lemma domLatticeSub_isHomog {q d N r : ℕ} {k : Type u} [Field k] [IsAlgClosed k]
     (I : IncidenceSetup q d N k)
@@ -29555,8 +29534,8 @@ private lemma domLatticeSub_isHomog {q d N r : ℕ} {k : Type u} [Field k] [IsAl
         funext a
         rw [Finset.sum_apply]
         have hsum_v := congrFun (ambGrad.sum_comp v) a
-        conv_lhs => rw [← hsum_v, Finsupp.sum, Finset.sum_apply, map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun μ _ => ?_
+        conv_lhs => rw [← hsum_v, Finsupp.sum, Finset.sum_apply, map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun μ _ => ?_
         have hcomp_mem : ambGrad.comp v μ a ∈ G_B.piece (μ + stateWt a) := ambGrad.comp_mem v μ a
         have htf : torusDomField I t (algebraMap B K (ambGrad.comp v μ a)) =
             algebraMap B K (torusDomRing I t (ambGrad.comp v μ a)) :=
@@ -29573,7 +29552,7 @@ private lemma domLatticeSub_isHomog {q d N r : ℕ} {k : Type u} [Field k] [IsAl
       have hq0 : U_K.mkQ (∑ μ ∈ S, algebraMap k K (torusChar μ t) • (fun a => algebraMap B K (ambGrad.comp v μ a))) = 0 :=
         (Submodule.Quotient.mk_eq_zero U_K).mpr hv_t
       rw [map_sum] at hq0
-      refine (Finset.sum_congr rfl fun μ _ => ?_).trans hq0
+      refine (sum_congr rfl fun μ _ => ?_).trans hq0
       rw [LinearMap.map_smul, IsScalarTower.algebraMap_smul (R := k) K]
     have h0 := torus_character_separation (V := (StateIdx r N d → K) ⧸ U_K) S
       (fun μ => U_K.mkQ (fun a => algebraMap B K (ambGrad.comp v μ a))) hsum lam hlam
@@ -29600,7 +29579,7 @@ private noncomputable def domLatticeMA {q d N r : ℕ} {k : Type u} [Field k] [I
       obtain ⟨s, hs⟩ := @Module.Finite.fg_top (DomRingR r I) M_sub _ _ _ hM_fin_B
       refine ⟨⟨s, ?_⟩⟩; rw [eq_top_iff]; intro y _
       have hy : y ∈ Submodule.span (DomRingR r I) (s : Set M_sub) := hs.symm ▸ Submodule.mem_top
-      refine Submodule.span_induction (fun z hz => Submodule.subset_span hz) (Submodule.zero_mem _)
+      refine span_induction (fun z hz => Submodule.subset_span hz) (Submodule.zero_mem _)
         (fun a b _ _ ha hb => Submodule.add_mem _ ha hb) (fun b a _ ha => ?_) hy
       obtain ⟨a₀, rfl⟩ := domQuotMap_surjective I b
       exact Submodule.smul_mem _ a₀ ha
@@ -29667,7 +29646,7 @@ private lemma domRkGen_latticeMA {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
       have hwt := hf mon 0 (by simpa [GradedRingData.trivial] using hmon)
       rw [zero_add] at hwt
       rw [← hwt, Finsupp.sum, map_sum]
-      exact Finset.sum_eq_zero fun p _ => by rw [map_zsmul, diagHom_wtLam p, smul_zero]
+      exact sum_eq_zero fun p _ => by rw [map_zsmul, diagHom_wtLam p, smul_zero]
     rw [map_add, diagHom_stateWt] at hdiag0
     funext β
     have := congrFun hdiag0 β
@@ -29681,7 +29660,7 @@ private lemma domRkGen_latticeMA {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
   let _ : Module K (LocalizedModule S_P (domPieceSubmod r I M_triv g)) := Module.compHom _ eLocK.symm.toRingHom
   by_cases hg : g = fun _ : BlkIdx r N => (-1 : ℤ)
   · subst hg
-    rw [Finsupp.single_eq_same, smul_eq_mul, mul_one]
+    rw [single_eq_same, smul_eq_mul, mul_one]
     norm_cast
     let _ : Module A M_sub := Module.compHom M_sub πAB
     let eN : domPieceSubmod r I M_triv (fun _ => -1) ≃ₗ[A] M_sub :=
@@ -29694,7 +29673,7 @@ private lemma domRkGen_latticeMA {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
     exact locMod_finrank_eq_of_lattice πAB (domQuotMap_surjective I) S_P
       (fun a => by change a ∉ RingHom.ker πAB ↔ πAB a ≠ 0; simp [RingHom.mem_ker])
       eLocK (domLocEquiv_algebraMap I) U_K M_sub (fun _ => Iff.rfl) eN
-  · rw [Finsupp.single_eq_of_ne hg, smul_zero]
+  · rw [single_eq_of_ne hg, smul_zero]
     norm_cast
     have hsub : Subsingleton (LocalizedModule S_P (domPieceSubmod r I M_triv g)) := ⟨fun x y => by
       induction x using LocalizedModule.induction_on with | h v₁ u₁ =>
@@ -29720,7 +29699,7 @@ private lemma transferEquiv_apply_mk {Γ : Type} [AddCommGroup Γ] {R S : Type u
                  refine ⟨⟨s, ?_⟩⟩
                  rw [eq_top_iff]; intro x _
                  have hx : x ∈ Submodule.span R (s : Set M.carrier) := hs.symm ▸ Submodule.mem_top
-                 refine Submodule.span_induction (fun y hy => Submodule.subset_span hy) (Submodule.zero_mem _)
+                 refine span_induction (fun y hy => Submodule.subset_span hy) (Submodule.zero_mem _)
                    (fun a b _ _ ha hb => Submodule.add_mem _ ha hb) (fun r y _ hy => by
                      have : r • y = (e r) • y := by change r • y = e.symm (e r) • y; rw [e.symm_apply_apply]
                      rw [this]; exact Submodule.smul_mem _ (e r) hy) hx
@@ -29736,7 +29715,7 @@ private lemma transferEquiv_apply_mk {Γ : Type} [AddCommGroup Γ] {R S : Type u
         refine ⟨⟨s, ?_⟩⟩
         rw [eq_top_iff]; intro x _
         have hx : x ∈ Submodule.span R (s : Set N.carrier) := hs.symm ▸ Submodule.mem_top
-        refine Submodule.span_induction (fun y hy => Submodule.subset_span hy) (Submodule.zero_mem _)
+        refine span_induction (fun y hy => Submodule.subset_span hy) (Submodule.zero_mem _)
           (fun a b _ _ ha hb => Submodule.add_mem _ ha hb) (fun r y _ hy => by
             have : r • y = (e r) • y := by change r • y = e.symm (e r) • y; rw [e.symm_apply_apply]
             rw [this]; exact Submodule.smul_mem _ (e r) hy) hx
@@ -29791,7 +29770,7 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
       conv_lhs => rw [← rotA.apply_symm_apply a, ← hsum, Finsupp.sum, map_sum]
     rw [G_A.mem_piece_iff]; intro ν hν
     have hcomp_a := congrArg (fun z => G_A.comp z ((rotLam β).symm ν)) happly
-    rw [map_sum, Finsupp.finsetSum_apply] at hcomp_a
+    rw [map_sum, finsetSum_apply] at hcomp_a
     have hterm : ∀ μ' ∈ (G_A.comp (rotA.symm a)).support,
         G_A.comp (rotA (G_A.comp (rotA.symm a) μ')) ((rotLam β).symm ν) =
           if μ' = ν then rotA (G_A.comp (rotA.symm a) ν) else 0 := fun μ' _ => by
@@ -29799,12 +29778,12 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
       by_cases heq : μ' = ν
       · subst heq; rw [if_pos rfl, G_A.comp_self_of_mem hm']
       · rw [if_neg heq, G_A.comp_ne_of_mem hm' fun h => heq ((rotLam β).symm.injective h)]
-    rw [Finset.sum_congr rfl hterm] at hcomp_a
+    rw [sum_congr rfl hterm] at hcomp_a
     have hlhs0 : G_A.comp a ((rotLam β).symm ν) = 0 :=
       G_A.comp_ne_of_mem ha fun h => hν (by rw [h, AddEquiv.apply_symm_apply])
     rw [hlhs0] at hcomp_a
     by_cases hν_supp : ν ∈ (G_A.comp (rotA.symm a)).support
-    · rw [Finset.sum_eq_single ν] at hcomp_a
+    · rw [sum_eq_single ν] at hcomp_a
       · simp only [↓reduceIte] at hcomp_a
         exact rotA.injective (hcomp_a.symm.trans (map_zero rotA).symm)
       · intro μ' _ hne; simp [hne]
@@ -29819,27 +29798,27 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
         have hcomp_t : (G_A.transfer rotA).comp a = Finsupp.single (rotLam β lam) a := by
           ext μ
           by_cases hμ : μ = rotLam β lam
-          · subst hμ; rw [Finsupp.single_eq_same]
+          · subst hμ; rw [single_eq_same]
             have hsum := (G_A.transfer rotA).sum_comp a
             conv_rhs => rw [← hsum, Finsupp.sum]
             by_cases hm : rotLam β lam ∈ ((G_A.transfer rotA).comp a).support
-            · rw [Finset.sum_eq_single (rotLam β lam)]
+            · rw [sum_eq_single (rotLam β lam)]
               · intro μ' hμ' hne
                 exfalso
                 have h1 : (rotLam β).symm μ' = lam := ha μ' (Finsupp.mem_support_iff.mp hμ')
                 exact hne ((rotLam β).symm.injective (h1.trans (AddEquiv.symm_apply_apply _ lam).symm))
               · intro hnot; exact absurd hm hnot
             · rw [Finsupp.notMem_support_iff.mp hm]; symm
-              refine Finset.sum_eq_zero fun μ' hμ' => ?_
+              refine sum_eq_zero fun μ' hμ' => ?_
               exfalso
               have h1 : (rotLam β).symm μ' = lam := ha μ' (Finsupp.mem_support_iff.mp hμ')
               exact hm (((rotLam β).symm.injective (h1.trans (AddEquiv.symm_apply_apply _ lam).symm)) ▸ hμ')
-          · rw [Finsupp.single_eq_of_ne hμ]
+          · rw [single_eq_of_ne hμ]
             by_contra hne
             have h1 : (rotLam β).symm μ = lam := ha μ hne
             exact hμ ((rotLam β).symm.injective (h1.trans (AddEquiv.symm_apply_apply _ lam).symm))
         have ha_t : a ∈ (G_A.transfer rotA).piece (rotLam β lam) := by
-          rw [(G_A.transfer rotA).mem_piece_iff]; intro μ hne; rw [hcomp_t, Finsupp.single_eq_of_ne hne]
+          rw [(G_A.transfer rotA).mem_piece_iff]; intro μ hne; rw [hcomp_t, single_eq_of_ne hne]
         rcases ha_t with ⟨x, hx, rfl⟩
         have h1 := hrotA_piece (rotLam β lam) x hx
         rwa [AddEquiv.symm_apply_apply] at h1
@@ -29852,7 +29831,7 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
     have hcomp : ((G_A.transfer rotA).restrict (rotLam β).symm.toAddMonoidHom).comp = G_A.comp := by
       ext a lam
       have hsum := ((G_A.transfer rotA).restrict (rotLam β).symm.toAddMonoidHom).sum_comp a
-      conv_rhs => rw [← hsum, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+      conv_rhs => rw [← hsum, Finsupp.sum, map_sum, finsetSum_apply]
       have hterm : ∀ μ, G_A.comp (((G_A.transfer rotA).restrict (rotLam β).symm.toAddMonoidHom).comp a μ) lam =
           if μ = lam then ((G_A.transfer rotA).restrict (rotLam β).symm.toAddMonoidHom).comp a μ else 0 := fun μ => by
         have hmem := (hpiece μ) ▸ ((G_A.transfer rotA).restrict (rotLam β).symm.toAddMonoidHom).comp_mem a μ
@@ -29861,12 +29840,12 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
         · rw [if_neg hμ, G_A.comp_ne_of_mem hmem hμ]
       simp_rw [hterm]
       by_cases hlam : lam ∈ (((G_A.transfer rotA).restrict (rotLam β).symm.toAddMonoidHom).comp a).support
-      · rw [Finset.sum_eq_single lam]
+      · rw [sum_eq_single lam]
         · simp
         · intro μ _ hne; simp [hne]
         · intro hnot; exact absurd hlam hnot
       · rw [Finsupp.notMem_support_iff.mp hlam]; symm
-        refine Finset.sum_eq_zero fun μ hμ => by simp [show μ ≠ lam from fun heq => hlam (heq ▸ hμ)]
+        refine sum_eq_zero fun μ hμ => by simp [show μ ≠ lam from fun heq => hlam (heq ▸ hμ)]
     exact gradedRingData_ext hpiece hcomp
   let rotG0 : G0 G_A →+ G0 G_A :=
     (G0.castEquiv hGA_rot).toAddMonoidHom.comp
@@ -29897,7 +29876,7 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
     intro x hx
     refine castEquiv_mem_torsion hGA_rot (regradeHom_mem_torsion _ _ ?_)
     rw [G0.torsionSubmodule] at hx
-    refine Submodule.span_induction
+    refine span_induction
       (p := fun z _ => G0.transferEquiv rotA z ∈ G0.torsionSubmodule (G_A.transfer rotA) (badAllIdealA r I))
       ?_ (by rw [map_zero]; exact Submodule.zero_mem _)
       (fun a b _ _ ha hb => by rw [map_add]; exact Submodule.add_mem _ ha hb)
@@ -30121,14 +30100,14 @@ private lemma domLattice_rot_inv {q d N r : ℕ} {k : Type u} [Field k] [IsAlgCl
       · rw [if_neg hνb]; exact Ideal.subset_span ⟨(b, a), rfl⟩
     intro x hx
     unfold J_N at hx ⊢
-    refine Submodule.iSup_induction (motive := fun y => rotAlg β y ∈ ⨆ ν : Fin r, (famAugLam ν) ^ (N + 1))
+    refine iSup_induction (motive := fun y => rotAlg β y ∈ ⨆ ν : Fin r, (famAugLam ν) ^ (N + 1))
       _ hx ?_ (by rw [map_zero]; exact Ideal.zero_mem _) (fun a b ha hb => by rw [map_add]; exact Ideal.add_mem _ ha hb)
     intro ν y hy
     have hpow : rotAlg β y ∈ (famAugLam ν) ^ (N + 1) := by
       have := Ideal.pow_right_mono (hfam ν) (N + 1)
       rw [← Ideal.map_pow] at this
-      exact this (Ideal.mem_map_of_mem _ hy)
-    exact Submodule.mem_iSup_of_mem ν hpow
+      exact this (mem_map_of_mem _ hy)
+    exact mem_iSup_of_mem ν hpow
   have h1 := hrotAlg_JN _ hsymm_mem
   rw [map_sub, RingEquiv.apply_symm_apply] at h1
   have hneg := Submodule.neg_mem (J_N r N d) h1
@@ -30353,7 +30332,7 @@ lemma qBinom_mul_prod {k : Type*} [CommRing k] (ω : k) :
           have h0 : a - (j + 1) + 0 + 1 = a - j := by omega
           rw [h0, mul_comm]
           congr 1
-          refine Finset.prod_congr rfl fun i _ => ?_
+          refine prod_congr rfl fun i _ => ?_
           have hi : a - (j + 1) + (i + 1) + 1 = a - j + i + 1 := by omega
           rw [hi]
         have hrhs : ∏ i ∈ Finset.range (j + 1), (1 - ω ^ (a + 1 - (j + 1) + i + 1)) =
@@ -30362,7 +30341,7 @@ lemma qBinom_mul_prod {k : Type*} [CommRing k] (ω : k) :
           have hlast : a + 1 - (j + 1) + j + 1 = a + 1 := by omega
           rw [hlast]
           congr 1
-          refine Finset.prod_congr rfl fun i _ => ?_
+          refine prod_congr rfl fun i _ => ?_
           have hi : a + 1 - (j + 1) + i + 1 = a - j + i + 1 := by omega
           rw [hi]
         rw [hshift, hrhs, ← mul_assoc, ← add_mul]
@@ -30375,7 +30354,7 @@ lemma qBinom_mul_prod {k : Type*} [CommRing k] (ω : k) :
       · have hjeq : j = a := by omega
         subst hjeq
         rw [qBinom_self, mul_one]
-        refine Finset.prod_congr rfl fun i _ => ?_
+        refine prod_congr rfl fun i _ => ?_
         have hi : j + 1 - (j + 1) + i + 1 = i + 1 := by omega
         rw [hi]
 lemma skew_add_pow_expansion {k R : Type*} [CommRing k] [Ring R] [Algebra k R]
@@ -30392,7 +30371,7 @@ lemma skew_add_pow_expansion {k R : Type*} [CommRing k] [Ring R] [Algebra k R]
   induction a with
   | zero => simp [qBinom]
   | succ a ih =>
-    rw [pow_succ, ih, Finset.sum_mul, Finset.sum_congr rfl fun j _ => mul_add _ _ _, Finset.sum_add_distrib]
+    rw [pow_succ, ih, sum_mul, sum_congr rfl fun j _ => mul_add _ _ _, sum_add_distrib]
     have hA : ∀ j ∈ Finset.range (a + 1),
         (qBinom ω a j • (A ^ (a - j) * B ^ j)) * A =
           (ω ^ j * qBinom ω a j) • (A ^ (a + 1 - j) * B ^ j) := fun j hj => by
@@ -30403,7 +30382,7 @@ lemma skew_add_pow_expansion {k R : Type*} [CommRing k] [Ring R] [Algebra k R]
         (qBinom ω a j • (A ^ (a - j) * B ^ j)) * B =
           qBinom ω a j • (A ^ (a - j) * B ^ (j + 1)) := fun j _ => by
       rw [Algebra.smul_mul_assoc, mul_assoc, ← pow_succ]
-    rw [Finset.sum_congr rfl hA, Finset.sum_congr rfl hB]
+    rw [sum_congr rfl hA, sum_congr rfl hB]
     rw [Finset.sum_range_succ' _ (a + 1)]
     have h0_rhs : qBinom ω (a + 1) 0 • (A ^ (a + 1 - 0) * B ^ 0) =
         (ω ^ 0 * qBinom ω a 0) • (A ^ (a + 1 - 0) * B ^ 0) := by
@@ -30413,7 +30392,7 @@ lemma skew_add_pow_expansion {k R : Type*} [CommRing k] [Ring R] [Algebra k R]
         ∑ k ∈ Finset.range (a + 1), qBinom ω a k • (A ^ (a - k) * B ^ (k + 1)) =
         ∑ k ∈ Finset.range (a + 1),
           (ω ^ (k + 1) * qBinom ω a (k + 1) + qBinom ω a k) • (A ^ (a + 1 - (k + 1)) * B ^ (k + 1)) := by
-      rw [Finset.sum_range_succ _ a, Finset.sum_range_succ _ a]
+      rw [sum_range_succ _ a, sum_range_succ _ a]
       have htop : qBinom ω a (a + 1) = 0 := qBinom_eq_zero_of_lt ω a (a + 1) (Nat.lt_succ_self a)
       rw [htop, mul_zero, zero_add]
       have hmerge : ∀ k ∈ Finset.range a,
@@ -30421,7 +30400,7 @@ lemma skew_add_pow_expansion {k R : Type*} [CommRing k] [Ring R] [Algebra k R]
             qBinom ω a k • (A ^ (a - k) * B ^ (k + 1)) =
           (ω ^ (k + 1) * qBinom ω a (k + 1) + qBinom ω a k) • (A ^ (a + 1 - (k + 1)) * B ^ (k + 1)) := fun k _ => by
         rw [Nat.succ_sub_succ, add_smul]
-      rw [← add_assoc, ← Finset.sum_add_distrib, Finset.sum_congr rfl hmerge, Nat.succ_sub_succ]
+      rw [← add_assoc, ← sum_add_distrib, sum_congr rfl hmerge, Nat.succ_sub_succ]
     calc (∑ k ∈ Finset.range a, (ω ^ (k + 1) * qBinom ω a (k + 1)) • (A ^ (a + 1 - (k + 1)) * B ^ (k + 1)) +
             (ω ^ 0 * qBinom ω a 0) • (A ^ (a + 1 - 0) * B ^ 0)) +
           ∑ k ∈ Finset.range (a + 1), qBinom ω a k • (A ^ (a - k) * B ^ (k + 1))
@@ -30438,7 +30417,7 @@ lemma commute_add_pow_prime_pow {k R : Type*} [Field k] [Ring R] [Algebra k R]
     rw [huv.add_pow p]
     have hsplit : p = (p - 1) + 1 := (Nat.sub_add_cancel hp.one_le).symm
     have hmid : ∑ i ∈ Finset.range (p - 1), U ^ (i + 1) * V ^ (p - (i + 1)) * ↑(p.choose (i + 1)) = 0 := by
-      refine Finset.sum_eq_zero fun i hi => ?_
+      refine sum_eq_zero fun i hi => ?_
       have hi1 : 0 < i + 1 := Nat.succ_pos i
       have hi2 : i + 1 < p := by have := Finset.mem_range.mp hi; have := hp.two_le; omega
       have hdvd : p ∣ p.choose (i + 1) := by
@@ -30450,7 +30429,7 @@ lemma commute_add_pow_prime_pow {k R : Type*} [Field k] [Ring R] [Algebra k R]
       have hcast0 : (p.choose (i + 1) : R) = 0 := by
         rw [← map_natCast (algebraMap k R), (CharP.cast_eq_zero_iff k p _).mpr hdvd, map_zero]
       rw [hcast0, mul_zero]
-    rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one, mul_one]
+    rw [sum_range_succ, Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one, mul_one]
     conv_lhs => rw [hsplit, Finset.sum_range_succ']
     rw [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one,
       ← hsplit, hmid, zero_add, add_comm]
@@ -30465,9 +30444,9 @@ theorem lem_skew {k R : Type*} [Field k] [Ring R] [Algebra k R]
     {A B : R} (hskew : B * A = ω • (A * B)) :
     (A + B) ^ d = A ^ d + B ^ d := by
   have hpow_m : (A + B) ^ m = A ^ m + B ^ m := by
-    rw [skew_add_pow_expansion hskew m, Finset.sum_range_succ]
+    rw [skew_add_pow_expansion hskew m, sum_range_succ]
     have hmid : ∑ j ∈ Finset.range (m - 1), qBinom ω m (j + 1) • (A ^ (m - (j + 1)) * B ^ (j + 1)) = 0 := by
-      refine Finset.sum_eq_zero fun j hj => ?_
+      refine sum_eq_zero fun j hj => ?_
       have hj_lt : j + 1 < m := by have := Finset.mem_range.mp hj; omega
       have hmul := qBinom_mul_prod ω m (j + 1) (le_of_lt hj_lt)
       have hrhs0 : ∏ i ∈ Finset.range (j + 1), (1 - ω ^ (m - (j + 1) + i + 1)) = 0 := by
@@ -30567,12 +30546,6 @@ lemma rotDomField_ellCoord (I : IncidenceSetup q d N k) (β : BlkIdx r N)
     (Ideal.Quotient.mk (mainPrimeR r I) (rotPolyAut β ζ (MvPolynomial.X v))) = _
   rw [rotPolyAut_X, map_mul, map_mul]
   rfl
-noncomputable def clockMat (I : IncidenceSetup q d N k) (β : BlkIdx r N) :
-    Matrix (StateIdx r N d) (StateIdx r N d) (DomFieldR r I) :=
-  Matrix.diagonal fun a => algebraMap k (DomFieldR r I) ((skewClock I) ^ (a β).1)
-noncomputable def shiftMat (I : IncidenceSetup q d N k) (β : BlkIdx r N) (i : Fin q) :
-    Matrix (StateIdx r N d) (StateIdx r N d) (DomFieldR r I) :=
-  Matrix.of fun a a' => if a = rotStateNext β a' then ellCoord I (β.1, β.2, a' β, i) else 0
 noncomputable def blockMat (I : IncidenceSetup q d N k) (β : BlkIdx r N) (i : Fin q) :
     Matrix (StateIdx r N d) (StateIdx r N d) (DomFieldR r I) :=
   Matrix.of fun a a' =>
@@ -30593,7 +30566,7 @@ lemma blockMat_mul_apply (I : IncidenceSetup q d N k) (β β' : BlkIdx r N) (i j
         (ellCoord I (β.1, β.2, (rotStateNext β' a') β, i) * ellCoord I (β'.1, β'.2, a' β', j))
       else 0 := by
   classical
-  rw [Matrix.mul_apply, Finset.sum_eq_single (rotStateNext β' a')]
+  rw [Matrix.mul_apply, sum_eq_single (rotStateNext β' a')]
   · unfold blockMat
     simp only [Matrix.of_apply, ↓reduceIte]
     by_cases ha : a = rotStateNext β (rotStateNext β' a')
@@ -30601,7 +30574,7 @@ lemma blockMat_mul_apply (I : IncidenceSetup q d N k) (β β' : BlkIdx r N) (i j
     · simp [ha]
   · intro mid _ hne
     unfold blockMat; simp only [Matrix.of_apply, hne, ↓reduceIte, mul_zero]
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+  · intro hnot; exact absurd (mem_univ _) hnot
 lemma rotStateNext_comm {r N d : ℕ} (β β' : BlkIdx r N) (a : StateIdx r N d) :
     rotStateNext β (rotStateNext β' a) = rotStateNext β' (rotStateNext β a) := by
   funext γ; unfold rotStateNext
@@ -30630,20 +30603,20 @@ lemma blockMat_skew_same_fam (I : IncidenceSetup q d N k) (ν : Fin r) {b b' : F
       simp [rotStateNext, hx1, hx2]
     have hprod_b : (∏ b₁ : Fin N, if b₁ < b then (skewClock I) ^ ((rotStateNext (ν, b) (rotStateNext (ν, b') a')) (ν, b₁)).1 else 1) =
         ∏ b₁ : Fin N, if b₁ < b then (skewClock I) ^ ((rotStateNext (ν, b) a') (ν, b₁)).1 else 1 := by
-      refine Finset.prod_congr rfl fun x _ => ?_
+      refine prod_congr rfl fun x _ => ?_
       split_ifs with hx
       · have hx1 : (ν, x) ≠ (ν, b) := fun h => ne_of_lt hx (congrArg Prod.snd h)
         rw [ha_b x hx]; simp [rotStateNext, hx1]
       · rfl
     have hprod_b' : (∏ b₂ : Fin N, if b₂ < b' then (skewClock I) ^ ((rotStateNext (ν, b) (rotStateNext (ν, b') a')) (ν, b₂)).1 else 1) =
         skewClock I * ∏ b₂ : Fin N, if b₂ < b' then (skewClock I) ^ ((rotStateNext (ν, b') a') (ν, b₂)).1 else 1 := by
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ b), ← Finset.mul_prod_erase _ _ (Finset.mem_univ b)]
+      rw [← Finset.mul_prod_erase _ _ (mem_univ b), ← Finset.mul_prod_erase _ _ (mem_univ b)]
       simp only [hbb', ↓reduceIte]
-      have hother : ∏ x ∈ Finset.univ.erase b,
+      have hother : ∏ x ∈ univ.erase b,
             (if x < b' then (skewClock I) ^ ((rotStateNext (ν, b) (rotStateNext (ν, b') a')) (ν, x)).1 else 1) =
-          ∏ x ∈ Finset.univ.erase b,
+          ∏ x ∈ univ.erase b,
             (if x < b' then (skewClock I) ^ ((rotStateNext (ν, b') a') (ν, x)).1 else 1) := by
-        refine Finset.prod_congr rfl fun x hx => ?_
+        refine prod_congr rfl fun x hx => ?_
         have hxb : (ν, x) ≠ (ν, b) := fun h => (Finset.mem_erase.mp hx).1 (congrArg Prod.snd h)
         simp [rotStateNext, hxb]
       rw [hother, ← mul_assoc]
@@ -30710,8 +30683,8 @@ noncomputable def DivAlg (I : IncidenceSetup q d N k) :
      fun β a a' => by simp [Matrix.neg_apply, map_neg, hA.2 β a a']⟩
   mul_mem' := fun {A B} hA hB => by
     refine ⟨fun t a a' => ?_, fun β a a' => ?_⟩
-    · simp only [Matrix.mul_apply, map_sum, map_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun mid _ => ?_
+    · simp only [Matrix.mul_apply, map_sum, map_mul, mul_sum]
+      refine sum_congr rfl fun mid _ => ?_
       rw [hA.1 t a mid, hB.1 t mid a']
       have hcancel : algebraMap k (DomFieldR r I) (torusChar (stateWt a) t * (torusChar (stateWt mid) t)⁻¹) *
           algebraMap k (DomFieldR r I) (torusChar (stateWt mid) t * (torusChar (stateWt a') t)⁻¹) =
@@ -30754,8 +30727,8 @@ noncomputable instance instDivisionRingDivAlg (I : IncidenceSetup q d N k) :
           algebraMap k (DomFieldR r I) (torusChar (stateWt a) t) *
             ∑ a' : StateIdx r N d, A a a' * ((algebraMap k (DomFieldR r I) (∏ β : BlkIdx r N, (t (β.1, β.2, a' β) : k)))⁻¹ *
               torusDomField I t (v a')) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a' _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun a' _ => ?_
         rw [hA_tor t a a', map_mul, map_inv₀, torusChar_stateWt, torusChar_stateWt]; ring
       rw [hfactor] at hmap0
       exact (mul_eq_zero.mp hmap0).resolve_left (by
@@ -30788,7 +30761,7 @@ noncomputable instance instDivisionRingDivAlg (I : IncidenceSetup q d N k) :
         change (Matrix.mulVecLin A (Pi.single a' 1)) a = 0 at h0
         rw [Matrix.zero_apply]
         simpa only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
-          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] using h0
+          Finset.sum_ite_eq', mem_univ, ↓reduceIte] using h0
       have hlt := Submodule.finrank_lt hne_top
       rw [Module.finrank_pi, Fintype.card_fun, Fintype.card_fin, Fintype.card_prod,
         Fintype.card_fin, Fintype.card_fin, mul_comm r N] at hlt
@@ -30820,8 +30793,8 @@ noncomputable instance instDivisionRingDivAlg (I : IncidenceSetup q d N k) :
           rw [Matrix.mul_apply]
           have hsum : ∑ mid : StateIdx r N d, B2 x mid * At mid y =
               algebraMap k (DomFieldR r I) (torusChar (stateWt x) t * (torusChar (stateWt y) t)⁻¹) * (Ainv * A) x y := by
-            rw [Matrix.mul_apply, Finset.mul_sum]
-            refine Finset.sum_congr rfl fun mid _ => ?_
+            rw [Matrix.mul_apply, mul_sum]
+            refine sum_congr rfl fun mid _ => ?_
             dsimp only [B2, At, Matrix.of_apply, Matrix.map_apply]
             rw [hA_tor t mid y]
             have hcancel : algebraMap k (DomFieldR r I) (torusChar (stateWt x) t * (torusChar (stateWt mid) t)⁻¹) *
@@ -30900,13 +30873,13 @@ lemma blockMat_mem_divAlg (I : IncidenceSetup q d N k) (β : BlkIdx r N) (i : Fi
     · simp only [ha, ↓reduceIte, map_mul, AlgEquiv.commutes, torusDomField_ellCoord, torusChar_wtLam]
       have hratio : torusChar (stateWt (rotStateNext β a')) t * (torusChar (stateWt a') t)⁻¹ =
           (t (β.1, β.2, nextFin (a' β)) : k) * ((t (β.1, β.2, a' β) : k))⁻¹ := by
-        rw [torusChar_stateWt, torusChar_stateWt, ← Finset.mul_prod_erase _ _ (Finset.mem_univ β),
-          ← Finset.mul_prod_erase _ _ (Finset.mem_univ β)]
-        have hsame : ∏ γ ∈ Finset.univ.erase β, (t (γ.1, γ.2, (rotStateNext β a') γ) : k) =
-            ∏ γ ∈ Finset.univ.erase β, (t (γ.1, γ.2, a' γ) : k) :=
-          Finset.prod_congr rfl fun γ hγ => by simp [rotStateNext, (Finset.mem_erase.mp hγ).1]
+        rw [torusChar_stateWt, torusChar_stateWt, ← Finset.mul_prod_erase _ _ (mem_univ β),
+          ← Finset.mul_prod_erase _ _ (mem_univ β)]
+        have hsame : ∏ γ ∈ univ.erase β, (t (γ.1, γ.2, (rotStateNext β a') γ) : k) =
+            ∏ γ ∈ univ.erase β, (t (γ.1, γ.2, a' γ) : k) :=
+          prod_congr rfl fun γ hγ => by simp [rotStateNext, (Finset.mem_erase.mp hγ).1]
         rw [hsame]; simp only [rotStateNext, ↓reduceIte]
-        have hne : (∏ γ ∈ Finset.univ.erase β, (t (γ.1, γ.2, a' γ) : k)) ≠ 0 :=
+        have hne : (∏ γ ∈ univ.erase β, (t (γ.1, γ.2, a' γ) : k)) ≠ 0 :=
           Finset.prod_ne_zero_iff.mpr fun _ _ => Units.ne_zero _
         field_simp
       rw [← map_mul (algebraMap k (DomFieldR r I)) (torusChar (stateWt (rotStateNext β a')) t),
@@ -30940,14 +30913,14 @@ lemma blockMat_mem_divAlg (I : IncidenceSetup q d N k) (β : BlkIdx r N) (i : Fi
         ·
           have hsc : (rotScale I β' β : k) = (skewClock I)⁻¹ := by
             unfold rotScale; simp [hlt.1.symm, hlt.2]
-          rw [hsc, ← Finset.mul_prod_erase _ _ (Finset.mem_univ β'.2),
-            ← Finset.mul_prod_erase _ _ (Finset.mem_univ β'.2)]
+          rw [hsc, ← Finset.mul_prod_erase _ _ (mem_univ β'.2),
+            ← Finset.mul_prod_erase _ _ (mem_univ β'.2)]
           simp only [hlt.2, ↓reduceIte]
-          have hother : ∏ b₁ ∈ Finset.univ.erase β'.2,
+          have hother : ∏ b₁ ∈ univ.erase β'.2,
                 (if b₁ < β.2 then (skewClock I) ^ (a (β.1, b₁)).1 else 1) =
-              ∏ b₁ ∈ Finset.univ.erase β'.2,
+              ∏ b₁ ∈ univ.erase β'.2,
                 (if b₁ < β.2 then (skewClock I) ^ ((rotStatePrev β' a) (β.1, b₁)).1 else 1) := by
-            refine Finset.prod_congr rfl fun b₁ hb₁ => ?_
+            refine prod_congr rfl fun b₁ hb₁ => ?_
             have hne : (β.1, b₁) ≠ β' := fun h => (Finset.mem_erase.mp hb₁).1 (congrArg Prod.snd h)
             simp [rotStatePrev, hne]
           rw [hother]
@@ -30966,16 +30939,16 @@ lemma blockMat_mem_divAlg (I : IncidenceSetup q d N k) (β : BlkIdx r N) (i : Fi
             rw [hnext, nextFin_prevFin, ← mul_assoc, mul_comm (skewClock I), mul_assoc,
               mul_inv_cancel₀ (skewClock_ne_zero I), mul_one]
           calc ((skewClock I) ^ (a (β.1, β'.2)).1 *
-                  ∏ x ∈ Finset.univ.erase β'.2, if x < β.2 then (skewClock I) ^ ((rotStatePrev β' a) (β.1, x)).1 else 1) *
+                  ∏ x ∈ univ.erase β'.2, if x < β.2 then (skewClock I) ^ ((rotStatePrev β' a) (β.1, x)).1 else 1) *
                 (skewClock I)⁻¹
               = ((skewClock I) ^ (a (β.1, β'.2)).1 * (skewClock I)⁻¹) *
-                  ∏ x ∈ Finset.univ.erase β'.2, if x < β.2 then (skewClock I) ^ ((rotStatePrev β' a) (β.1, x)).1 else 1 := by ring
+                  ∏ x ∈ univ.erase β'.2, if x < β.2 then (skewClock I) ^ ((rotStatePrev β' a) (β.1, x)).1 else 1 := by ring
             _ = _ := by rw [hpow_prev]
         ·
           have hsc : (rotScale I β' β : k) = 1 := by
             unfold rotScale; simp [show ¬ (β.1 = β'.1 ∧ β'.2 < β.2) from fun ⟨h1, h2⟩ => hlt ⟨h1.symm, h2⟩]
           rw [hsc, mul_one]
-          refine Finset.prod_congr rfl fun b₁ _ => ?_
+          refine prod_congr rfl fun b₁ _ => ?_
           split_ifs with hb₁
           · have hne : (β.1, b₁) ≠ β' := fun h => hlt ⟨(congrArg Prod.fst h).symm, (congrArg Prod.snd h) ▸ hb₁⟩
             simp [rotStatePrev, hne]
@@ -31050,10 +31023,10 @@ private lemma nLinearPencil_comm_of_coeffs {q : ℕ} {D : Type*} [DivisionRing D
     {a b : Fin q → D} (h : ∀ i j : Fin q, a i * b j = b j * a i) :
     nLinearPencil a * nLinearPencil b = nLinearPencil b * nLinearPencil a := by
   unfold nLinearPencil
-  rw [Finset.sum_mul, Finset.sum_mul]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [sum_mul, sum_mul]
+  simp_rw [mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
   calc nX j * nC (a j) * (nX i * nC (b i))
       = nX j * (nC (a j) * nX i) * nC (b i) := by simp only [mul_assoc]
     _ = nX j * (nX i * nC (a j)) * nC (b i) := by rw [← nX_comm_all i]
@@ -31071,10 +31044,10 @@ theorem pencilDiv_comm (I : IncidenceSetup q d N k) (ν ν' : Fin r) :
   · refine nLinearPencil_comm_of_coeffs fun i j => Subtype.ext ?_
     change pencilCoeffMat I ν i * pencilCoeffMat I ν' j = pencilCoeffMat I ν' j * pencilCoeffMat I ν i
     unfold pencilCoeffMat
-    rw [Finset.sum_mul, Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun b' _ =>
+    rw [sum_mul, sum_mul]
+    simp_rw [mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun b _ => sum_congr rfl fun b' _ =>
       blockMat_comm_diff_fam I hν b' b i j
 noncomputable def hPolyK (I : IncidenceSetup q d N k) (ν : Fin r) :
     MvPolynomial (Fin q) (DomFieldR r I) :=
@@ -31091,7 +31064,7 @@ lemma hPolyK_coeff_mem_center (I : IncidenceSetup q d N k) (ν : Fin r) (m : Fin
       toK (MvPolynomial.X (b, a, i)) = ellCoord I (ν, b, a, i) := fun b a i => by
     change algebraMap (DomRingR r I) (DomFieldR r I)
       (Ideal.Quotient.mk (mainPrimeR r I) (MvPolynomial.rename (fun p => (ν, p)) (MvPolynomial.X (b, a, i)))) = _
-    rw [MvPolynomial.rename_X]; rfl
+    rw [rename_X]; rfl
   have htor : ∀ t : SlotPos r N d → kˣ,
       MvPolynomial.map (torusDomField I t).toRingHom (hPolyK I ν) = hPolyK I ν := by
     intro t
@@ -31099,16 +31072,16 @@ lemma hPolyK_coeff_mem_center (I : IncidenceSetup q d N k) (ν : Fin r) (m : Fin
       MvPolynomial.map toK cyclicSumPoly
     unfold cyclicSumPoly
     rw [MvPolynomial.map_map, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
+    refine sum_congr rfl fun b _ => ?_
     rw [map_prod, map_prod]
     have hfac : ∀ a : Fin d,
         MvPolynomial.map ((torusDomField I t).toRingHom.comp toK) (slotLinearForm b a) =
         MvPolynomial.C (algebraMap k (DomFieldR r I) ((t (ν, b, nextFin a) : k) * ((t (ν, b, a) : k))⁻¹)) *
           MvPolynomial.map toK (slotLinearForm b a) := fun a => by
       unfold slotLinearForm
-      rw [map_sum, map_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, RingHom.comp_apply, htoK_X]
+      rw [map_sum, map_sum, mul_sum]
+      refine sum_congr rfl fun i _ => ?_
+      simp only [map_mul, map_C, map_X, RingHom.comp_apply, htoK_X]
       change MvPolynomial.C (torusDomField I t (ellCoord I (ν, b, a, i))) * MvPolynomial.X i = _
       rw [torusDomField_ellCoord, torusChar_wtLam, map_mul, map_mul, map_mul, mul_assoc]
     simp_rw [hfac]
@@ -31127,7 +31100,7 @@ lemma hPolyK_coeff_mem_center (I : IncidenceSetup q d N k) (ν : Fin r) (m : Fin
       MvPolynomial.map toK cyclicSumPoly
     unfold cyclicSumPoly
     rw [MvPolynomial.map_map, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
+    refine sum_congr rfl fun b _ => ?_
     rw [map_prod, map_prod]
     by_cases hνb : (ν, b) = β
     · have hfac : ∀ a : Fin d,
@@ -31136,9 +31109,9 @@ lemma hPolyK_coeff_mem_center (I : IncidenceSetup q d N k) (ν : Fin r) (m : Fin
           MvPolynomial.C (algebraMap k (DomFieldR r I) (rotScale I β (ν, b) : k)) *
             MvPolynomial.map toK (slotLinearForm b (prevFin a)) := fun a => by
         unfold slotLinearForm
-        rw [map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, RingHom.comp_apply, htoK_X]
+        rw [map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [map_mul, map_C, map_X, RingHom.comp_apply, htoK_X]
         change MvPolynomial.C (rotDomField I β (rotScale I β) (rotScale_pow_d I β) (ellCoord I (ν, b, a, i))) *
             MvPolynomial.X i = _
         rw [rotDomField_ellCoord, show rotVarPrev β (ν, b, a, i) = (ν, b, prevFin a, i) from by
@@ -31156,9 +31129,9 @@ lemma hPolyK_coeff_mem_center (I : IncidenceSetup q d N k) (ν : Fin r) (m : Fin
           MvPolynomial.C (algebraMap k (DomFieldR r I) (rotScale I β (ν, b) : k)) *
             MvPolynomial.map toK (slotLinearForm b a) := fun a => by
         unfold slotLinearForm
-        rw [map_sum, map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, RingHom.comp_apply, htoK_X]
+        rw [map_sum, map_sum, mul_sum]
+        refine sum_congr rfl fun i _ => ?_
+        simp only [map_mul, map_C, map_X, RingHom.comp_apply, htoK_X]
         change MvPolynomial.C (rotDomField I β (rotScale I β) (rotScale_pow_d I β) (ellCoord I (ν, b, a, i))) *
             MvPolynomial.X i = _
         rw [rotDomField_ellCoord, show rotVarPrev β (ν, b, a, i) = (ν, b, a, i) from by
@@ -31171,26 +31144,26 @@ lemma hPolyK_coeff_mem_center (I : IncidenceSetup q d N k) (ν : Fin r) (m : Fin
       rw [h1, map_one, map_one, one_mul]
   refine ⟨fun t => ?_, fun β => ?_⟩
   · have h := congrArg (fun p : MvPolynomial (Fin q) (DomFieldR r I) => p.coeff m) (htor t)
-    rwa [MvPolynomial.coeff_map] at h
+    rwa [coeff_map] at h
   · have h := congrArg (fun p : MvPolynomial (Fin q) (DomFieldR r I) => p.coeff m) (hrot β)
-    rwa [MvPolynomial.coeff_map] at h
+    rwa [coeff_map] at h
 noncomputable def hPolyL (I : IncidenceSetup q d N k) (ν : Fin r) :
     MvPolynomial (Fin q) (CenterField (r := r) I) :=
   ∑ m ∈ (hPolyK I ν).support,
-    MvPolynomial.monomial m ⟨(hPolyK I ν).coeff m, hPolyK_coeff_mem_center I ν m⟩
+    monomial m ⟨(hPolyK I ν).coeff m, hPolyK_coeff_mem_center I ν m⟩
 lemma map_hPolyL_eq_hPolyK (I : IncidenceSetup q d N k) (ν : Fin r) :
     MvPolynomial.map (CenterField (r := r) I).subtype (hPolyL I ν) = hPolyK I ν := by
   ext m
   unfold hPolyL
-  rw [map_sum, MvPolynomial.coeff_sum]
+  rw [map_sum, coeff_sum]
   by_cases hm : m ∈ (hPolyK I ν).support
-  · rw [Finset.sum_eq_single m]
-    · rw [MvPolynomial.map_monomial, MvPolynomial.coeff_monomial, if_pos rfl]; rfl
-    · intro m' _ hne; rw [MvPolynomial.map_monomial, MvPolynomial.coeff_monomial, if_neg hne]
+  · rw [sum_eq_single m]
+    · rw [MvPolynomial.map_monomial, coeff_monomial, if_pos rfl]; rfl
+    · intro m' _ hne; rw [MvPolynomial.map_monomial, coeff_monomial, if_neg hne]
     · intro hnot; exact absurd hm hnot
   · rw [MvPolynomial.notMem_support_iff.mp hm]
-    exact Finset.sum_eq_zero fun m' hm' => by
-      rw [MvPolynomial.map_monomial, MvPolynomial.coeff_monomial, if_neg (fun (h : m' = m) => hm (h ▸ hm'))]
+    exact sum_eq_zero fun m' hm' => by
+      rw [MvPolynomial.map_monomial, coeff_monomial, if_neg (fun (h : m' = m) => hm (h ▸ hm'))]
 lemma hPolyL_isHomogeneous (I : IncidenceSetup q d N k) (ν : Fin r) :
     (hPolyL I ν).IsHomogeneous d := by
   intro m hm
@@ -31199,13 +31172,13 @@ lemma hPolyL_isHomogeneous (I : IncidenceSetup q d N k) (ν : Fin r) :
     apply hm
     apply Subtype.ext
     have h1 := congrArg (fun p : MvPolynomial (Fin q) (DomFieldR r I) => p.coeff m) (map_hPolyL_eq_hPolyK I ν)
-    rw [MvPolynomial.coeff_map] at h1
+    rw [coeff_map] at h1
     exact h1.trans h0
   have hcyc_hom : (cyclicSumPoly (N := N) (d := d) (q := q) (k := k)).IsHomogeneous d := by
     unfold cyclicSumPoly
     refine MvPolynomial.IsHomogeneous.sum _ _ _ fun b _ => ?_
     unfold slotLinearForm
-    have h1 := MvPolynomial.IsHomogeneous.prod (Finset.univ : Finset (Fin d))
+    have h1 := MvPolynomial.IsHomogeneous.prod (univ : Finset (Fin d))
       (fun a => ∑ i : Fin q, MvPolynomial.C (MvPolynomial.X (b, a, i) : PolyAll N d q k) * MvPolynomial.X i)
       (fun _ => 1) (fun a _ => MvPolynomial.IsHomogeneous.sum _ _ _ fun i _ => by
         simpa using (MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X _ i))
@@ -31237,45 +31210,45 @@ lemma mem_baseChange_from_coords (I : IncidenceSetup q d N k) {L : Type u} [Fiel
         liftF (v - ∑ j : Fin I.c, I.piCoord j v • lifts j) := by
       apply Subtype.ext
       simp only [Submodule.coe_sub, Submodule.coe_sum, Submodule.coe_smul_of_tower, liftF, map_sub, map_sum]
-      congr 1; refine Finset.sum_congr rfl fun j _ => ?_
-      rw [MvPolynomial.smul_eq_C_mul, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C]
+      congr 1; refine sum_congr rfl fun j _ => ?_
+      rw [smul_eq_C_mul, smul_eq_C_mul, map_mul, map_C]
     rw [hsub]
     exact Submodule.subset_span ⟨_, hdecomp v, rfl⟩
   have hdeg_m : ∀ m ∈ fL.1.support, m.degree = d := fun m hm => by
     rw [Finsupp.degree_eq_weight_one]
     exact (mem_homogPiece.mp fL.2) (MvPolynomial.mem_support_iff.mp hm)
   have hfL_sum : fL = ∑ m ∈ fL.1.support.attach,
-      (fL.1.coeff m.1) • liftF ⟨MvPolynomial.monomial m.1 (1 : k),
+      (fL.1.coeff m.1) • liftF ⟨monomial m.1 (1 : k),
         mem_homogPiece.mpr (MvPolynomial.isHomogeneous_monomial (1 : k) (hdeg_m m.1 m.2))⟩ := by
     apply Subtype.ext
     rw [Submodule.coe_sum]
-    conv_lhs => rw [MvPolynomial.as_sum fL.1]
-    rw [← Finset.sum_attach fL.1.support]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    change MvPolynomial.monomial m.1 (fL.1.coeff m.1) =
-      fL.1.coeff m.1 • MvPolynomial.map (algebraMap k L) (MvPolynomial.monomial m.1 1)
+    conv_lhs => rw [as_sum fL.1]
+    rw [← sum_attach fL.1.support]
+    refine sum_congr rfl fun m _ => ?_
+    change monomial m.1 (fL.1.coeff m.1) =
+      fL.1.coeff m.1 • MvPolynomial.map (algebraMap k L) (monomial m.1 1)
     rw [MvPolynomial.map_monomial, map_one, MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
   have hcomb_eq : fL - ∑ j : Fin I.c, I.applyPiCoord j fL.1 • liftF (lifts j) =
       ∑ m ∈ fL.1.support.attach, fL.1.coeff m.1 •
-        (liftF ⟨MvPolynomial.monomial m.1 1,
+        (liftF ⟨monomial m.1 1,
             mem_homogPiece.mpr (MvPolynomial.isHomogeneous_monomial (1 : k) (hdeg_m m.1 m.2))⟩ -
-          ∑ j : Fin I.c, algebraMap k L (I.piCoord j ⟨MvPolynomial.monomial m.1 1,
+          ∑ j : Fin I.c, algebraMap k L (I.piCoord j ⟨monomial m.1 1,
             mem_homogPiece.mpr (MvPolynomial.isHomogeneous_monomial (1 : k) (hdeg_m m.1 m.2))⟩) •
             liftF (lifts j)) := by
     have hcoeff_j : ∀ j : Fin I.c, I.applyPiCoord j fL.1 =
-        ∑ m ∈ fL.1.support.attach, fL.1.coeff m.1 * algebraMap k L (I.piCoord j ⟨MvPolynomial.monomial m.1 1,
+        ∑ m ∈ fL.1.support.attach, fL.1.coeff m.1 * algebraMap k L (I.piCoord j ⟨monomial m.1 1,
           mem_homogPiece.mpr (MvPolynomial.isHomogeneous_monomial (1 : k) (hdeg_m m.1 m.2))⟩) := fun j => by
       unfold IncidenceSetup.applyPiCoord
-      rw [← Finset.sum_attach fL.1.support]
-      refine Finset.sum_congr rfl fun m _ => ?_
+      rw [← sum_attach fL.1.support]
+      refine sum_congr rfl fun m _ => ?_
       unfold IncidenceSetup.piCoordMon
       rw [dif_pos (hdeg_m m.1 m.2)]
     simp_rw [smul_sub, Finset.sum_sub_distrib, ← hfL_sum, hcoeff_j, Finset.sum_smul]
-    congr 1; rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun m _ => by
-      rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun j _ => by rw [smul_smul]
+    congr 1; rw [sum_comm]
+    refine sum_congr rfl fun m _ => by
+      rw [Finset.smul_sum]; refine sum_congr rfl fun j _ => by rw [smul_smul]
   have hzero_sub : ∑ j : Fin I.c, I.applyPiCoord j fL.1 • liftF (lifts j) = 0 :=
-    Finset.sum_eq_zero fun j _ => by rw [hpi0 j, zero_smul]
+    sum_eq_zero fun j _ => by rw [hpi0 j, zero_smul]
   rw [hzero_sub, sub_zero] at hcomb_eq
   change fL ∈ baseChangeSystem (L := L) I.F
   rw [hcomb_eq]
@@ -31302,13 +31275,13 @@ lemma hPolyL_mem_baseChange (I : IncidenceSetup q d N k) (ν : Fin r) :
         commutes' := fun c => by
           change algebraMap (DomRingR r I) (DomFieldR r I)
             (Ideal.Quotient.mk (mainPrimeR r I) (MvPolynomial.rename (fun p => (ν, p)) (MvPolynomial.C c))) = _
-          rw [MvPolynomial.rename_C]; rfl }
+          rw [rename_C]; rfl }
     have h2 := I.applyPiCoord_map φK j (cyclicSumPoly (N := N) (d := d) (q := q) (k := k))
     change I.applyPiCoord j (MvPolynomial.map φK.toRingHom cyclicSumPoly) = 0
     rw [← h2]
     change algebraMap (DomRingR r I) (DomFieldR r I) (Ideal.Quotient.mk (mainPrimeR r I) (embFam ν (I.incEqs j))) = 0
     have hmem : embFam (r := r) ν (I.incEqs j) ∈ mainPrimeR r I :=
-      incIdealR_le_mainPrimeR I (Submodule.mem_iSup_of_mem ν (Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩)))
+      incIdealR_le_mainPrimeR I (mem_iSup_of_mem ν (mem_map_of_mem _ (Ideal.subset_span ⟨j, rfl⟩)))
     rw [(Ideal.Quotient.eq_zero_iff_mem).mpr hmem, map_zero]
   exact mem_baseChange_from_coords I ⟨hPolyL I ν, hPolyL_isHomogeneous I ν⟩ hpi0
 set_option maxHeartbeats 2100000 in
@@ -31318,18 +31291,18 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
   classical
   let MatPoly := Matrix (StateIdx r N d) (StateIdx r N d) (MvPolynomial (Fin q) (DomFieldR r I))
   have hsum_coeff : ∀ (p : NPoly q (DivAlg (r := r) I)) (a a' : StateIdx r N d) (m : Fin q →₀ ℕ),
-      (∑ x ∈ p.coeff.support, MvPolynomial.monomial x ((p.coeff x).1 a a')).coeff m = (p.coeff m).1 a a' :=
+      (∑ x ∈ p.coeff.support, monomial x ((p.coeff x).1 a a')).coeff m = (p.coeff m).1 a a' :=
     fun p a a' m => by
-      rw [MvPolynomial.coeff_sum]; simp_rw [MvPolynomial.coeff_monomial]
+      rw [coeff_sum]; simp_rw [coeff_monomial]
       by_cases hm : m ∈ p.coeff.support
-      · rw [Finset.sum_eq_single m]
+      · rw [sum_eq_single m]
         · simp
         · intro x _ hne; exact if_neg hne
         · intro hnot; exact absurd hm hnot
       · rw [Finsupp.notMem_support_iff.mp hm]
-        exact Finset.sum_eq_zero fun x hx => if_neg (fun (h : x = m) => hm (h ▸ hx))
+        exact sum_eq_zero fun x hx => if_neg (fun (h : x = m) => hm (h ▸ hx))
   let toMat : NPoly q (DivAlg (r := r) I) →+* MatPoly :=
-    { toFun := fun p => Matrix.of fun a a' => ∑ m ∈ p.coeff.support, MvPolynomial.monomial m ((p.coeff m).1 a a')
+    { toFun := fun p => Matrix.of fun a a' => ∑ m ∈ p.coeff.support, monomial m ((p.coeff m).1 a a')
       map_zero' := by
         ext a a' m
         rw [Matrix.of_apply, hsum_coeff]
@@ -31341,7 +31314,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
         rw [Matrix.of_apply, hsum_coeff]
         change ((1 : NPoly q (DivAlg (r := r) I)).coeff m).1 a a' =
           ((1 : Matrix (StateIdx r N d) (StateIdx r N d) (MvPolynomial (Fin q) (DomFieldR r I))) a a').coeff m
-        rw [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+        rw [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, single_apply]
         by_cases hm : (0 : Fin q →₀ ℕ) = m
         · subst hm; simp only [↓reduceIte]
           by_cases haa : a = a'
@@ -31358,33 +31331,33 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
         rfl
       map_mul' := fun p₁ p₂ => by
         ext a a' m
-        rw [Matrix.of_apply, hsum_coeff, Matrix.mul_apply, MvPolynomial.coeff_sum]
+        rw [Matrix.of_apply, hsum_coeff, Matrix.mul_apply, coeff_sum]
         have hrhs : ∀ mid : StateIdx r N d,
-            ((∑ m₁ ∈ p₁.coeff.support, MvPolynomial.monomial m₁ ((p₁.coeff m₁).1 a mid)) *
-              (∑ m₂ ∈ p₂.coeff.support, MvPolynomial.monomial m₂ ((p₂.coeff m₂).1 mid a'))).coeff m =
+            ((∑ m₁ ∈ p₁.coeff.support, monomial m₁ ((p₁.coeff m₁).1 a mid)) *
+              (∑ m₂ ∈ p₂.coeff.support, monomial m₂ ((p₂.coeff m₂).1 mid a'))).coeff m =
             ∑ m₁ ∈ p₁.coeff.support, ∑ m₂ ∈ p₂.coeff.support,
               if m₁ + m₂ = m then (p₁.coeff m₁).1 a mid * (p₂.coeff m₂).1 mid a' else 0 := fun mid => by
-          rw [Finset.sum_mul, MvPolynomial.coeff_sum]
-          refine Finset.sum_congr rfl fun m₁ _ => ?_
-          rw [Finset.mul_sum, MvPolynomial.coeff_sum]
-          refine Finset.sum_congr rfl fun m₂ _ => ?_
-          rw [MvPolynomial.monomial_mul, MvPolynomial.coeff_monomial]
+          rw [sum_mul, coeff_sum]
+          refine sum_congr rfl fun m₁ _ => ?_
+          rw [mul_sum, coeff_sum]
+          refine sum_congr rfl fun m₂ _ => ?_
+          rw [MvPolynomial.monomial_mul, coeff_monomial]
         simp_rw [Matrix.of_apply, hrhs]
-        rw [Finset.sum_comm]
+        rw [sum_comm]
         have hlhs : ((p₁ * p₂).coeff m).1 a a' =
             ∑ m₁ ∈ p₁.coeff.support, ∑ m₂ ∈ p₂.coeff.support,
               if m₁ + m₂ = m then ∑ mid : StateIdx r N d, (p₁.coeff m₁).1 a mid * (p₂.coeff m₂).1 mid a' else 0 := by
           rw [AddMonoidAlgebra.coeff_mul, Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
-          refine Finset.sum_congr rfl fun m₁ _ => ?_
+          refine sum_congr rfl fun m₁ _ => ?_
           rw [Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
-          refine Finset.sum_congr rfl fun m₂ _ => ?_
+          refine sum_congr rfl fun m₂ _ => ?_
           split_ifs
           · rw [Subring.coe_mul, Matrix.mul_apply]
           · simp
         rw [hlhs]
-        refine Finset.sum_congr rfl fun m₁ _ => ?_
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun m₂ _ => ?_
+        refine sum_congr rfl fun m₁ _ => ?_
+        rw [sum_comm]
+        refine sum_congr rfl fun m₂ _ => ?_
         split_ifs
         · rfl
         · simp }
@@ -31416,31 +31389,31 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
       rw [Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.map_apply]
     simp_rw [hterm]
     by_cases ha : a = rotStateNext (ν, b) a'
-    · simp only [ha, ↓reduceIte, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+    · simp only [ha, ↓reduceIte, mul_sum]
+      refine sum_congr rfl fun i _ => ?_
       simp only [blockMat, Matrix.of_apply, ↓reduceIte, map_mul, mul_assoc]
     · simp only [ha, ↓reduceIte]
-      symm; refine Finset.sum_eq_zero fun i _ => ?_
+      symm; refine sum_eq_zero fun i _ => ?_
       simp [blockMat, ha]
   have hY_eq : toMat (nLinearPencil (pencilDivCoeffs I ν)) = ∑ b : Fin N, B_mat b := by
     ext a a' m
-    rw [htoMat_coeff, Matrix.sum_apply, MvPolynomial.coeff_sum]
+    rw [htoMat_coeff, Matrix.sum_apply, coeff_sum]
     unfold nLinearPencil pencilDivCoeffs
-    rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
+    rw [AddMonoidAlgebra.coeff_sum, finsetSum_apply, AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
     have hlhs_i : ∀ i : Fin q,
         ((nX i * nC (⟨pencilCoeffMat I ν i, pencilCoeffMat_mem_divAlg I ν i⟩ : DivAlg (r := r) I)).coeff m).1 a a' =
           ∑ b : Fin N, if Finsupp.single i 1 = m then blockMat I (ν, b) i a a' else 0 := fun i => by
-      rw [nX, nC_apply, AddMonoidAlgebra.single_mul_single, one_mul, add_zero, AddMonoidAlgebra.coeff_single]
+      rw [nX, nC_apply, single_mul_single, one_mul, add_zero, AddMonoidAlgebra.coeff_single]
       by_cases hm : Finsupp.single i 1 = m
-      · subst hm; simp only [Finsupp.single_eq_same, ↓reduceIte, pencilCoeffMat, Matrix.sum_apply]
+      · subst hm; simp only [single_eq_same, ↓reduceIte, pencilCoeffMat, Matrix.sum_apply]
       · simp [hm]
     simp_rw [hlhs_i]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun b _ => ?_
     dsimp only [B_mat, stepLin, Matrix.of_apply]
     by_cases ha : a = rotStateNext (ν, b) a'
-    · simp only [ha, ↓reduceIte, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+    · simp only [ha, ↓reduceIte, MvPolynomial.coeff_C_mul, coeff_sum, mul_sum]
+      refine sum_congr rfl fun i _ => ?_
       rw [MvPolynomial.coeff_X]
       by_cases hm : Finsupp.single i 1 = m
       · subst hm
@@ -31448,7 +31421,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
         simp only [blockMat, Matrix.of_apply, ↓reduceIte]
       · rw [if_neg hm, if_neg hm, mul_zero, mul_zero]
     · simp only [ha, ↓reduceIte, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-      refine Finset.sum_eq_zero fun i _ => ?_
+      refine sum_eq_zero fun i _ => ?_
       split_ifs <;> simp [blockMat, ha]
   rw [hY_eq]
   let kToPoly : k →+* MvPolynomial (Fin q) (DomFieldR r I) := MvPolynomial.C.comp (algebraMap k (DomFieldR r I))
@@ -31474,12 +31447,12 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
         rw [Matrix.diagonal_mul, Algebra.smul_def, hkToPoly_eq] }
   have hB_skew : ∀ {b b' : Fin N}, b < b' → B_mat b' * B_mat b = skewClock I • (B_mat b * B_mat b') := by
     intro b b' hbb'
-    rw [hB_eq_sum b', hB_eq_sum b, Finset.sum_mul, Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hB_eq_sum b', hB_eq_sum b, sum_mul, sum_mul]
+    simp_rw [mul_sum]
+    rw [sum_comm, Finset.smul_sum]
+    refine sum_congr rfl fun i _ => ?_
     rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     have hsc_comm : ∀ (M : Matrix (StateIdx r N d) (StateIdx r N d) (MvPolynomial (Fin q) (DomFieldR r I)))
         (p : MvPolynomial (Fin q) (DomFieldR r I)),
         Matrix.scalar (StateIdx r N d) p * M = M * Matrix.scalar (StateIdx r N d) p := fun M p => by
@@ -31499,8 +31472,8 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
     ring
   rcases skewClock_spec I with ⟨m_ord, e_ord, hm_ord, hω_prim, _, hd_fac⟩
   have hsum_pow : ∀ n : ℕ, n ≤ N →
-      (∑ b ∈ Finset.univ.filter (fun b : Fin N => b.1 < n), B_mat b) ^ d =
-        ∑ b ∈ Finset.univ.filter (fun b : Fin N => b.1 < n), (B_mat b) ^ d := by
+      (∑ b ∈ univ.filter (fun b : Fin N => b.1 < n), B_mat b) ^ d =
+        ∑ b ∈ univ.filter (fun b : Fin N => b.1 < n), (B_mat b) ^ d := by
     intro n; induction n with
     | zero =>
       intro _
@@ -31509,19 +31482,19 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
     | succ n ih =>
       intro hn
       let b_n : Fin N := ⟨n, hn⟩
-      have hfilt : Finset.univ.filter (fun b : Fin N => b.1 < n + 1) =
-          insert b_n (Finset.univ.filter (fun b : Fin N => b.1 < n)) := by
-        ext b; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff, b_n]; omega
-      have hnot : b_n ∉ Finset.univ.filter (fun b : Fin N => b.1 < n) := by simp [b_n]
-      rw [hfilt, Finset.sum_insert hnot, Finset.sum_insert hnot, add_comm (B_mat b_n), add_comm ((B_mat b_n) ^ d)]
-      have hskew_sum : B_mat b_n * (∑ b ∈ Finset.univ.filter (fun b : Fin N => b.1 < n), B_mat b) =
-          skewClock I • ((∑ b ∈ Finset.univ.filter (fun b : Fin N => b.1 < n), B_mat b) * B_mat b_n) := by
-        rw [Finset.mul_sum, Finset.sum_mul, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun b hb => ?_
-        have hlt : b < b_n := Finset.mem_filter.mp hb |>.2
+      have hfilt : univ.filter (fun b : Fin N => b.1 < n + 1) =
+          insert b_n (univ.filter (fun b : Fin N => b.1 < n)) := by
+        ext b; simp only [mem_filter, mem_univ, true_and, Finset.mem_insert, Fin.ext_iff, b_n]; omega
+      have hnot : b_n ∉ univ.filter (fun b : Fin N => b.1 < n) := by simp [b_n]
+      rw [hfilt, sum_insert hnot, sum_insert hnot, add_comm (B_mat b_n), add_comm ((B_mat b_n) ^ d)]
+      have hskew_sum : B_mat b_n * (∑ b ∈ univ.filter (fun b : Fin N => b.1 < n), B_mat b) =
+          skewClock I • ((∑ b ∈ univ.filter (fun b : Fin N => b.1 < n), B_mat b) * B_mat b_n) := by
+        rw [mul_sum, sum_mul, Finset.smul_sum]
+        refine sum_congr rfl fun b hb => ?_
+        have hlt : b < b_n := mem_filter.mp hb |>.2
         exact hB_skew hlt
       rw [lem_skew hm_ord hω_prim hd_fac hskew_sum, ih (Nat.le_of_succ_le hn)]
-  have hall_filt : Finset.univ.filter (fun b : Fin N => b.1 < N) = Finset.univ := by
+  have hall_filt : univ.filter (fun b : Fin N => b.1 < N) = univ := by
     ext b; simp
   have hpow_sum := hsum_pow N le_rfl
   rw [hall_filt] at hpow_sum
@@ -31544,7 +31517,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
       | succ t ih =>
         rw [pow_succ, ih]
         ext a a'
-        rw [Matrix.mul_apply, Finset.sum_eq_single (rotStateNext (ν, b) a')]
+        rw [Matrix.mul_apply, sum_eq_single (rotStateNext (ν, b) a')]
         · simp only [B_mat, Matrix.of_apply, ↓reduceIte, Function.iterate_succ_apply]
           by_cases ha : a = (rotStateNext (ν, b))^[t] (rotStateNext (ν, b) a')
           · simp only [ha, ↓reduceIte]
@@ -31553,7 +31526,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
               simp [rotStateNext, hne]
             have hprod_b' : (∏ b' : Fin N, if b' < b then (skewClock I) ^ ((rotStateNext (ν, b) a') (ν, b')).1 else 1) =
                 ∏ b' : Fin N, if b' < b then (skewClock I) ^ (a' (ν, b')).1 else 1 :=
-              Finset.prod_congr rfl fun b' _ => by split_ifs with hb'; rw [hsame_b' b' hb']; rfl
+              prod_congr rfl fun b' _ => by split_ifs with hb'; rw [hsame_b' b' hb']; rfl
             rw [hprod_b', Finset.prod_range_succ']
             have hstep_s : ∀ s : ℕ, nextFin^[s] ((rotStateNext (ν, b) a') (ν, b)) = nextFin^[s + 1] (a' (ν, b)) := fun s => by
               simp only [rotStateNext, ↓reduceIte, Function.iterate_succ_apply]
@@ -31561,7 +31534,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
             rw [pow_succ, map_mul, map_mul, mul_mul_mul_comm]
           · simp [ha]
         · intro mid _ hne; simp [B_mat, Matrix.of_apply, hne]
-        · intro hnot; exact absurd (Finset.mem_univ _) hnot
+        · intro hnot; exact absurd (mem_univ _) hnot
     rw [hpow_t d]
     have hclock_d : ∀ a' : StateIdx r N d,
         (∏ b' : Fin N, if b' < b then (skewClock I) ^ (a' (ν, b')).1 else 1) ^ d = 1 := fun a' => by
@@ -31601,7 +31574,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
           rw [Function.iterate_succ_apply', ih]; apply Fin.ext
           change ((a0.1 + m) % d + 1) % d = (a0.1 + (m + 1)) % d
           rw [Nat.mod_add_mod, add_assoc]
-      refine Finset.prod_bij (fun s _ => nextFin^[s] a0) (fun _ _ => Finset.mem_univ _) ?_ ?_ (fun _ _ => rfl)
+      refine Finset.prod_bij (fun s _ => nextFin^[s] a0) (fun _ _ => mem_univ _) ?_ ?_ (fun _ _ => rfl)
       · intro s₁ hs₁ s₂ hs₂ heq
         rw [Finset.mem_range] at hs₁ hs₂
         rw [hnext_iter s₁, hnext_iter s₂] at heq
@@ -31627,17 +31600,17 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
   have hsum_eq : ∑ b : Fin N, ∏ a : Fin d, stepLin b a = hPolyK I ν := by
     unfold hPolyK cyclicSumPoly
     rw [map_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
+    refine sum_congr rfl fun b _ => ?_
     rw [map_prod]
-    refine Finset.prod_congr rfl fun a _ => ?_
+    refine prod_congr rfl fun a _ => ?_
     unfold stepLin slotLinearForm
     rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_X, RingHom.comp_apply]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [map_mul, map_C, map_X, RingHom.comp_apply]
     congr 2
     change ellCoord I (ν, b, a, i) = algebraMap (DomRingR r I) (DomFieldR r I)
       (Ideal.Quotient.mk (mainPrimeR r I) (MvPolynomial.rename (fun p => (ν, p)) (MvPolynomial.X (b, a, i))))
-    rw [MvPolynomial.rename_X]; rfl
+    rw [rename_X]; rfl
   rw [hsum_eq, ← map_hPolyL_eq_hPolyK I ν]
   ext a a' m
   rw [htoMat_coeff]
@@ -31645,7 +31618,7 @@ theorem pencilDiv_pow_d (I : IncidenceSetup q d N k) (ν : Fin r) :
     ((embedScalar (D := DivAlg (r := r) I) (hPolyL I ν)).coeff m).1 a a'
   by_cases haa : a = a'
   · subst haa
-    simp only [Matrix.scalar_apply, Matrix.diagonal_apply, ↓reduceIte, MvPolynomial.coeff_map,
+    simp only [Matrix.scalar_apply, Matrix.diagonal_apply, ↓reduceIte, coeff_map,
       embedScalar, AddMonoidAlgebra.coeff_mapRingHom]
     change ((hPolyL I ν).coeff m).1 = (((hPolyL I ν).coeff m).1 • (1 : Matrix _ _ _)) a a
     simp
@@ -31686,24 +31659,24 @@ lemma mem_mainPrime_iff_singleGoodPt (I : IncidenceSetup q d N k) (g : PolyAll N
         choose n_of b_of h_of using hfin
         let N_max : ℕ := P.support.sup fun mon => if h : mon ∈ P.support then n_of mon h else 0
         let Q : MvPolynomial (I.FreeIdx c0) (PolyBase q o0 k) :=
-          ∑ mon ∈ P.support.attach, MvPolynomial.monomial mon.1 (Δ₁ ^ (N_max - n_of mon.1 mon.2) * b_of mon.1 mon.2)
+          ∑ mon ∈ P.support.attach, monomial mon.1 (Δ₁ ^ (N_max - n_of mon.1 mon.2) * b_of mon.1 mon.2)
         refine ⟨N_max, Q, ?_⟩
         ext mon
-        rw [MvPolynomial.coeff_map, MvPolynomial.coeff_C_mul]
-        dsimp only [Q]; rw [MvPolynomial.coeff_sum, map_sum]
+        rw [coeff_map, MvPolynomial.coeff_C_mul]
+        dsimp only [Q]; rw [coeff_sum, map_sum]
         by_cases hmon : mon ∈ P.support
-        · rw [Finset.sum_eq_single ⟨mon, hmon⟩]
-          · rw [MvPolynomial.coeff_monomial, if_pos rfl, map_mul, map_pow, h_of mon hmon, ← mul_assoc,
+        · rw [sum_eq_single ⟨mon, hmon⟩]
+          · rw [coeff_monomial, if_pos rfl, map_mul, map_pow, h_of mon hmon, ← mul_assoc,
               ← map_pow, ← map_mul, ← pow_add]
             have hle : n_of mon hmon ≤ N_max := by
               dsimp only [N_max]
               simpa only [dif_pos hmon] using
                 Finset.le_sup (f := fun m => if h : m ∈ P.support then n_of m h else 0) hmon
             rw [Nat.sub_add_cancel hle]
-          · rintro ⟨m', hm'⟩ _ hne; rw [MvPolynomial.coeff_monomial, if_neg (fun heq => hne (Subtype.ext heq)), map_zero]
+          · rintro ⟨m', hm'⟩ _ hne; rw [coeff_monomial, if_neg (fun heq => hne (Subtype.ext heq)), map_zero]
           · intro hnot; exact absurd (Finset.mem_attach _ ⟨mon, hmon⟩) hnot
         · rw [MvPolynomial.notMem_support_iff.mp hmon, mul_zero]
-          exact Finset.sum_eq_zero fun m' _ => by rw [MvPolynomial.coeff_monomial, if_neg (fun (heq : m'.1 = mon) => hmon (heq ▸ m'.2)), map_zero]
+          exact sum_eq_zero fun m' _ => by rw [coeff_monomial, if_neg (fun (heq : m'.1 = mon) => hmon (heq ▸ m'.2)), map_zero]
       rcases hex_lift with ⟨n, Q, hQ⟩
       have hQ0 : Q = 0 := by
         let eFlat := (MvPolynomial.sumAlgEquiv k (I.FreeIdx c0) (BaseIdx q o0)).symm
@@ -31725,24 +31698,24 @@ lemma mem_mainPrime_iff_singleGoodPt (I : IncidenceSetup q d N k) (g : PolyAll N
           let ζ_m : SlotIdx N d q → k := fun p => evP₁ (I.chartSolveHom o0 c0 (MvPolynomial.X p))
           have hev_ζ : ∀ h : PolyAll N d q k, evP₁ (I.chartSolveHom o0 c0 h) = MvPolynomial.eval ζ_m h := fun h => by
             have hcomp : evP₁.comp (I.chartSolveHom o0 c0).toRingHom = MvPolynomial.eval ζ_m := by
-              apply MvPolynomial.ringHom_ext'
+              apply ringHom_ext'
               · ext c
-                simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.eval_C]
+                simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eval_C]
                 have hcb : (I.chartSolveHom o0 c0) (MvPolynomial.C c) =
                     MvPolynomial.C (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁) (MvPolynomial.C c)) := by
                   simpa [embedBase] using I.chartSolveHom_embedBase o0 c0 (MvPolynomial.C c)
                 rw [hcb]
                 dsimp only [evP₁]
-                rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq, MvPolynomial.eval_C]
+                rw [eval₂Hom_C, IsLocalization.Away.lift_eq, eval_C]
               · intro p
-                simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.eval_X, ζ_m]
+                simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eval_X, ζ_m]
             exact RingHom.congr_fun hcomp h
           have hζ_inc : ∀ j : Fin I.c, MvPolynomial.eval ζ_m (I.incEqs j) = 0 := fun j => by
             rw [← hev_ζ, I.chartSolveHom_incEqs, map_zero]
           have hζ_Δ : MvPolynomial.eval ζ_m (embedBase o0 Δ₁) ≠ 0 := by
             rw [← hev_ζ, I.chartSolveHom_embedBase]
             dsimp only [evP₁]
-            rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq]
+            rw [eval₂Hom_C, IsLocalization.Away.lift_eq]
             exact hΔz
           have hPg0 : evP₁ P = 0 := by rw [hev_ζ g]; exact hvan ζ_m hζ_inc ⟨o0, c0, hζ_Δ⟩
           have hQ_eval : evP₁ (MvPolynomial.map (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁)) Q) =
@@ -31750,24 +31723,24 @@ lemma mem_mainPrime_iff_singleGoodPt (I : IncidenceSetup q d N k) (g : PolyAll N
             have hcomp : (evP₁.comp (MvPolynomial.map (algebraMap (PolyBase q o0 k) (Localization.Away Δ₁)))).comp
                 (MvPolynomial.sumAlgEquiv k (I.FreeIdx c0) (BaseIdx q o0)).toAlgHom.toRingHom =
                 MvPolynomial.eval z := by
-              apply MvPolynomial.ringHom_ext'
+              apply ringHom_ext'
               · ext c
                 simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-                  AlgEquiv.coe_toAlgHom, MvPolynomial.eval_C]
+                  AlgEquiv.coe_toAlgHom, eval_C]
                 have hC : (MvPolynomial.sumAlgEquiv k (I.FreeIdx c0) (BaseIdx q o0)) (MvPolynomial.C c) =
                     MvPolynomial.C (MvPolynomial.C c) := by
                   simp
-                rw [hC, MvPolynomial.map_C]
+                rw [hC, map_C]
                 dsimp only [evP₁]
-                rw [MvPolynomial.eval₂Hom_C, IsLocalization.Away.lift_eq, MvPolynomial.eval_C]
+                rw [eval₂Hom_C, IsLocalization.Away.lift_eq, eval_C]
               · rintro (f_i | b_i)
                 · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-                    AlgEquiv.coe_toAlgHom, MvPolynomial.sumAlgEquiv_X_inl, MvPolynomial.map_X, evP₁,
-                    MvPolynomial.eval₂Hom_X', MvPolynomial.eval_X, Function.comp_apply]
+                    AlgEquiv.coe_toAlgHom, MvPolynomial.sumAlgEquiv_X_inl, map_X, evP₁,
+                    MvPolynomial.eval₂Hom_X', eval_X, Function.comp_apply]
                 · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-                    AlgEquiv.coe_toAlgHom, MvPolynomial.sumAlgEquiv_X_inr, MvPolynomial.map_C, evP₁,
-                    MvPolynomial.eval₂Hom_C, MvPolynomial.eval_X]
-                  rw [IsLocalization.Away.lift_eq, MvPolynomial.eval_X]
+                    AlgEquiv.coe_toAlgHom, MvPolynomial.sumAlgEquiv_X_inr, map_C, evP₁,
+                    eval₂Hom_C, eval_X]
+                  rw [IsLocalization.Away.lift_eq, eval_X]
                   rfl
             have := RingHom.congr_fun hcomp Q_flat
             simpa [Q_flat, eFlat] using this
@@ -31853,14 +31826,14 @@ theorem product_algebraicIndependent_mainPrimeR {σ : Type*} [Fintype σ]
                   MvPolynomial.eval (fun s : σ => MvPolynomial.eval ξ_last (f_of s)) Q_last := by
                 have hcomp : (MvPolynomial.eval ξ_last).comp (MvPolynomial.aeval f_of).toRingHom =
                     MvPolynomial.eval (fun s : σ => MvPolynomial.eval ξ_last (f_of s)) := by
-                  apply MvPolynomial.ringHom_ext' (by ext c; simp) (by intro x; simp)
+                  apply ringHom_ext' (by ext c; simp) (by intro x; simp)
                 exact RingHom.congr_fun hcomp Q_last
               rw [h1]
               have hcomp2 : ((MvPolynomial.eval (fun s : σ => MvPolynomial.eval ξ_last (f_of s))).comp
                   (MvPolynomial.map evPrev)).comp
                   ((MvPolynomial.sumAlgEquiv k σ (Fin m × σ)).toRingHom.comp (MvPolynomial.rename eIdx).toRingHom) =
                   MvPolynomial.eval (fun p : Fin (m + 1) × σ => MvPolynomial.eval (ξ_all p.1) (f_of p.2)) := by
-                apply MvPolynomial.ringHom_ext'
+                apply ringHom_ext'
                 · ext c; simp [evPrev]
                 · rintro ⟨i, x⟩
                   refine Fin.lastCases ?_ ?_ i
@@ -31870,7 +31843,7 @@ theorem product_algebraicIndependent_mainPrimeR {σ : Type*} [Fintype σ]
             rw [hev_eq]; exact h0
           have hcomp : (Ideal.Quotient.mk I.mainPrime).comp (MvPolynomial.aeval (R := k) f_of).toRingHom =
               (MvPolynomial.aeval (R := k) (fun s => Ideal.Quotient.mk I.mainPrime (f_of s))).toRingHom := by
-            apply MvPolynomial.ringHom_ext'
+            apply ringHom_ext'
             · ext c
               simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C]
               rfl
@@ -31881,7 +31854,7 @@ theorem product_algebraicIndependent_mainPrimeR {σ : Type*} [Fintype σ]
           rw [← h1]
           exact (Ideal.Quotient.eq_zero_iff_mem).mpr hmem
         have hc := congrArg (fun p : MvPolynomial σ k => p.coeff mon) hQ_last0
-        simpa [Q_last, MvPolynomial.coeff_map, evPrev] using hc
+        simpa [Q_last, coeff_map, evPrev] using hc
       exact MvPolynomial.ext Q_split 0 fun mon => by simpa using hQ_split mon
   rw [algebraicIndependent_iff]
   intro P hP
@@ -31890,7 +31863,7 @@ theorem product_algebraicIndependent_mainPrimeR {σ : Type*} [Fintype σ]
     have hcomp : (Ideal.Quotient.mk (mainPrimeR r I)).comp
         (MvPolynomial.aeval (R := k) (fun p : Fin r × σ => embFam (r := r) p.1 (f_of p.2))).toRingHom =
         (MvPolynomial.aeval (R := k) (fun p : Fin r × σ => Ideal.Quotient.mk (mainPrimeR r I) (embFam (r := r) p.1 (f_of p.2)))).toRingHom := by
-      apply MvPolynomial.ringHom_ext'
+      apply ringHom_ext'
       · ext c
         simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C]
         rfl
@@ -31908,13 +31881,13 @@ theorem product_algebraicIndependent_mainPrimeR {σ : Type*} [Fintype σ]
   have hcomp : (MvPolynomial.eval ξ_flat).comp
       (MvPolynomial.aeval (R := k) (fun p : Fin r × σ => embFam (r := r) p.1 (f_of p.2))).toRingHom =
       MvPolynomial.eval (fun p : Fin r × σ => MvPolynomial.eval (ξ p.1) (f_of p.2)) := by
-    apply MvPolynomial.ringHom_ext'
+    apply ringHom_ext'
     · ext c; simp
     · rintro ⟨ν, s⟩
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X,
-        MvPolynomial.eval_X]
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X,
+        eval_X]
       have hfam : (MvPolynomial.eval ξ_flat).comp (embFam (r := r) ν).toRingHom = MvPolynomial.eval (ξ ν) := by
-        apply MvPolynomial.ringHom_ext'
+        apply ringHom_ext'
         · ext c; simp
         · intro x; simp [embFam, ξ_flat]
       exact RingHom.congr_fun hfam (f_of s)
@@ -31933,7 +31906,7 @@ theorem hPolyL_algebraicIndependent {b_dim : ℕ} (I : IncidenceSetup q d N k)
     ∑ m ∈ (cyclicSumPoly (N := N) (d := d) (q := q) (k := k)).support,
       (cyclicSumPoly (N := N) (d := d) (q := q) (k := k)).coeff m *
       MvPolynomial.C (if hm : m.degree = d then
-        bF.coord j (projF ⟨MvPolynomial.monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
+        bF.coord j (projF ⟨monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
       else 0)
   have hsingle : AlgebraicIndependent k (fun j : Fin b_dim => Ideal.Quotient.mk I.mainPrime (coordOf j)) :=
     I.prop_chart_dominant_h bF projF hproj
@@ -31947,16 +31920,16 @@ theorem hPolyL_algebraicIndependent {b_dim : ℕ} (I : IncidenceSetup q d N k)
         ((Ideal.Quotient.mk (mainPrimeR r I)).comp (embFam (r := r) ν).toRingHom)
     let c_mon (m : Fin q →₀ ℕ) : k :=
       if hm : m.degree = d then
-        bF.coord j₀ (projF ⟨MvPolynomial.monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
+        bF.coord j₀ (projF ⟨monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
       else 0
     let φ_K (p : MvPolynomial (Fin q) (DomFieldR r I)) : DomFieldR r I :=
       ∑ m ∈ p.support, p.coeff m * algebraMap k (DomFieldR r I) (c_mon m)
     have hφ_add : ∀ p₁ p₂ : MvPolynomial (Fin q) (DomFieldR r I), φ_K (p₁ + p₂) = φ_K p₁ + φ_K p₂ := fun p₁ p₂ => by
       dsimp only [φ_K]
-      rw [Finset.sum_subset MvPolynomial.support_add,
-        Finset.sum_subset Finset.subset_union_left (f := fun m => p₁.coeff m * _),
-        Finset.sum_subset Finset.subset_union_right (f := fun m => p₂.coeff m * _), ← Finset.sum_add_distrib]
-      · refine Finset.sum_congr rfl fun m _ => by rw [mvCoeff_add, add_mul]
+      rw [sum_subset MvPolynomial.support_add,
+        sum_subset Finset.subset_union_left (f := fun m => p₁.coeff m * _),
+        sum_subset Finset.subset_union_right (f := fun m => p₂.coeff m * _), ← sum_add_distrib]
+      · refine sum_congr rfl fun m _ => by rw [mvCoeff_add, add_mul]
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
@@ -31964,38 +31937,38 @@ theorem hPolyL_algebraicIndependent {b_dim : ℕ} (I : IncidenceSetup q d N k)
         φ_K (∑ j ∈ s, F j) = ∑ j ∈ s, φ_K (F j) := fun s F => by
       induction s using Finset.induction_on with
       | empty => simp [φ_K]
-      | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hφ_add, ih]
+      | @insert a s ha ih => rw [sum_insert ha, sum_insert ha, hφ_add, ih]
     have hφ_bF : ∀ (c : DomFieldR r I) (j : Fin b_dim),
         φ_K (MvPolynomial.C c * MvPolynomial.map (algebraMap k (DomFieldR r I)) (bF j).1.1) =
           if j = j₀ then c else 0 := fun c j => by
       dsimp only [φ_K]
       have hsupp : (MvPolynomial.C c * MvPolynomial.map (algebraMap k (DomFieldR r I)) (bF j).1.1).support ⊆ (bF j).1.1.support := fun m hm => by
-        rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map] at hm
+        rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, coeff_map] at hm
         rw [MvPolynomial.mem_support_iff]; intro h0; rw [h0, map_zero, mul_zero] at hm; exact hm rfl
-      rw [Finset.sum_subset hsupp]
+      rw [sum_subset hsupp]
       · have hval : ∑ m ∈ (bF j).1.1.support, (bF j).1.1.coeff m * c_mon m = if j = j₀ then (1 : k) else 0 := by
           have hdeg_b : ∀ m ∈ (bF j).1.1.support, m.degree = d := fun m hm => by
             rw [Finsupp.degree_eq_weight_one]
             exact (bF j).1.2 (MvPolynomial.mem_support_iff.mp hm)
           have hb_sum : (bF j).1 = ∑ m ∈ (bF j).1.1.support.attach,
-              ((bF j).1.1.coeff m.1) • (⟨MvPolynomial.monomial m.1 1,
+              ((bF j).1.1.coeff m.1) • (⟨monomial m.1 1,
                 MvPolynomial.isHomogeneous_monomial 1 (hdeg_b m.1 m.2)⟩ : homogPiece q k d) := by
-            apply Subtype.ext; rw [Submodule.coe_sum]; conv_lhs => rw [MvPolynomial.as_sum (bF j).1.1]
-            rw [← Finset.sum_attach (bF j).1.1.support]
-            refine Finset.sum_congr rfl fun m _ => by simp [MvPolynomial.smul_monomial]
+            apply Subtype.ext; rw [Submodule.coe_sum]; conv_lhs => rw [as_sum (bF j).1.1]
+            rw [← sum_attach (bF j).1.1.support]
+            refine sum_congr rfl fun m _ => by simp [MvPolynomial.smul_monomial]
           have h1 := congrArg (fun v : homogPiece q k d => bF.coord j₀ (projF v)) hb_sum
           rw [hproj (bF j), map_sum, map_sum] at h1
           have hcoord : bF.coord j₀ (bF j) = if j = j₀ then (1 : k) else 0 := by
-            simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
-          rw [hcoord] at h1; rw [h1, ← Finset.sum_attach (bF j).1.1.support]
-          refine Finset.sum_congr rfl fun m _ => ?_
+            simp [Module.Basis.coord_apply, Module.Basis.repr_self, single_apply, eq_comm]
+          rw [hcoord] at h1; rw [h1, ← sum_attach (bF j).1.1.support]
+          refine sum_congr rfl fun m _ => ?_
           have hdeg : m.1.degree = d := hdeg_b m.1 m.2
           simp only [map_smul, smul_eq_mul, c_mon, hdeg, ↓reduceDIte]
         have hstep : ∑ m ∈ (bF j).1.1.support, (MvPolynomial.C c * MvPolynomial.map (algebraMap k (DomFieldR r I)) (bF j).1.1).coeff m *
               algebraMap k (DomFieldR r I) (c_mon m) =
             c * algebraMap k (DomFieldR r I) (∑ m ∈ (bF j).1.1.support, (bF j).1.1.coeff m * c_mon m) := by
-          rw [map_sum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, map_mul]; ring
+          rw [map_sum, mul_sum]
+          refine sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_C_mul, coeff_map, map_mul]; ring
         rw [hstep, hval]; split_ifs <;> simp
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
     have h1 := congrArg (MvPolynomial.map (CenterField (r := r) I).subtype) (hfCoord ν)
@@ -32005,16 +31978,16 @@ theorem hPolyL_algebraicIndependent {b_dim : ℕ} (I : IncidenceSetup q d N k)
       rw [map_sum]
       have hsupp : (MvPolynomial.map toK (cyclicSumPoly (N := N) (d := d) (q := q) (k := k))).support ⊆
           (cyclicSumPoly (N := N) (d := d) (q := q) (k := k)).support := fun m hm => by
-        rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_map] at hm
+        rw [MvPolynomial.mem_support_iff, coeff_map] at hm
         rw [MvPolynomial.mem_support_iff]; intro h0; rw [h0, map_zero] at hm; exact hm rfl
-      rw [Finset.sum_subset hsupp]
-      · refine Finset.sum_congr rfl fun m _ => ?_
-        rw [MvPolynomial.coeff_map, map_mul]
+      rw [sum_subset hsupp]
+      · refine sum_congr rfl fun m _ => ?_
+        rw [coeff_map, map_mul]
         congr 1
         change algebraMap k (DomFieldR r I) (c_mon m) =
           algebraMap (DomRingR r I) (DomFieldR r I)
             (Ideal.Quotient.mk (mainPrimeR r I) (MvPolynomial.rename (fun p => (ν, p)) (MvPolynomial.C (c_mon m))))
-        rw [MvPolynomial.rename_C]; rfl
+        rw [rename_C]; rfl
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
     have hrhs : φ_K (∑ j : Fin b_dim, MvPolynomial.map (CenterField (r := r) I).subtype
           (MvPolynomial.C (fCoord ν j) * MvPolynomial.map (algebraMap k (CenterField (r := r) I)) (bF j).1.1)) =
@@ -32024,15 +31997,15 @@ theorem hPolyL_algebraicIndependent {b_dim : ℕ} (I : IncidenceSetup q d N k)
           φ_K (MvPolynomial.map (CenterField (r := r) I).subtype
             (MvPolynomial.C (fCoord ν j) * MvPolynomial.map (algebraMap k (CenterField (r := r) I)) (bF j).1.1)) =
           if j = j₀ then (fCoord ν j : DomFieldR r I) else 0 := fun j => by
-        rw [map_mul, MvPolynomial.map_C, MvPolynomial.map_map]
+        rw [map_mul, map_C, MvPolynomial.map_map]
         have hcomp : (CenterField (r := r) I).subtype.comp (algebraMap k (CenterField (r := r) I)) =
             algebraMap k (DomFieldR r I) := rfl
         rw [hcomp]; exact hφ_bF (fCoord ν j : DomFieldR r I) j
       simp_rw [hterm]
-      rw [Finset.sum_eq_single j₀]
+      rw [sum_eq_single j₀]
       · simp
       · intro j _ hne; exact if_neg hne
-      · intro hnot; exact absurd (Finset.mem_univ j₀) hnot
+      · intro hnot; exact absurd (mem_univ j₀) hnot
     rw [← hrhs, ← h1, hlhs]; rfl
   rw [algebraicIndependent_iff] at hprod ⊢
   intro P hP
@@ -32046,12 +32019,12 @@ theorem hPolyL_algebraicIndependent {b_dim : ℕ} (I : IncidenceSetup q d N k)
       (algebraMap (DomRingR r I) (DomFieldR r I)).comp
         (MvPolynomial.aeval (R := k) fun p : Fin r × Fin b_dim =>
           Ideal.Quotient.mk (mainPrimeR r I) (embFam (r := r) p.1 (coordOf p.2))).toRingHom := by
-    apply MvPolynomial.ringHom_ext'
+    apply ringHom_ext'
     · ext c
       simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_C]
       rw [← IsScalarTower.algebraMap_apply k (DomRingR r I) (DomFieldR r I)]
       rfl
-    · intro p; simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X]
+    · intro p; simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X]
       exact hfCoord_eq p.1 p.2
   exact (RingHom.congr_fun hcomp P).symm.trans h1
 def IsGeomBasepointFree {q d : ℕ} {k : Type*} [Field k]
@@ -32098,22 +32071,22 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
     have hc_poly : ∑ j : Fin b_dim, MvPolynomial.C (c j) * MvPolynomial.map (algebraMap k kbar) (bF j).1.1 = 0 := by
       have h1 := congrArg (fun x : homogPiece q kbar d => x.1) hc
       rw [Submodule.coe_zero, Submodule.coe_sum] at h1
-      simpa only [Submodule.coe_smul, liftF, MvPolynomial.smul_eq_C_mul] using h1
+      simpa only [Submodule.coe_smul, liftF, smul_eq_C_mul] using h1
     obtain ⟨W, hW⟩ := Submodule.exists_isCompl F
     let projF : homogPiece q k d →ₗ[k] F := Submodule.projectionOnto F W hW
     intro j₀
     let c_mon (m : Fin q →₀ ℕ) : k :=
       if hm : m.degree = d then
-        bF.coord j₀ (projF ⟨MvPolynomial.monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
+        bF.coord j₀ (projF ⟨monomial m 1, MvPolynomial.isHomogeneous_monomial 1 hm⟩)
       else 0
     let φ_bar (p : MvPolynomial (Fin q) kbar) : kbar :=
       ∑ m ∈ p.support, p.coeff m * algebraMap k kbar (c_mon m)
     have hφ_add : ∀ p₁ p₂ : MvPolynomial (Fin q) kbar, φ_bar (p₁ + p₂) = φ_bar p₁ + φ_bar p₂ := fun p₁ p₂ => by
       dsimp only [φ_bar]
-      rw [Finset.sum_subset MvPolynomial.support_add,
-        Finset.sum_subset Finset.subset_union_left (f := fun m => p₁.coeff m * _),
-        Finset.sum_subset Finset.subset_union_right (f := fun m => p₂.coeff m * _), ← Finset.sum_add_distrib]
-      · refine Finset.sum_congr rfl fun m _ => by rw [mvCoeff_add, add_mul]
+      rw [sum_subset MvPolynomial.support_add,
+        sum_subset Finset.subset_union_left (f := fun m => p₁.coeff m * _),
+        sum_subset Finset.subset_union_right (f := fun m => p₂.coeff m * _), ← sum_add_distrib]
+      · refine sum_congr rfl fun m _ => by rw [mvCoeff_add, add_mul]
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
@@ -32121,46 +32094,46 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
         φ_bar (∑ j ∈ S, G j) = ∑ j ∈ S, φ_bar (G j) := fun S G => by
       induction S using Finset.induction_on with
       | empty => simp [φ_bar]
-      | @insert a S ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hφ_add, ih]
+      | @insert a S ha ih => rw [sum_insert ha, sum_insert ha, hφ_add, ih]
     have hφ_bF : ∀ (a : kbar) (j : Fin b_dim),
         φ_bar (MvPolynomial.C a * MvPolynomial.map (algebraMap k kbar) (bF j).1.1) = if j = j₀ then a else 0 := fun a j => by
       dsimp only [φ_bar]
       have hsupp : (MvPolynomial.C a * MvPolynomial.map (algebraMap k kbar) (bF j).1.1).support ⊆ (bF j).1.1.support := fun m hm => by
-        rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map] at hm
+        rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C_mul, coeff_map] at hm
         rw [MvPolynomial.mem_support_iff]; intro h0; rw [h0, map_zero, mul_zero] at hm; exact hm rfl
-      rw [Finset.sum_subset hsupp]
+      rw [sum_subset hsupp]
       · have hval : ∑ m ∈ (bF j).1.1.support, (bF j).1.1.coeff m * c_mon m = if j = j₀ then (1 : k) else 0 := by
           have hdeg_b : ∀ m ∈ (bF j).1.1.support, m.degree = d := fun m hm => by
             rw [Finsupp.degree_eq_weight_one]
             exact (bF j).1.2 (MvPolynomial.mem_support_iff.mp hm)
           have hb_sum : (bF j).1 = ∑ m ∈ (bF j).1.1.support.attach,
-              ((bF j).1.1.coeff m.1) • (⟨MvPolynomial.monomial m.1 1,
+              ((bF j).1.1.coeff m.1) • (⟨monomial m.1 1,
                 MvPolynomial.isHomogeneous_monomial 1 (hdeg_b m.1 m.2)⟩ : homogPiece q k d) := by
-            apply Subtype.ext; rw [Submodule.coe_sum]; conv_lhs => rw [MvPolynomial.as_sum (bF j).1.1]
-            rw [← Finset.sum_attach (bF j).1.1.support]
-            refine Finset.sum_congr rfl fun m _ => by simp [MvPolynomial.smul_monomial]
+            apply Subtype.ext; rw [Submodule.coe_sum]; conv_lhs => rw [as_sum (bF j).1.1]
+            rw [← sum_attach (bF j).1.1.support]
+            refine sum_congr rfl fun m _ => by simp [MvPolynomial.smul_monomial]
           have h1 := congrArg (fun v : homogPiece q k d => bF.coord j₀ (projF v)) hb_sum
           rw [Submodule.projectionOnto_apply_left hW (bF j), map_sum, map_sum] at h1
           have hcoord : bF.coord j₀ (bF j) = if j = j₀ then (1 : k) else 0 := by
-            simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
-          rw [hcoord] at h1; rw [h1, ← Finset.sum_attach (bF j).1.1.support]
-          refine Finset.sum_congr rfl fun m _ => ?_
+            simp [Module.Basis.coord_apply, Module.Basis.repr_self, single_apply, eq_comm]
+          rw [hcoord] at h1; rw [h1, ← sum_attach (bF j).1.1.support]
+          refine sum_congr rfl fun m _ => ?_
           have hdeg : m.1.degree = d := hdeg_b m.1 m.2
           simp only [map_smul, smul_eq_mul, c_mon, hdeg, ↓reduceDIte]
         have hstep : ∑ m ∈ (bF j).1.1.support, (MvPolynomial.C a * MvPolynomial.map (algebraMap k kbar) (bF j).1.1).coeff m *
               algebraMap k kbar (c_mon m) =
             a * algebraMap k kbar (∑ m ∈ (bF j).1.1.support, (bF j).1.1.coeff m * c_mon m) := by
-          rw [map_sum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, map_mul]; ring
+          rw [map_sum, mul_sum]
+          refine sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_C_mul, coeff_map, map_mul]; ring
         rw [hstep, hval]; split_ifs <;> simp
       · intro m _ hnot; rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
     have h0 := congrArg φ_bar hc_poly
     rw [hφ_sum] at h0
     simp_rw [hφ_bF] at h0
-    rw [Finset.sum_eq_single j₀] at h0
+    rw [sum_eq_single j₀] at h0
     · simpa [φ_bar] using h0
     · intro j _ hne; exact if_neg hne
-    · intro hnot; exact absurd (Finset.mem_univ j₀) hnot
+    · intro hnot; exact absurd (mem_univ j₀) hnot
   have hbF_bar_span : ⊤ ≤ Submodule.span kbar (Set.range fun j : Fin b_dim =>
       (⟨liftF (bF j).1, Submodule.subset_span ⟨(bF j).1, (bF j).2, rfl⟩⟩ : F_bar)) := by
     intro ⟨v, hv⟩ _
@@ -32169,7 +32142,7 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
           (⟨u, hu⟩ : F_bar) ∈ Submodule.span kbar (Set.range fun j : Fin b_dim =>
             (⟨liftF (bF j).1, Submodule.subset_span ⟨(bF j).1, (bF j).2, rfl⟩⟩ : F_bar)) := by
       intro u hu
-      refine Submodule.span_induction ?_ (fun _ => Submodule.zero_mem _)
+      refine span_induction ?_ (fun _ => Submodule.zero_mem _)
         (fun a b ha hb iha ihb _ => Submodule.add_mem _ (iha ha) (ihb hb))
         (fun c a ha iha _ => Submodule.smul_mem _ c (iha ha)) hu
       rintro _ ⟨g, hg, rfl⟩ _
@@ -32181,14 +32154,14 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
         rw [Submodule.coe_sum, Submodule.coe_sum]
         have hg_val : g.1 = ∑ j : Fin b_dim, MvPolynomial.C (bF.repr ⟨g, hg⟩ j) * (bF j).1.1 := by
           have := congrArg (fun x : F => x.1.1) hg_sum
-          simpa only [Submodule.coe_sum, Submodule.coe_smul, MvPolynomial.smul_eq_C_mul] using this
+          simpa only [Submodule.coe_sum, Submodule.coe_smul, smul_eq_C_mul] using this
         change MvPolynomial.map (algebraMap k kbar) g.1 = _
         rw [hg_val, map_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [map_mul, MvPolynomial.map_C]
+        refine sum_congr rfl fun j _ => ?_
+        rw [map_mul, map_C]
         change MvPolynomial.C (algebraMap k kbar (bF.repr ⟨g, hg⟩ j)) * (liftF (bF j).1).1 =
           algebraMap k kbar (bF.repr ⟨g, hg⟩ j) • (liftF (bF j).1).1
-        rw [MvPolynomial.smul_eq_C_mul]
+        rw [smul_eq_C_mul]
       rw [heq]
       exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
     exact hmem v hv hv
@@ -32211,21 +32184,21 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
     have hspan : ∀ u ∈ baseChangeSystem (L := L) I.F,
         ∃ c : Fin b_dim → L, u.1 = ∑ j : Fin b_dim, MvPolynomial.C (c j) * MvPolynomial.map (algebraMap kbar L) (bF_bar j).1.1 := by
       intro u hu
-      refine Submodule.span_induction ?_ ⟨0, by simp⟩
+      refine span_induction ?_ ⟨0, by simp⟩
         (fun a b _ _ ⟨c₁, h₁⟩ ⟨c₂, h₂⟩ => ⟨c₁ + c₂, by
-          change a.1 + b.1 = _; rw [h₁, h₂, ← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun j _ => by rw [Pi.add_apply, map_add, add_mul]⟩)
+          change a.1 + b.1 = _; rw [h₁, h₂, ← sum_add_distrib]
+          refine sum_congr rfl fun j _ => by rw [Pi.add_apply, map_add, add_mul]⟩)
         (fun s a _ ⟨c, h⟩ => ⟨fun j => s * c j, by
-          change s • a.1 = _; rw [h, MvPolynomial.smul_eq_C_mul, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => by rw [map_mul, mul_assoc]⟩) hu
+          change s • a.1 = _; rw [h, smul_eq_C_mul, mul_sum]
+          refine sum_congr rfl fun j _ => by rw [map_mul, mul_assoc]⟩) hu
       rintro _ ⟨g, hg, rfl⟩
       refine ⟨fun j => algebraMap kbar L (bF_bar.repr ⟨g, hg⟩ j), ?_⟩
       have hg_val : g.1 = ∑ j : Fin b_dim, MvPolynomial.C (bF_bar.repr ⟨g, hg⟩ j) * (bF_bar j).1.1 := by
         have := congrArg (fun x : I.F => x.1.1) (bF_bar.sum_repr ⟨g, hg⟩).symm
-        simpa only [Submodule.coe_sum, Submodule.coe_smul, MvPolynomial.smul_eq_C_mul] using this
+        simpa only [Submodule.coe_sum, Submodule.coe_smul, smul_eq_C_mul] using this
       change MvPolynomial.map (algebraMap kbar L) g.1 = _
       rw [hg_val, map_sum]
-      refine Finset.sum_congr rfl fun j _ => by rw [map_mul, MvPolynomial.map_C]
+      refine sum_congr rfl fun j _ => by rw [map_mul, map_C]
     exact hspan _ hmem
   choose fCoord hfCoord using hex_coord
   have hindep_bar := hPolyL_algebraicIndependent I bF_bar fCoord hfCoord
@@ -32237,7 +32210,7 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
       have hcomp : (MvPolynomial.aeval fun p : Fin r × Fin b_dim => fCoord p.1 p.2).toRingHom.comp
           (MvPolynomial.map (algebraMap k kbar)) =
           (MvPolynomial.aeval (R := k) fun p : Fin r × Fin b_dim => fCoord p.1 p.2).toRingHom := by
-        apply MvPolynomial.ringHom_ext'
+        apply ringHom_ext'
         · ext c; simp [Algebra.algebraMap_eq_smul_one, IsScalarTower.algebraMap_apply k kbar L]
         · intro p; simp
       exact (RingHom.congr_fun hcomp P).trans hP
@@ -32250,38 +32223,38 @@ theorem thm_B_cyclic_pencils {q d r b_dim : ℕ} {k : Type u} [Field k]
   refine ⟨L, inferInstance, inferInstance, D, inferInstance, inferInstance, pencilDivCoeffs I, fCoord,
     pencilDiv_comm I, fun ν => ?_, hindep_k⟩
   rw [pencilDiv_pow_d I ν, hfCoord ν]
-  exact congrArg (embedScalar (D := D)) (Finset.sum_congr rfl fun j _ => by rw [hbF_map j])
+  exact congrArg (embedScalar (D := D)) (sum_congr rfl fun j _ => by rw [hbF_map j])
 end CyclicPencils
 section TheoremAAndC
 private lemma isRegular_append_iff {R : Type*} [CommRing R] (l₁ l₂ : List R) :
     RingTheory.Sequence.IsRegular R (l₁ ++ l₂) ↔
       RingTheory.Sequence.IsRegular R l₁ ∧
-        RingTheory.Sequence.IsRegular (R ⧸ Ideal.ofList l₁) l₂ := by
-  have htop_eq : Ideal.ofList l₁ • (⊤ : Submodule R R) = Ideal.ofList l₁ := by simp
-  have happ_ideal : Ideal.ofList (l₁ ++ l₂) = Ideal.ofList l₁ ⊔ Ideal.ofList l₂ := by
-    unfold Ideal.ofList
+        RingTheory.Sequence.IsRegular (R ⧸ ofList l₁) l₂ := by
+  have htop_eq : ofList l₁ • (⊤ : Submodule R R) = ofList l₁ := by simp
+  have happ_ideal : ofList (l₁ ++ l₂) = ofList l₁ ⊔ ofList l₂ := by
+    unfold ofList
     rw [show {r | r ∈ l₁ ++ l₂} = {r | r ∈ l₁} ∪ {r | r ∈ l₂} from by ext x; simp, Ideal.span_union]
-  have hquot_top : (Ideal.ofList l₂ • (⊤ : Submodule R (R ⧸ Ideal.ofList l₁)) = ⊤) ↔
-      Ideal.ofList (l₁ ++ l₂) • (⊤ : Submodule R R) = ⊤ := by
-    have hsmul_R : Ideal.ofList (l₁ ++ l₂) • (⊤ : Submodule R R) = Ideal.ofList (l₁ ++ l₂) := by simp
+  have hquot_top : (ofList l₂ • (⊤ : Submodule R (R ⧸ ofList l₁)) = ⊤) ↔
+      ofList (l₁ ++ l₂) • (⊤ : Submodule R R) = ⊤ := by
+    have hsmul_R : ofList (l₁ ++ l₂) • (⊤ : Submodule R R) = ofList (l₁ ++ l₂) := by simp
     rw [hsmul_R]
     constructor
     · intro h
-      have h1 : (1 : R ⧸ Ideal.ofList l₁) ∈ Ideal.ofList l₂ • (⊤ : Submodule R (R ⧸ Ideal.ofList l₁)) := by
+      have h1 : (1 : R ⧸ ofList l₁) ∈ ofList l₂ • (⊤ : Submodule R (R ⧸ ofList l₁)) := by
         rw [h]; exact Submodule.mem_top
-      have hsub : Ideal.ofList l₂ • (⊤ : Submodule R (R ⧸ Ideal.ofList l₁)) ≤
-          Submodule.map (Ideal.ofList l₁).mkQ (Ideal.ofList l₂) := by
+      have hsub : ofList l₂ • (⊤ : Submodule R (R ⧸ ofList l₁)) ≤
+          Submodule.map (ofList l₁).mkQ (ofList l₂) := by
         rw [Submodule.smul_le]
         intro r hr x _
         obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
         refine ⟨r * y, Ideal.mul_mem_right y _ hr, ?_⟩
-        exact Submodule.Quotient.mk_smul (Ideal.ofList l₁) r y
+        exact Submodule.Quotient.mk_smul (ofList l₁) r y
       rcases hsub h1 with ⟨b, hb, hbeq⟩
-      have hdiff : (1 : R) - b ∈ Ideal.ofList l₁ := by
+      have hdiff : (1 : R) - b ∈ ofList l₁ := by
         rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one]
-        have : Ideal.Quotient.mk (Ideal.ofList l₁) b = 1 := hbeq
+        have : Ideal.Quotient.mk (ofList l₁) b = 1 := hbeq
         rw [this, sub_self]
-      have h1_in : (1 : R) ∈ Ideal.ofList (l₁ ++ l₂) := by
+      have h1_in : (1 : R) ∈ ofList (l₁ ++ l₂) := by
         rw [happ_ideal, show (1 : R) = (1 - b) + b by ring]
         exact Submodule.add_mem_sup hdiff hb
       exact Ideal.eq_top_of_isUnit_mem _ h1_in isUnit_one
@@ -32289,12 +32262,12 @@ private lemma isRegular_append_iff {R : Type*} [CommRing R] (l₁ l₂ : List R)
       rw [eq_top_iff]
       intro x _
       obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-      have hr : r ∈ Ideal.ofList l₁ ⊔ Ideal.ofList l₂ := by rw [← happ_ideal, h]; exact Submodule.mem_top
+      have hr : r ∈ ofList l₁ ⊔ ofList l₂ := by rw [← happ_ideal, h]; exact Submodule.mem_top
       rcases Submodule.mem_sup.mp hr with ⟨a, ha, b, hb, rfl⟩
-      have ha0 : Ideal.Quotient.mk (Ideal.ofList l₁) a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ha
+      have ha0 : Ideal.Quotient.mk (ofList l₁) a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ha
       rw [map_add, ha0, zero_add]
-      have hmul : Ideal.Quotient.mk (Ideal.ofList l₁) b = b • (1 : R ⧸ Ideal.ofList l₁) := by
-        have := Submodule.Quotient.mk_smul (Ideal.ofList l₁) b (1 : R)
+      have hmul : Ideal.Quotient.mk (ofList l₁) b = b • (1 : R ⧸ ofList l₁) := by
+        have := Submodule.Quotient.mk_smul (ofList l₁) b (1 : R)
         simpa using this
       rw [hmul]
       exact Submodule.smul_mem_smul hb Submodule.mem_top
@@ -32315,11 +32288,11 @@ lemma isGeomBasepointFree_idealDeg_of_full_reg {q d : ℕ} {K : Type u} [Field K
     (hhom : ∀ i : Fin fs.length, (fs[i.val]).IsHomogeneous (ds[i.val]'(hlen ▸ i.isLt)))
     (hreg : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) K) fs) :
     IsGeomBasepointFree
-      ({ carrier := { f : homogPiece q K d | f.1 ∈ Ideal.ofList fs }
+      ({ carrier := { f : homogPiece q K d | f.1 ∈ ofList fs }
          add_mem' := fun ha hb => by rw [Set.mem_ofPred_eq, Submodule.coe_add]; exact Ideal.add_mem _ ha hb
          zero_mem' := by rw [Set.mem_ofPred_eq, Submodule.coe_zero]; exact Ideal.zero_mem _
          smul_mem' := fun c _ hx => by
-           rw [Set.mem_ofPred_eq, Submodule.coe_smul, MvPolynomial.smul_eq_C_mul]
+           rw [Set.mem_ofPred_eq, Submodule.coe_smul, smul_eq_C_mul]
            exact Ideal.mul_mem_left _ (MvPolynomial.C c) hx } :
         Submodule K (homogPiece q K d)) := by
   intro v hv
@@ -32330,20 +32303,20 @@ lemma isGeomBasepointFree_idealDeg_of_full_reg {q d : ℕ} {K : Type u} [Field K
   have hbot := quotHomogPiece_eq_bot_above_socle (t := B) hq hlen hpos hhom hreg (by omega)
   have hXB_hom : ((MvPolynomial.X i₀ : MvPolynomial (Fin q) K) ^ B).IsHomogeneous B := by
     simpa using (MvPolynomial.isHomogeneous_X K i₀).pow B
-  have hXB_mem : (MvPolynomial.X i₀ : MvPolynomial (Fin q) K) ^ B ∈ Ideal.ofList fs := by
-    have hq_mem : Ideal.Quotient.mk (Ideal.ofList fs) ((MvPolynomial.X i₀ : MvPolynomial (Fin q) K) ^ B) ∈
-        quotHomogPiece q K (Ideal.ofList fs) B :=
+  have hXB_mem : (MvPolynomial.X i₀ : MvPolynomial (Fin q) K) ^ B ∈ ofList fs := by
+    have hq_mem : Ideal.Quotient.mk (ofList fs) ((MvPolynomial.X i₀ : MvPolynomial (Fin q) K) ^ B) ∈
+        quotHomogPiece q K (ofList fs) B :=
       ⟨(MvPolynomial.X i₀) ^ B, mem_coe_homogPiece.mpr hXB_hom, rfl⟩
     rw [hbot, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem] at hq_mem
     exact hq_mem
   have hex_j : ∃ j : Fin fs.length,
       MvPolynomial.eval v (MvPolynomial.map (algebraMap K (AlgebraicClosure K)) fs[j.val]) ≠ 0 := by
     by_contra hall; push Not at hall
-    have hvan : ∀ p ∈ Ideal.ofList fs,
+    have hvan : ∀ p ∈ ofList fs,
         MvPolynomial.eval v (MvPolynomial.map (algebraMap K (AlgebraicClosure K)) p) = 0 := by
       intro p hp
-      unfold Ideal.ofList at hp
-      refine Submodule.span_induction ?_ (by simp)
+      unfold ofList at hp
+      refine span_induction ?_ (by simp)
         (fun a b _ _ ha hb => by rw [map_add, map_add, ha, hb, add_zero])
         (fun r a _ ha => by rw [smul_eq_mul, map_mul, map_mul, ha, mul_zero]) hp
       intro g hg
@@ -32351,7 +32324,7 @@ lemma isGeomBasepointFree_idealDeg_of_full_reg {q d : ℕ} {K : Type u} [Field K
       rcases hg with ⟨j, hj, rfl⟩
       exact hall ⟨j, hj⟩
     have h0 := hvan _ hXB_mem
-    rw [map_pow, MvPolynomial.map_X, map_pow, MvPolynomial.eval_X] at h0
+    rw [map_pow, map_X, map_pow, eval_X] at h0
     exact pow_ne_zero B hi₀ h0
   rcases hex_j with ⟨j, hj_ne⟩
   have hdj_le : ds[j.val]'(hlen ▸ j.isLt) ≤ d := hle _ (List.getElem_mem (hlen ▸ j.isLt))
@@ -32359,11 +32332,11 @@ lemma isGeomBasepointFree_idealDeg_of_full_reg {q d : ℕ} {K : Type u} [Field K
   have hf_hom : f_poly.IsHomogeneous d := by
     have h1 := ((MvPolynomial.isHomogeneous_X K i₀).pow (d - ds[j.val]'(hlen ▸ j.isLt))).mul (hhom j)
     simpa [one_mul, Nat.sub_add_cancel hdj_le] using h1
-  have hf_mem : f_poly ∈ Ideal.ofList fs :=
+  have hf_mem : f_poly ∈ ofList fs :=
     Ideal.mul_mem_left _ _ (Ideal.subset_span (List.getElem_mem j.isLt))
   refine ⟨⟨f_poly, mem_homogPiece.mpr hf_hom⟩, hf_mem, ?_⟩
   dsimp only [f_poly]
-  rw [map_mul, map_pow, MvPolynomial.map_X, map_mul, map_pow, MvPolynomial.eval_X]
+  rw [map_mul, map_pow, map_X, map_mul, map_pow, eval_X]
   exact mul_ne_zero (pow_ne_zero _ hi₀) hj_ne
 lemma tail_matrix_det_ne_zero {r k₀ : ℕ} {K L : Type*} [Field K] [Field L] [Algebra K L]
     (fCoord : Fin r → Fin (k₀ + r) → L)
@@ -32453,16 +32426,16 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
       rw [List.getElem_append_right (by simp [m])]; simp [m]
     rwa [h2, ← h3]
   let F_d : Submodule K (homogPiece q K d) :=
-    { carrier := { f | f.1 ∈ Ideal.ofList fs }
+    { carrier := { f | f.1 ∈ ofList fs }
       add_mem' := fun ha hb => by rw [Set.mem_ofPred_eq, Submodule.coe_add]; exact Ideal.add_mem _ ha hb
       zero_mem' := by rw [Set.mem_ofPred_eq, Submodule.coe_zero]; exact Ideal.zero_mem _
       smul_mem' := fun c _ hx => by
-        rw [Set.mem_ofPred_eq, Submodule.coe_smul, MvPolynomial.smul_eq_C_mul]
+        rw [Set.mem_ofPred_eq, Submodule.coe_smul, smul_eq_C_mul]
         exact Ideal.mul_mem_left _ (MvPolynomial.C c) hx }
   have hF_d_bpf : IsGeomBasepointFree F_d :=
     isGeomBasepointFree_idealDeg_of_full_reg (by simp [q, ds, m]) hlen_ds hpos_ds hle_ds hhom_ds hreg
-  let F_sub : Submodule K (MvPolynomial (Fin q) K) := idealHomogPiece q K (Ideal.ofList gs₀) d
-  have hgs₀_le_fs : Ideal.ofList gs₀ ≤ Ideal.ofList fs :=
+  let F_sub : Submodule K (MvPolynomial (Fin q) K) := idealHomogPiece q K (ofList gs₀) d
+  have hgs₀_le_fs : ofList gs₀ ≤ ofList fs :=
     Ideal.span_mono fun x hx => List.mem_of_mem_take hx
   let hVec : Fin r → F_d := fun j =>
     ⟨⟨hs₀[j.val]'(by omega), mem_homogPiece.mpr (hhs₀_hom j)⟩,
@@ -32470,40 +32443,40 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
   have hhVec_indep_mod : ∀ c : Fin r → K, (∑ j : Fin r, c j • hVec j).1.1 ∈ F_sub → ∀ j, c j = 0 := by
     intro c hc
     by_contra hne_all; push Not at hne_all
-    let S_nz : Finset (Fin r) := Finset.univ.filter fun j => c j ≠ 0
+    let S_nz : Finset (Fin r) := univ.filter fun j => c j ≠ 0
     have hSnz_ne : S_nz.Nonempty := by
-      rcases hne_all with ⟨j, hj⟩; exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
+      rcases hne_all with ⟨j, hj⟩; exact ⟨j, mem_filter.mpr ⟨mem_univ j, hj⟩⟩
     let j₀ : Fin r := S_nz.max' hSnz_ne
     have hj₀_mem : j₀ ∈ S_nz := Finset.max'_mem S_nz hSnz_ne
-    have hcj₀ : c j₀ ≠ 0 := (Finset.mem_filter.mp hj₀_mem).2
-    have hpoly_mem : ∑ j : Fin r, MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈ Ideal.ofList gs₀ := by
-      have h1 : (∑ j : Fin r, c j • hVec j).1.1 ∈ Ideal.ofList gs₀ := hc.1
-      simpa only [Submodule.coe_sum, Submodule.coe_smul, MvPolynomial.smul_eq_C_mul, hVec] using h1
-    have hfj₀_mem : fs[m + j₀.val]'(by omega) ∈ Ideal.ofList (fs.take (m + j₀.val)) := by
-      have hgs₀_le : Ideal.ofList gs₀ ≤ Ideal.ofList (fs.take (m + j₀.val)) := by
-        unfold Ideal.ofList
+    have hcj₀ : c j₀ ≠ 0 := (mem_filter.mp hj₀_mem).2
+    have hpoly_mem : ∑ j : Fin r, MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈ ofList gs₀ := by
+      have h1 : (∑ j : Fin r, c j • hVec j).1.1 ∈ ofList gs₀ := hc.1
+      simpa only [Submodule.coe_sum, Submodule.coe_smul, smul_eq_C_mul, hVec] using h1
+    have hfj₀_mem : fs[m + j₀.val]'(by omega) ∈ ofList (fs.take (m + j₀.val)) := by
+      have hgs₀_le : ofList gs₀ ≤ ofList (fs.take (m + j₀.val)) := by
+        unfold ofList
         refine Ideal.span_mono fun x hx => ?_
         rw [Set.mem_ofPred_eq, List.mem_iff_getElem] at hx ⊢
         rcases hx with ⟨i, hi, rfl⟩
         refine ⟨i, by simp [gs₀] at hi ⊢; omega, ?_⟩
         simp [gs₀, List.getElem_take]
       have hsum_in : ∑ j : Fin r, MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈
-          Ideal.ofList (fs.take (m + j₀.val)) := hgs₀_le hpoly_mem
+          ofList (fs.take (m + j₀.val)) := hgs₀_le hpoly_mem
       have hother : ∀ j : Fin r, j ≠ j₀ →
-          MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈ Ideal.ofList (fs.take (m + j₀.val)) := fun j hne => by
+          MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈ ofList (fs.take (m + j₀.val)) := fun j hne => by
         by_cases hcj : c j = 0
         · simp [hcj]
-        · have hj_le : j ≤ j₀ := Finset.le_max' S_nz j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hcj⟩)
+        · have hj_le : j ≤ j₀ := Finset.le_max' S_nz j (mem_filter.mpr ⟨mem_univ j, hcj⟩)
           have hj_lt : j.val < j₀.val := lt_of_le_of_ne hj_le (fun h => hne (Fin.ext h))
           refine Ideal.mul_mem_left _ _ (Ideal.subset_span ?_)
           rw [Set.mem_ofPred_eq, List.mem_iff_getElem]
           refine ⟨m + j.val, by simp; omega, ?_⟩
           simp [hs₀, List.getElem_take, List.getElem_drop]
-      have hterm : MvPolynomial.C (c j₀) * hs₀[j₀.val]'(by omega) ∈ Ideal.ofList (fs.take (m + j₀.val)) := by
-        have hsplit := Finset.add_sum_erase Finset.univ (fun j : Fin r => MvPolynomial.C (c j) * hs₀[j.val]'(by omega))
-          (Finset.mem_univ j₀)
-        have herase : ∑ j ∈ Finset.univ.erase j₀, MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈
-            Ideal.ofList (fs.take (m + j₀.val)) :=
+      have hterm : MvPolynomial.C (c j₀) * hs₀[j₀.val]'(by omega) ∈ ofList (fs.take (m + j₀.val)) := by
+        have hsplit := Finset.add_sum_erase univ (fun j : Fin r => MvPolynomial.C (c j) * hs₀[j.val]'(by omega))
+          (mem_univ j₀)
+        have herase : ∑ j ∈ univ.erase j₀, MvPolynomial.C (c j) * hs₀[j.val]'(by omega) ∈
+            ofList (fs.take (m + j₀.val)) :=
           Ideal.sum_mem _ fun j hj => hother j (Finset.ne_of_mem_erase hj)
         have hsub := Ideal.sub_mem _ hsum_in herase
         rw [← hsplit, add_sub_cancel_right] at hsub
@@ -32511,7 +32484,7 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
       have hmul := Ideal.mul_mem_left _ (MvPolynomial.C (c j₀)⁻¹) hterm
       rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ hcj₀, map_one, one_mul] at hmul
       simpa [hs₀, List.getElem_drop] using hmul
-    have hreg_step : IsSMulRegular (MvPolynomial (Fin q) K ⧸ Ideal.ofList (fs.take (m + j₀.val)))
+    have hreg_step : IsSMulRegular (MvPolynomial (Fin q) K ⧸ ofList (fs.take (m + j₀.val)))
         (fs[m + j₀.val]'(by omega)) := by
       have hsplit_j₀ : fs = fs.take (m + j₀.val) ++ (fs[m + j₀.val]'(by omega) :: fs.drop (m + j₀.val + 1)) := by
         have hlt : m + j₀.val < fs.length := by have := j₀.isLt; simp only [m] at *; omega
@@ -32521,20 +32494,20 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
       rw [hsplit_j₀, isRegular_append_iff] at hreg
       have hcons := (RingTheory.Sequence.isRegular_cons_iff _ _ _).mp hreg.2
       exact hcons.1
-    have h1_mem : (1 : MvPolynomial (Fin q) K) ∈ Ideal.ofList (fs.take (m + j₀.val)) := by
+    have h1_mem : (1 : MvPolynomial (Fin q) K) ∈ ofList (fs.take (m + j₀.val)) := by
       rw [← Ideal.Quotient.eq_zero_iff_mem]
       apply hreg_step
       dsimp only
       rw [smul_zero, ideal_quotient_smul_eq_mul, map_one, mul_one, Ideal.Quotient.eq_zero_iff_mem]
       exact hfj₀_mem
-    have h1_fs : (1 : MvPolynomial (Fin q) K) ∈ Ideal.ofList fs := by
-      have hle : Ideal.ofList (fs.take (m + j₀.val)) ≤ Ideal.ofList fs :=
+    have h1_fs : (1 : MvPolynomial (Fin q) K) ∈ ofList fs := by
+      have hle : ofList (fs.take (m + j₀.val)) ≤ ofList fs :=
         Ideal.span_mono fun x hx => List.mem_of_mem_take hx
       exact hle h1_mem
-    have hev0 : ∀ p ∈ Ideal.ofList fs, MvPolynomial.eval (0 : Fin q → K) p = 0 := by
+    have hev0 : ∀ p ∈ ofList fs, MvPolynomial.eval (0 : Fin q → K) p = 0 := by
       intro p hp
-      unfold Ideal.ofList at hp
-      refine Submodule.span_induction ?_ (by simp)
+      unfold ofList at hp
+      refine span_induction ?_ (by simp)
         (fun a b _ _ ha hb => by rw [map_add, ha, hb, add_zero])
         (fun r a _ ha => by rw [smul_eq_mul, map_mul, ha, mul_zero]) hp
       intro g hg
@@ -32543,16 +32516,16 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
       have hdi : 1 ≤ ds[i]'(hlen_ds ▸ hi) := hpos_ds _ (List.getElem_mem (hlen_ds ▸ hi))
       have hhom_i := hhom_ds ⟨i, hi⟩
       rw [MvPolynomial.eval_eq']
-      refine Finset.sum_eq_zero fun mon hmon => ?_
+      refine sum_eq_zero fun mon hmon => ?_
       have hdeg : mon.degree = ds[i]'(hlen_ds ▸ hi) := by
         rw [Finsupp.degree_eq_weight_one]; exact hhom_i (MvPolynomial.mem_support_iff.mp hmon)
       have hex_k : ∃ k : Fin q, 1 ≤ mon k := by
         by_contra hall; push Not at hall
-        have h0 : mon.degree = 0 := by rw [degree_eq_sum]; exact Finset.sum_eq_zero fun k _ => Nat.lt_one_iff.mp (hall k)
+        have h0 : mon.degree = 0 := by rw [degree_eq_sum]; exact sum_eq_zero fun k _ => Nat.lt_one_iff.mp (hall k)
         omega
       rcases hex_k with ⟨k, hk⟩
       have hprod0 : ∏ j : Fin q, (0 : Fin q → K) j ^ mon j = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ k) (zero_pow (by omega))
+        Finset.prod_eq_zero (mem_univ k) (zero_pow (by omega))
       rw [hprod0, mul_zero]
     have h0 := hev0 1 h1_fs
     rw [map_one] at h0
@@ -32560,42 +32533,42 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
   have hF_d_span : ∀ f : F_d, ∃ (g : F_sub) (c : Fin r → K),
       f = ⟨⟨g.1, g.2.2⟩, hgs₀_le_fs g.2.1⟩ + ∑ j : Fin r, c j • hVec j := by
     intro f
-    have hf_mem : f.1.1 ∈ Ideal.ofList gs₀ ⊔ Ideal.ofList hs₀ := by
-      have heq : Ideal.ofList fs = Ideal.ofList gs₀ ⊔ Ideal.ofList hs₀ := by
-        rw [hfs_split]; unfold Ideal.ofList
+    have hf_mem : f.1.1 ∈ ofList gs₀ ⊔ ofList hs₀ := by
+      have heq : ofList fs = ofList gs₀ ⊔ ofList hs₀ := by
+        rw [hfs_split]; unfold ofList
         rw [show {r | r ∈ gs₀ ++ hs₀} = {r | r ∈ gs₀} ∪ {r | r ∈ hs₀} from by ext x; simp, Ideal.span_union]
       rw [← heq]; exact f.2
     rcases Submodule.mem_sup.mp hf_mem with ⟨a, ha, b, hb, hab⟩
     have hb_rep : ∃ p : Fin r → MvPolynomial (Fin q) K, b = ∑ j : Fin r, p j * hs₀[j.val]'(by omega) := by
-      unfold Ideal.ofList at hb
-      refine Submodule.span_induction ?_ ⟨0, by simp⟩
+      unfold ofList at hb
+      refine span_induction ?_ ⟨0, by simp⟩
         (fun x y _ _ ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩ => ⟨p₁ + p₂, by
-          rw [hp₁, hp₂, ← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun j _ => by rw [Pi.add_apply, add_mul]⟩)
+          rw [hp₁, hp₂, ← sum_add_distrib]
+          refine sum_congr rfl fun j _ => by rw [Pi.add_apply, add_mul]⟩)
         (fun s x _ ⟨p, hp⟩ => ⟨fun j => s * p j, by
-          rw [smul_eq_mul, hp, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => by rw [mul_assoc]⟩) hb
+          rw [smul_eq_mul, hp, mul_sum]
+          refine sum_congr rfl fun j _ => by rw [mul_assoc]⟩) hb
       intro x hx
       rw [Set.mem_ofPred_eq, List.mem_iff_getElem] at hx
       rcases hx with ⟨j, hj, rfl⟩
       let j' : Fin r := ⟨j, by omega⟩
       refine ⟨fun k => if k = j' then 1 else 0, ?_⟩
-      rw [Finset.sum_eq_single j']
+      rw [sum_eq_single j']
       · simp [j']
       · intro k _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_univ j') hnot
+      · intro hnot; exact absurd (mem_univ j') hnot
     rcases hb_rep with ⟨p, rfl⟩
-    have hcomp_f : MvPolynomial.homogeneousComponent d f.1.1 = f.1.1 :=
+    have hcomp_f : homogeneousComponent d f.1.1 = f.1.1 :=
       homogeneousComponent_self (mem_homogPiece.mp f.1.2)
-    have hcomp_a : MvPolynomial.homogeneousComponent d a ∈ Ideal.ofList gs₀ := by
-      have hhom_gs₀ : IsHomogIdeal q K (Ideal.ofList gs₀) := isHomogIdeal_ofList q K fun g hg => by
+    have hcomp_a : homogeneousComponent d a ∈ ofList gs₀ := by
+      have hhom_gs₀ : IsHomogIdeal q K (ofList gs₀) := isHomogIdeal_ofList q K fun g hg => by
         rw [List.mem_iff_getElem] at hg; rcases hg with ⟨i, hi, rfl⟩
         exact ⟨es[i]'(by omega), hgs₀_hom ⟨i, by omega⟩⟩
       exact hhom_gs₀ a ha d
-    have hcomp_b : ∀ j : Fin r, MvPolynomial.homogeneousComponent d (p j * hs₀[j.val]'(by omega)) =
+    have hcomp_b : ∀ j : Fin r, homogeneousComponent d (p j * hs₀[j.val]'(by omega)) =
         MvPolynomial.C ((p j).coeff 0) * hs₀[j.val]'(by omega) := fun j => by
       rw [homogeneousComponent_mul]
-      rw [Finset.sum_eq_single 0]
+      rw [sum_eq_single 0]
       · simp only [Nat.sub_zero, homogeneousComponent_self (hhs₀_hom j)]
         congr 1; ext mon
         rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_C]
@@ -32604,10 +32577,10 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
         · have hdeg : mon.degree ≠ 0 := by
             intro h0; apply hm; ext k
             have hsum : ∑ i, mon i = 0 := by rw [← degree_eq_sum]; exact h0
-            exact (Finset.sum_eq_zero_iff.mp hsum) k (Finset.mem_univ k)
+            exact (Finset.sum_eq_zero_iff.mp hsum) k (mem_univ k)
           simp [Ne.symm hm, hdeg]
       · intro k hk hne
-        have h0 : MvPolynomial.homogeneousComponent (d - k) (hs₀[j.val]'(by omega)) = 0 := by
+        have h0 : homogeneousComponent (d - k) (hs₀[j.val]'(by omega)) = 0 := by
           ext mon; rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero]
           have hlt : d - k ≠ d := by have := Finset.mem_range.mp hk; omega
           by_cases hdeg : mon.degree = d - k
@@ -32617,15 +32590,15 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
           · simp [hdeg]
         rw [h0, mul_zero]
       · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-    have hcomp_eq : f.1.1 = MvPolynomial.homogeneousComponent d a +
+    have hcomp_eq : f.1.1 = homogeneousComponent d a +
         ∑ j : Fin r, MvPolynomial.C ((p j).coeff 0) * hs₀[j.val]'(by omega) := by
       rw [← hcomp_f, ← hab, map_add, map_sum]
-      congr 1; exact Finset.sum_congr rfl fun j _ => hcomp_b j
-    refine ⟨⟨MvPolynomial.homogeneousComponent d a,
+      congr 1; exact sum_congr rfl fun j _ => hcomp_b j
+    refine ⟨⟨homogeneousComponent d a,
       ⟨hcomp_a, mem_homogPiece.mpr (MvPolynomial.homogeneousComponent_isHomogeneous d a)⟩⟩,
       fun j => (p j).coeff 0, ?_⟩
     apply Subtype.ext; apply Subtype.ext
-    simpa only [Submodule.coe_add, Submodule.coe_sum, Submodule.coe_smul, MvPolynomial.smul_eq_C_mul,
+    simpa only [Submodule.coe_add, Submodule.coe_sum, Submodule.coe_smul, smul_eq_C_mul,
       hVec] using hcomp_eq
   have : FiniteDimensional K F_sub :=
     Module.Finite.of_injective (Submodule.inclusion (inf_le_right : F_sub ≤ homogPiece q K d))
@@ -32650,10 +32623,10 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
           (∑ j : Fin r, c ⟨k₀ + j.val, by omega⟩ • (hVec j).1) := by
         rw [Fin.sum_univ_add]
         congr 1
-        · refine Finset.sum_congr rfl fun i _ => ?_
+        · refine sum_congr rfl fun i _ => ?_
           have hcast : Fin.castAdd r i = ⟨i.val, by omega⟩ := rfl
           rw [hcast]; simp [bVec, i.isLt]
-        · refine Finset.sum_congr rfl fun j _ => ?_
+        · refine sum_congr rfl fun j _ => ?_
           have hnot : ¬ (k₀ + j.val < k₀) := by omega
           simp [bVec, Fin.natAdd, hnot]
       rw [hsplit] at hc
@@ -32718,24 +32691,24 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
     refine MvPolynomial.IsHomogeneous.sum _ _ _ fun idx _ => ?_
     simpa using (MvPolynomial.isHomogeneous_C (Fin q) (fCoord ⟨j.val, hj⟩ idx)).mul
       ((mem_homogPiece.mp (bF idx).1.2).map (algebraMap K L))
-  have hideal_eq : Ideal.ofList (gsL ++ hsL) = Ideal.ofList (fs.map φKL) := by
+  have hideal_eq : ofList (gsL ++ hsL) = ofList (fs.map φKL) := by
     let M : Matrix (Fin r) (Fin r) L := Matrix.of fun ν j => fCoord ν ⟨k₀ + j.val, by omega⟩
     have hM_det : M.det ≠ 0 := tail_matrix_det_ne_zero fCoord hindep
     have hM_unit : IsUnit M.det := isUnit_iff_ne_zero.mpr hM_det
     let : Invertible M := Matrix.invertibleOfIsUnitDet M hM_unit
     have hfs_map : fs.map φKL = gsL ++ hs₀.map φKL := by rw [hfs_split, List.map_append]
     apply le_antisymm
-    · unfold Ideal.ofList; rw [Ideal.span_le]
+    · unfold ofList; rw [Ideal.span_le]
       intro x hx
       rw [Set.mem_ofPred_eq, List.mem_append] at hx
       rcases hx with hx | hx
       · rw [hfs_map]; exact Ideal.subset_span (List.mem_append_left _ hx)
       · rw [List.mem_ofFn] at hx; rcases hx with ⟨ν, rfl⟩
         refine Ideal.sum_mem _ fun idx _ => Ideal.mul_mem_left _ _ ?_
-        have hmem_K : (bF idx).1.1 ∈ Ideal.ofList fs := (bF idx).2
-        have hmap_mem : φKL (bF idx).1.1 ∈ (Ideal.ofList fs).map φKL := Ideal.mem_map_of_mem φKL hmem_K
+        have hmem_K : (bF idx).1.1 ∈ ofList fs := (bF idx).2
+        have hmap_mem : φKL (bF idx).1.1 ∈ (ofList fs).map φKL := mem_map_of_mem φKL hmem_K
         rwa [Ideal.map_ofList] at hmap_mem
-    · rw [hfs_map]; unfold Ideal.ofList; rw [Ideal.span_le]
+    · rw [hfs_map]; unfold ofList; rw [Ideal.span_le]
       intro x hx
       rw [Set.mem_ofPred_eq, List.mem_append] at hx
       rcases hx with hx | hx
@@ -32744,8 +32717,8 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
         rw [List.mem_iff_getElem] at hg; rcases hg with ⟨j, hj, rfl⟩
         let j' : Fin r := ⟨j, by omega⟩
         have hrow : ∀ ν : Fin r,
-            ∑ t : Fin r, MvPolynomial.C (M ν t) * φKL (hs₀[t.val]'(by omega)) ∈ Ideal.ofList (gsL ++ hsL) := fun ν => by
-          have hν_in : hsL[ν.val]'(by simp [hsL]) ∈ Ideal.ofList (gsL ++ hsL) :=
+            ∑ t : Fin r, MvPolynomial.C (M ν t) * φKL (hs₀[t.val]'(by omega)) ∈ ofList (gsL ++ hsL) := fun ν => by
+          have hν_in : hsL[ν.val]'(by simp [hsL]) ∈ ofList (gsL ++ hsL) :=
             Ideal.subset_span (List.mem_append_right _ (List.getElem_mem (by simp [hsL])))
           have hsplit_ν : hsL[ν.val]'(by simp [hsL]) =
               (∑ i : Fin k₀, MvPolynomial.C (fCoord ν ⟨i.val, by omega⟩) * φKL (b₀ i).1) +
@@ -32753,18 +32726,18 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
             simp only [hsL, List.getElem_ofFn]
             rw [Fin.sum_univ_add]
             congr 1
-            · refine Finset.sum_congr rfl fun i _ => ?_
+            · refine sum_congr rfl fun i _ => ?_
               have hcast : Fin.castAdd r i = ⟨i.val, by omega⟩ := rfl
               rw [hcast, hbF_head i]
-            · refine Finset.sum_congr rfl fun t _ => ?_
+            · refine sum_congr rfl fun t _ => ?_
               have hnat : Fin.natAdd k₀ t = ⟨k₀ + t.val, by omega⟩ := rfl
               rw [hnat, hbF_tail t]; rfl
           have hhead_in : ∑ i : Fin k₀, MvPolynomial.C (fCoord ν ⟨i.val, by omega⟩) * φKL (b₀ i).1 ∈
-              Ideal.ofList (gsL ++ hsL) := by
+              ofList (gsL ++ hsL) := by
             refine Ideal.sum_mem _ fun i _ => Ideal.mul_mem_left _ _ ?_
-            have h1 : φKL (b₀ i).1 ∈ (Ideal.ofList gs₀).map φKL := Ideal.mem_map_of_mem φKL (b₀ i).2.1
+            have h1 : φKL (b₀ i).1 ∈ (ofList gs₀).map φKL := mem_map_of_mem φKL (b₀ i).2.1
             rw [Ideal.map_ofList] at h1
-            have hle : Ideal.ofList gsL ≤ Ideal.ofList (gsL ++ hsL) :=
+            have hle : ofList gsL ≤ ofList (gsL ++ hsL) :=
               Ideal.span_mono fun y hy => List.mem_append_left _ hy
             exact hle h1
           have hsub := Ideal.sub_mem _ hν_in hhead_in
@@ -32772,22 +32745,22 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
           exact hsub
         have hcomb : ∑ ν : Fin r, MvPolynomial.C (M⁻¹ j' ν) *
             (∑ t : Fin r, MvPolynomial.C (M ν t) * φKL (hs₀[t.val]'(by omega))) ∈
-            Ideal.ofList (gsL ++ hsL) :=
+            ofList (gsL ++ hsL) :=
           Ideal.sum_mem _ fun ν _ => Ideal.mul_mem_left _ _ (hrow ν)
         have hsimp : ∑ ν : Fin r, MvPolynomial.C (M⁻¹ j' ν) *
             (∑ t : Fin r, MvPolynomial.C (M ν t) * φKL (hs₀[t.val]'(by omega))) =
             φKL (hs₀[j'.val]'(by omega)) := by
-          simp_rw [Finset.mul_sum, ← mul_assoc, ← map_mul]
-          rw [Finset.sum_comm]
+          simp_rw [mul_sum, ← mul_assoc, ← map_mul]
+          rw [sum_comm]
           have hinner : ∀ t : Fin r,
               ∑ ν : Fin r, MvPolynomial.C (M⁻¹ j' ν * M ν t) * φKL (hs₀[t.val]'(by omega)) =
               MvPolynomial.C ((M⁻¹ * M) j' t) * φKL (hs₀[t.val]'(by omega)) := fun t => by
-            rw [← Finset.sum_mul, ← map_sum]; rfl
+            rw [← sum_mul, ← map_sum]; rfl
           simp_rw [hinner, Matrix.nonsing_inv_mul M hM_unit]
-          rw [Finset.sum_eq_single j']
+          rw [sum_eq_single j']
           · simp
           · intro t _ hne; simp [Matrix.one_apply_ne (Ne.symm hne)]
-          · intro hnot; exact absurd (Finset.mem_univ j') hnot
+          · intro hnot; exact absurd (mem_univ j') hnot
         rw [hsimp] at hcomb
         exact hcomb
   have hreg_fsL : RingTheory.Sequence.IsRegular (MvPolynomial (Fin q) L) (fs.map φKL) :=
@@ -32837,7 +32810,7 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
   have hIC_eq : SD.I_C = nRightIdealOfList (fs.map fun f =>
       embedScalar (D := D) (MvPolynomial.map (algebraMap K L) f)) := by
     have hgen_le : ∀ (l₁ l₂ : List (MvPolynomial (Fin q) L)),
-        Ideal.ofList l₁ ≤ Ideal.ofList l₂ →
+        ofList l₁ ≤ ofList l₂ →
         nRightIdealOfList (l₁.map (embedScalar (D := D))) ≤
           nRightIdealOfList (l₂.map (embedScalar (D := D))) := by
       intro l₁ l₂ hle
@@ -32845,19 +32818,19 @@ theorem sectionData_of_full_reg {es : List ℕ} {r d : ℕ} {K : Type u} [Field 
       refine iSup_le fun i => ?_
       rintro _ ⟨u, rfl⟩
       simp only [List.getElem_map, nMulLeft_apply]
-      have hmem : l₁[i.val]'(by simpa using i.isLt) ∈ Ideal.ofList l₂ :=
+      have hmem : l₁[i.val]'(by simpa using i.isLt) ∈ ofList l₂ :=
         hle (Ideal.subset_span (List.getElem_mem (by simpa using i.isLt)))
-      have hlift : ∀ g : MvPolynomial (Fin q) L, g ∈ Ideal.ofList l₂ →
+      have hlift : ∀ g : MvPolynomial (Fin q) L, g ∈ ofList l₂ →
           embedScalar (D := D) g * u ∈ ⨆ j : Fin (l₂.map (embedScalar (D := D))).length,
             LinearMap.range (nMulLeft (l₂.map (embedScalar (D := D)))[j.val]) := by
         intro g hg
-        unfold Ideal.ofList at hg
-        refine Submodule.span_induction ?_ (by simp)
+        unfold ofList at hg
+        refine span_induction ?_ (by simp)
           (fun x y _ _ hx hy => by rw [map_add, add_mul]; exact Submodule.add_mem _ hx hy) ?_ hg
         · intro g₀ hg₀
           rw [Set.mem_ofPred_eq, List.mem_iff_getElem] at hg₀
           rcases hg₀ with ⟨j, hj, rfl⟩
-          refine Submodule.mem_iSup_of_mem ⟨j, by simp [hj]⟩ ⟨u, ?_⟩
+          refine mem_iSup_of_mem ⟨j, by simp [hj]⟩ ⟨u, ?_⟩
           simp [nMulLeft_apply]
         · intro s x _ hx
           rw [smul_eq_mul, map_mul, mul_assoc]
@@ -32921,7 +32894,7 @@ open OMA.S_arxiv_2507_05732
 namespace ProjectiveGrid
 noncomputable def chosen {d m : ℕ} (a : Exponents d m) : Finset (Exponents d m) := by
   classical
-  exact Finset.univ.filter (fun b => (∑ i, (b i).val) = d ∧
+  exact univ.filter (fun b => (∑ i, (b i).val) = d ∧
     ((∃ i : Fin m, (b i.castSucc).val = d) ∨ ¬ lexLt b a))
 open Finset
 open scoped Classical
@@ -32935,11 +32908,11 @@ lemma allD_card (d m : ℕ) : (allD d m).card = (d+m).choose m := by
     rw [card_finsuppAntidiag_nat_eq_choose, card_univ, Fintype.card_fin,
       show m+1+d-1 = d+m by omega, ← Nat.choose_symm (show d ≤ d+m by omega), Nat.add_sub_cancel_left]
   rw [← eq]
-  apply card_bij (fun b _ => Finsupp.equivFunOnFinite.symm (fun i => (b i).val))
+  apply card_bij (fun b _ => equivFunOnFinite.symm (fun i => (b i).val))
   · intro b hb
     simpa [mem_finsuppAntidiag] using (mem_filter.mp hb).2
   · intro a _ b _ hab
-    exact funext fun i => Fin.ext (congrFun (Finsupp.equivFunOnFinite.symm.injective hab) i)
+    exact funext fun i => Fin.ext (congrFun (equivFunOnFinite.symm.injective hab) i)
   · intro f hf
     have hs : ∑ j, f j = d := (mem_finsuppAntidiag.mp hf).1
     let b : Exponents d m := fun i => ⟨f i, by
@@ -33400,7 +33373,7 @@ lemma lex_implies_bound (hd : 1 ≤ d) (a : Exponents d m) (ha : allowed a)
         monomialOfExp (K:=K) (x.val - y) * monomialOfExp (K:=K) y := by
       unfold monomialOfExp
       rw [MvPolynomial.monomial_mul,one_mul]
-      refine congrArg (fun e => MvPolynomial.monomial e (1 : K)) ?_
+      refine congrArg (fun e => monomial e (1 : K)) ?_
       ext j
       exact (Nat.sub_add_cancel (hxy j)).symm
     rw [he]; exact J.mul_mem_left _ (hforce _ hy' hly)
@@ -33591,13 +33564,13 @@ lemma reg_of_weak (hd : 1 ≤ d) {fs : List (Form K m)}
     (hh : ∀ f ∈ fs, f.IsHomogeneous d)
     (hw : IsWeaklyRegular (Form K m) fs) : IsRegular (Form K m) fs := by
   refine ⟨hw,?_⟩
-  rw [show Ideal.ofList fs • (⊤ : Submodule (Form K m) (Form K m)) = Ideal.ofList fs by simp]
+  rw [show ofList fs • (⊤ : Submodule (Form K m) (Form K m)) = ofList fs by simp]
   intro he
-  have hle : Ideal.ofList fs ≤ RingHom.ker (constantCoeff (σ:=Fin (m+1)) (R:=K)) := by
+  have hle : ofList fs ≤ RingHom.ker (constantCoeff (σ:=Fin (m+1)) (R:=K)) := by
     apply Ideal.span_le.mpr
     intro p hp
     exact coeff_zero_eq_zero_of_isHomogeneous_pos hd (hh p hp)
-  have h1 : (1 : Form K m) ∈ Ideal.ofList fs := by rw [← he]; trivial
+  have h1 : (1 : Form K m) ∈ ofList fs := by rw [← he]; trivial
   have : constantCoeff (1 : Form K m) = 0 := hle h1
   simp at this
 
@@ -33608,7 +33581,7 @@ lemma reg_extend (hd : 1 ≤ d) (h : system d forms) {z : Form K m}
     ∃ p ∈ idealHomogPiece (m+1) K (Ideal.span (Set.range forms)) d,
       IsRegular (Form K m) (fs ++ [p]) := by
   let S := Form K m
-  let I := Ideal.ofList fs
+  let I := ofList fs
   let W := idealHomogPiece (m+1) K (Ideal.span (Set.range forms)) d
   have hfin := associatedPrimes.finite S (S ⧸ I)
   let A := hfin.toFinset.image fun P => (P.restrictScalars K).comap W.subtype
@@ -33655,7 +33628,7 @@ lemma reg_extend (hd : 1 ≤ d) (h : system d forms) {z : Form K m}
     · rw [List.mem_singleton.mp H]; exact mem_homogPiece.mp p.prop.2
   · rw [isWeaklyRegular_append_iff,isWeaklyRegular_singleton_iff]
     refine ⟨hw.toIsWeaklyRegular,?_⟩
-    rw [show Ideal.ofList fs • (⊤ : Submodule (Form K m) (Form K m)) = Ideal.ofList fs by simp]
+    rw [show ofList fs • (⊤ : Submodule (Form K m) (Form K m)) = ofList fs by simp]
     exact hreg'
 
 lemma find_sequence (hd : 1 ≤ d) (h : system d forms) :
@@ -33808,7 +33781,7 @@ theorem projective_bound
   have hi : IsHomogIdeal (m+1) K I := isHomogIdeal_of_span _ _ (by
     rintro _ ⟨i,rfl⟩
     exact ⟨d,h.1 i⟩)
-  have hle : Ideal.ofList fs ≤ I := Ideal.span_le.mpr (fun f hf => (hmem f hf).1)
+  have hle : ofList fs ≤ I := Ideal.span_le.mpr (fun f hf => (hmem f hf).1)
   have hn : (List.replicate m d).length ≤ m+1 := by simp
   have he : fs.length = (List.replicate m d).length := by simp [hfs]
   obtain ⟨J,hJ,heq⟩ := egh (d:=d) hm (by omega) K (m+1) hn fs he
