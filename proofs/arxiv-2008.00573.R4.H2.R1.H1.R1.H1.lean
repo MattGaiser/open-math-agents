@@ -2242,15 +2242,14 @@ def inflate (x : Label) (n : ℕ) : Shift := fun y => if y = x then n else 0
 theorem flex {l m : List Slot} {a b : Mask} {I J : List ℕ} (x : Label) (n : ℕ)
     (L : List Slot) (p : List ℕ) (u : Change)
     (h : replay 32 L p = some (record L p))
-    (free : x ∉ (record L p).done)
-    (hl : ∀ z ∈ L, Below z)
+    (checks : x ∉ (record L p).done ∧ (∀ z ∈ L, Below z) ∧
+      Own a b u ∧ Clear (record L p).add (record L p).emit)
     (e : L.map (Slot.raiseBy (inflate x n)) = l)
     (f : (record L p).dst.map (Slot.raiseBy (inflate x n)) = m.map (Slot.sub u))
-    (own : Own a b u)
-    (valid : Clear (record L p).add (record L p).emit)
     (i : (blacks ((record L p).add.map (New.raiseBy (inflate x n)))).map New.deg = I)
     (j : (whites ((record L p).add.map (New.raiseBy (inflate x n)))).map New.deg = J) :
     Path l m a b I J ∅ := by
+  obtain ⟨free,hl,own,valid⟩ := checks
   let d := inflate x n
   have run := boost h d (fun y hy => by unfold d inflate; exact if_neg (show y ≠ x from fun ey => free (ey ▸ hy)))
   have low : ∀ z ∈ L.map (Slot.raiseBy d), Below z := by
@@ -2270,18 +2269,18 @@ def payment (d k : ℕ) (n : ℕ) :=
 theorem begin5 (n : ℕ) : Path dir (high n) [] [0,1] ({n+5} : Multiset ℕ) {4} ∅ := by
   exact flex (I:=[n+5]) (J:=[4]) (false,32) n dir [163,4096]
     (replacement [32,33,2,3] [99,100,2,96])
-    rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    rfl (by decide) rfl rfl rfl rfl
 theorem cc5 (n : ℕ) : payment 2 4 n := by
   exact flex (l:=high (n+4)) (m:=high n) (a:=[0,1]) (b:=[0,1])
     (I:=[2,2]) (J:=[4,4]) (false,0) n (high 4) [65,3,4096,4160]
     (replacement [0,35,35,34] [105,106,107,103])
-    rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    rfl (by decide) rfl rfl rfl rfl
 theorem six5 (n : ℕ) : payment 3 6 n := by
   exact flex (l:=high (n+6)) (m:=high n) (a:=[0,1]) (b:=[0,1])
     (I:=[3,3,3,3,3,3]) (J:=[4,4,4,4,4,4]) (false,0) n (high 6)
     [4192,4192,4192,4194,4098,97,4096,97,0,9,5,3]
     (replacement [0,34,34,35] [102,103,105,129])
-    rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    rfl (by decide) rfl rfl rfl rfl
 abbrev twins (d : ℕ) := Multiset.replicate 2 d
 abbrev sixes (d : ℕ) := Multiset.replicate 6 d
 theorem Path.plus {l m r : List Slot} {a b c : Mask} {I J K L : Multiset ℕ}
@@ -2360,23 +2359,23 @@ theorem load (o : Bool) (n : ℕ) : Piece (state o 0) (state o n) [] (active o) 
   · have h := flex (l:=dir) (m:=(state false n).rotate 2) (a:=[]) (b:=[2,3])
       (I:=[n+4]) (J:=[4]) (false,32) n dir [4225,3]
       (replacement [2,3,32,32] [2,99,97,98])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
     exact h.turn (List.rotate_perm _ _)
   · have h := flex (l:=revdir) (m:=(state true n).rotate 2) (a:=[]) (b:=[1,2])
       (I:=[n+4]) (J:=[4]) (false,32) n revdir [4226,2]
       (replacement [2,32,32,1] [96,97,99,1])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
     exact h.turn (List.rotate_perm _ _)
 theorem tick (o : Bool) (n : ℕ) : Piece (state o (n+1)) (state (!o) n) (active o) all8 {3} := by
   cases o
   · exact flex (l:=state false (n+1)) (m:=state true n) (a:=[2,3]) (b:=all8)
       (I:=[3]) (J:=[4]) (false,2) n (state false 1) [4193,3]
       (replacement [32,32,2,3] [97,98,2,99])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
   · exact flex (l:=state true (n+1)) (m:=state false n) (a:=[1,2]) (b:=all8)
       (I:=[3]) (J:=[4]) (false,2) n (state true 1) [4194,2]
       (replacement [32,1,2,32] [99,1,96,97])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
 def spin : ℕ → Bool → Bool
   | 0,o => o
   | n+1,o => spin n (!o)
@@ -2631,19 +2630,19 @@ theorem shape {A : Multiset ℕ} (ng : ¬ Gold A)
 theorem kit0p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+6) 1 1 2) [] [0, 2, 3] ([3,n+7] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+7]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+6) 1 1 2).rotate 0) (I:=[3,n+7]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 225]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit0p0s (n : ℕ) : Path (ring4 (n+12) 1 1 2) (ring4 (n+6) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+12) 1 1 2)) (m:=(ring4 (n+6) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 12 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit0p1 (n : ℕ) : Path (ring4 6 1 1 2) (ring4 (n+5) 1 1 2) [0, 2, 3] [0, 1, 2, 3] ([3,3,n+8,3,3,3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,n+8,3,3,3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 6 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[3,3,n+8,3,3,3]) (J:=[4, 4, 4, 4, 4, 4]) (false,36) n (ring4 6 1 1 2) [0, 4096, 4192, 4192, 261, 4100, 101, 4100, 97, 4096, 99, 0]
-    (replacement [36, 35, 42, 41] [109, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [36, 35, 42, 41] [109, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit0p1s (n : ℕ) : Path (ring4 (n+11) 1 1 2) (ring4 (n+5) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+11) 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 11 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit0p2 : Path (ring4 5 1 1 2) (ring4 1 2 2 3) [0, 1, 2, 3] all8 ([3] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3]) (J:=[4, 4]) 2
   have h := @frozen_sound (ring4 5 1 1 2) ((ring4 1 2 2 3).rotate 2) [0, 1, 2, 3] all8 [3] [4, 4] []
@@ -2661,11 +2660,11 @@ theorem kit0 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 2 2 3) [] all8 (inpu
 theorem kit1p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+5) 1 1 2) [] [0, 2, 3] ([3,n+6] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+6]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+5) 1 1 2).rotate 0) (I:=[3,n+6]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 193]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit1p0s (n : ℕ) : Path (ring4 (n+11) 1 1 2) (ring4 (n+5) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+11) 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 11 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit1p1 : Path (ring4 5 1 1 2) (ring4 1 3 2 2) [0, 2, 3] all8 ([3] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring4 5 1 1 2) ((ring4 1 3 2 2).rotate 0) [0, 2, 3] all8 [3] [4, 4] []
@@ -2683,19 +2682,19 @@ theorem kit1 (x0 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inputs 
 theorem kit2p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+8) 1 1 2) [] [0, 2, 3] ([3,n+9] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+9]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+8) 1 1 2).rotate 0) (I:=[3,n+9]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 289]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit2p0s (n : ℕ) : Path (ring4 (n+14) 1 1 2) (ring4 (n+8) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+14) 1 1 2)) (m:=(ring4 (n+8) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 14 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit2p1 (n : ℕ) : Path (ring4 8 1 1 2) (ring4 (n+6) 2 1 3) [0, 2, 3] [0, 1, 2, 3] ([3,3,3,3,3,n+9] : List ℕ) ([4, 4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,3,3,n+9]) (J:=[4, 4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 8 1 1 2)) (m:=(ring4 (n+6) 2 1 3).rotate 2) (I:=[3,3,3,3,3,n+9]) (J:=[4, 4, 4, 4, 4, 4, 4]) (false,42) n (ring4 8 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 291, 0, 4098]
-    (replacement [42, 41, 0, 44] [129, 124, 132, 133]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [42, 41, 0, 44] [129, 124, 132, 133]) rfl (by decide) rfl rfl rfl rfl
 theorem kit2p1s (n : ℕ) : Path (ring4 (n+12) 2 1 3) (ring4 (n+6) 2 1 3) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+12) 2 1 3)) (m:=(ring4 (n+6) 2 1 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 12 2 1 3) [97, 4098, 97, 4096, 99, 4098, 97, 4096, 99, 4098, 97, 4096]
-    (replacement [0, 41, 42, 43] [123, 126, 129, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 42, 43] [123, 126, 129, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit2p2 : Path (ring4 6 2 1 3) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3]) (J:=[4, 4, 4, 4]) 0
   have h := @frozen_sound (ring4 6 2 1 3) ((ring4 1 3 2 2).rotate 0) [0, 1, 2, 3] all8 [3, 3, 3, 3] [4, 4, 4, 4] []
@@ -2713,19 +2712,19 @@ theorem kit2 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inpu
 theorem kit3p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+8) 1 1 2) [] [0, 2, 3] ([3,n+9] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+9]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+8) 1 1 2).rotate 0) (I:=[3,n+9]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 289]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit3p0s (n : ℕ) : Path (ring4 (n+14) 1 1 2) (ring4 (n+8) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+14) 1 1 2)) (m:=(ring4 (n+8) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 14 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit3p1 (n : ℕ) : Path (ring4 8 1 1 2) (ring4 (n+4) 2 1 3) [0, 2, 3] [0, 1, 2, 3] ([3,3,3,3,3,n+7] : List ℕ) ([4, 4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,3,3,n+7]) (J:=[4, 4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 8 1 1 2)) (m:=(ring4 (n+4) 2 1 3).rotate 2) (I:=[3,3,3,3,3,n+7]) (J:=[4, 4, 4, 4, 4, 4, 4]) (false,42) n (ring4 8 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 227, 0, 4098]
-    (replacement [42, 41, 0, 44] [129, 124, 132, 133]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [42, 41, 0, 44] [129, 124, 132, 133]) rfl (by decide) rfl rfl rfl rfl
 theorem kit3p1s (n : ℕ) : Path (ring4 (n+10) 2 1 3) (ring4 (n+4) 2 1 3) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+10) 2 1 3)) (m:=(ring4 (n+4) 2 1 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 10 2 1 3) [97, 4098, 97, 4096, 99, 4098, 97, 4096, 99, 4098, 97, 4096]
-    (replacement [0, 41, 42, 43] [123, 126, 129, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 42, 43] [123, 126, 129, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit3p2 : Path (ring4 4 2 1 3) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([3, 3] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring4 4 2 1 3) ((ring4 1 3 2 2).rotate 0) [0, 1, 2, 3] all8 [3, 3] [4, 4] []
@@ -2743,19 +2742,19 @@ theorem kit3 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inpu
 theorem kit4p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+7) 1 1 2) [] [0, 2, 3] ([3,n+8] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+8]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+7) 1 1 2).rotate 0) (I:=[3,n+8]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 257]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit4p0s (n : ℕ) : Path (ring4 (n+13) 1 1 2) (ring4 (n+7) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+13) 1 1 2)) (m:=(ring4 (n+7) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 13 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit4p1 (n : ℕ) : Path (ring4 7 1 1 2) (ring4 (n+5) 1 1 2) [0, 2, 3] [0, 1, 2, 3] ([3,3,3,n+8,3,3,3] : List ℕ) ([4, 4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,n+8,3,3,3]) (J:=[4, 4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 7 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[3,3,3,n+8,3,3,3]) (J:=[4, 4, 4, 4, 4, 4, 4]) (false,38) n (ring4 7 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 261, 4100, 101, 4100, 97, 4096, 99, 0]
-    (replacement [38, 37, 44, 43] [115, 132, 135, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [38, 37, 44, 43] [115, 132, 135, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit4p1s (n : ℕ) : Path (ring4 (n+11) 1 1 2) (ring4 (n+5) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+11) 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 11 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit4p2 : Path (ring4 5 1 1 2) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([3] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring4 5 1 1 2) ((ring4 1 3 2 2).rotate 0) [0, 1, 2, 3] all8 [3] [4, 4] []
@@ -2773,19 +2772,19 @@ theorem kit4 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inpu
 theorem kit5p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+8) 1 1 2) [] [0, 2, 3] ([3,n+9] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+9]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+8) 1 1 2).rotate 0) (I:=[3,n+9]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 289]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit5p0s (n : ℕ) : Path (ring4 (n+14) 1 1 2) (ring4 (n+8) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+14) 1 1 2)) (m:=(ring4 (n+8) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 14 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit5p1 (n : ℕ) : Path (ring4 8 1 1 2) (ring4 (n+2) 2 1 3) [0, 2, 3] [0, 1, 2, 3] ([3,3,3,3,3,n+5] : List ℕ) ([4, 4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,3,3,n+5]) (J:=[4, 4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 8 1 1 2)) (m:=(ring4 (n+2) 2 1 3).rotate 2) (I:=[3,3,3,3,3,n+5]) (J:=[4, 4, 4, 4, 4, 4, 4]) (false,42) n (ring4 8 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 163, 0, 4098]
-    (replacement [42, 41, 0, 44] [129, 124, 132, 133]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [42, 41, 0, 44] [129, 124, 132, 133]) rfl (by decide) rfl rfl rfl rfl
 theorem kit5p1s (n : ℕ) : Path (ring4 (n+8) 2 1 3) (ring4 (n+2) 2 1 3) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+8) 2 1 3)) (m:=(ring4 (n+2) 2 1 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 8 2 1 3) [97, 4098, 97, 4096, 99, 4098, 97, 4096, 99, 4098, 97, 4096]
-    (replacement [0, 41, 42, 43] [123, 126, 129, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 42, 43] [123, 126, 129, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit5p2 : Path (ring4 2 2 1 3) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([] : List ℕ) ([] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[]) 2
   have h := @frozen_sound (ring4 2 2 1 3) ((ring4 1 3 2 2).rotate 2) [0, 1, 2, 3] all8 [] [] []
@@ -2803,19 +2802,19 @@ theorem kit5 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inpu
 theorem kit6p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+6) 1 1 2) [] [0, 2, 3] ([3,n+7] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+7]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+6) 1 1 2).rotate 0) (I:=[3,n+7]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 225]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit6p0s (n : ℕ) : Path (ring4 (n+12) 1 1 2) (ring4 (n+6) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+12) 1 1 2)) (m:=(ring4 (n+6) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 12 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit6p1 (n : ℕ) : Path (ring4 6 1 1 2) (ring4 (n+5) 1 1 2) [0, 2, 3] [0, 1, 2, 3] ([3,3,3,3,n+7] : List ℕ) ([4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,3,n+7]) (J:=[4, 4, 4, 4, 4]) 0
   exact flex (a:=[0, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 6 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 0) (I:=[3,3,3,3,n+7]) (J:=[4, 4, 4, 4, 4]) (false,40) n (ring4 6 1 1 2) [0, 4096, 4192, 4192, 101, 4100, 97, 4096, 225, 0]
-    (replacement [40, 37, 38, 39] [123, 114, 117, 120]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [40, 37, 38, 39] [123, 114, 117, 120]) rfl (by decide) rfl rfl rfl rfl
 theorem kit6p1s (n : ℕ) : Path (ring4 (n+11) 1 1 2) (ring4 (n+5) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+11) 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 11 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit6p2 : Path (ring4 5 1 1 2) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([3] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring4 5 1 1 2) ((ring4 1 3 2 2).rotate 0) [0, 1, 2, 3] all8 [3] [4, 4] []
@@ -2833,19 +2832,19 @@ theorem kit6 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inpu
 theorem kit7p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+4) 1 1 2) [] [0, 2, 3] ([3,n+5] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+5]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 2, 3]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+4) 1 1 2).rotate 0) (I:=[3,n+5]) (J:=[4]) (false,34) n (ring4 1 2 2 3) [99, 4096, 161]
-    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 32, 33] [103, 96, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit7p0s (n : ℕ) : Path (ring4 (n+10) 1 1 2) (ring4 (n+4) 1 1 2) [0, 2, 3] [0, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 2, 3]) (b:=[0, 2, 3]) (l:=(ring4 (n+10) 1 1 2)) (m:=(ring4 (n+4) 1 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 10 1 1 2) [0, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096, 99, 0]
-    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 42, 41] [102, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit7p1 (n : ℕ) : Path (ring4 4 1 1 2) (ring2 (n+4) 1) [0, 2, 3] [0, 1] ([n+5] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+5]) (J:=[4]) 0
   exact flex (a:=[0, 2, 3]) (b:=[0, 1]) (l:=(ring4 4 1 1 2)) (m:=(ring2 (n+4) 1).rotate 0) (I:=[n+5]) (J:=[4]) (false,34) n (ring4 4 1 1 2) [0, 4096, 161]
-    (replacement [34, 33] [103, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 33] [103, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit7p1s (n : ℕ) : Path (ring2 (n+10) 1) (ring2 (n+4) 1) [0, 1] [0, 1] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1]) (l:=(ring2 (n+10) 1)) (m:=(ring2 (n+4) 1).rotate 0) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring2 10 1) [4096, 4192, 4192, 4193, 97, 4096, 97, 4096, 101, 0, 4, 3]
-    (replacement [0, 34] [102, 129]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34] [102, 129]) rfl (by decide) rfl rfl rfl rfl
 theorem kit7p2 : Path (ring2 4 1) (ring4 1 3 2 2) [0, 1] all8 ([3] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring2 4 1) ((ring4 1 3 2 2).rotate 0) [0, 1] all8 [3] [4, 4] []
@@ -2863,11 +2862,11 @@ theorem kit7 (x0 x1 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] all8 (inpu
 theorem kit8p0 (n : ℕ) : Path (ring2 2 2) (ring4 (n+3) 1 1 3) [] [0, 3] ([n+4] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4]) (J:=[4]) 2
   exact flex (a:=[]) (b:=[0, 3]) (l:=(ring2 2 2)) (m:=(ring4 (n+3) 1 1 3).rotate 2) (I:=[n+4]) (J:=[4]) (false,32) n (ring2 2 2) [4224]
-    (replacement [32, 1, 0, 32] [98, 1, 96, 97]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 1, 0, 32] [98, 1, 96, 97]) rfl (by decide) rfl rfl rfl rfl
 theorem kit8p0s (n : ℕ) : Path (ring4 (n+9) 1 1 3) (ring4 (n+3) 1 1 3) [0, 3] [0, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 3]) (b:=[0, 3]) (l:=(ring4 (n+9) 1 1 3)) (m:=(ring4 (n+3) 1 1 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 9 1 1 3) [0, 4192, 4098, 99, 4192, 4098, 99, 97, 4098, 1, 99, 4096]
-    (replacement [0, 40, 42, 43] [120, 126, 129, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 40, 42, 43] [120, 126, 129, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit8p1 : Path (ring4 3 1 1 3) (ring2 2 2) [0, 3] all8 ([] : List ℕ) ([] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[]) 0
   have h := @frozen_sound (ring4 3 1 1 3) ((ring2 2 2).rotate 0) [0, 3] all8 [] [] []
@@ -2882,19 +2881,19 @@ theorem kit8 (x0 : ℕ) : Piece (ring2 2 2) (ring2 2 2) [] all8 (inputs (fat x0 
 theorem kit10p0 (n : ℕ) : Path (ring4 2 2 2 2) (ring6 (n+3) 1 2 2 1 3) [] [0, 5] ([n+4] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4]) (J:=[4]) 4
   exact flex (a:=[]) (b:=[0, 5]) (l:=(ring4 2 2 2 2)) (m:=(ring6 (n+3) 1 2 2 1 3).rotate 4) (I:=[n+4]) (J:=[4]) (false,32) n (ring4 2 2 2 2) [4224]
-    (replacement [32, 1, 2, 3, 0, 32] [98, 1, 2, 3, 96, 97]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 1, 2, 3, 0, 32] [98, 1, 2, 3, 96, 97]) rfl (by decide) rfl rfl rfl rfl
 theorem kit10p0s (n : ℕ) : Path (ring6 (n+9) 1 2 2 1 3) (ring6 (n+3) 1 2 2 1 3) [0, 5] [0, 5] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 5]) (b:=[0, 5]) (l:=(ring6 (n+9) 1 2 2 1 3)) (m:=(ring6 (n+3) 1 2 2 1 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring6 9 1 2 2 1 3) [4096, 97, 0, 99, 4096, 2, 4192, 4098, 99, 4192, 4098, 99]
-    (replacement [0, 38, 43, 41, 41, 42] [114, 129, 130, 124, 126, 127]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 38, 43, 41, 41, 42] [114, 129, 130, 124, 126, 127]) rfl (by decide) rfl rfl rfl rfl
 theorem kit10p1 (n : ℕ) : Path (ring6 3 1 2 2 1 3) (ring6 (n+3) 1 1 3 2 2) [0, 5] [0, 3, 4, 5] ([n+4] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4]) (J:=[4]) 0
   exact flex (a:=[0, 5]) (b:=[0, 3, 4, 5]) (l:=(ring6 3 1 2 2 1 3)) (m:=(ring6 (n+3) 1 1 3 2 2).rotate 0) (I:=[n+4]) (J:=[4]) (false,33) n (ring6 3 1 2 2 1 3) [4096, 129]
-    (replacement [33, 3, 4, 5, 0, 32] [100, 3, 4, 5, 96, 99]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [33, 3, 4, 5, 0, 32] [100, 3, 4, 5, 96, 99]) rfl (by decide) rfl rfl rfl rfl
 theorem kit10p1s (n : ℕ) : Path (ring6 (n+9) 1 1 3 2 2) (ring6 (n+3) 1 1 3 2 2) [0, 3, 4, 5] [0, 3, 4, 5] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 3, 4, 5]) (b:=[0, 3, 4, 5]) (l:=(ring6 (n+9) 1 1 3 2 2)) (m:=(ring6 (n+3) 1 1 3 2 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring6 9 1 1 3 2 2) [0, 4192, 4098, 97, 4096, 99, 0, 99, 4096, 2, 4193, 4192]
-    (replacement [0, 40, 42, 43, 43, 42] [123, 126, 129, 130, 131, 128]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 40, 42, 43, 43, 42] [123, 126, 129, 130, 131, 128]) rfl (by decide) rfl rfl rfl rfl
 theorem kit10p2 : Path (ring6 3 1 1 3 2 2) (ring4 2 2 2 2) [0, 3, 4, 5] all8 ([] : List ℕ) ([] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[]) 0
   have h := @frozen_sound (ring6 3 1 1 3 2 2) ((ring4 2 2 2 2).rotate 0) [0, 3, 4, 5] all8 [] [] []
@@ -2912,11 +2911,11 @@ theorem kit10 (x0 x1 : ℕ) : Piece (ring4 2 2 2 2) (ring4 2 2 2 2) [] all8 (inp
 theorem kit11p0 (n : ℕ) : Path (ring4 2 2 2 2) (ring6 (n+7) 1 1 3 1 2) [] [0, 3, 4, 5] ([3,n+8] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+8]) (J:=[4, 4]) 0
   exact flex (a:=[]) (b:=[0, 3, 4, 5]) (l:=(ring4 2 2 2 2)) (m:=(ring6 (n+7) 1 1 3 1 2).rotate 0) (I:=[3,n+8]) (J:=[4, 4]) (false,34) n (ring4 2 2 2 2) [4192, 4098, 257]
-    (replacement [34, 3, 0, 32, 32, 33] [103, 3, 96, 97, 99, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 3, 0, 32, 32, 33] [103, 3, 96, 97, 99, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit11p0s (n : ℕ) : Path (ring6 (n+13) 1 1 3 1 2) (ring6 (n+7) 1 1 3 1 2) [0, 3, 4, 5] [0, 3, 4, 5] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 3, 4, 5]) (b:=[0, 3, 4, 5]) (l:=(ring6 (n+13) 1 1 3 1 2)) (m:=(ring6 (n+7) 1 1 3 1 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring6 13 1 1 3 1 2) [0, 97, 4096, 2, 4192, 4098, 99, 4192, 4098, 99, 97, 4100]
-    (replacement [0, 36, 41, 43, 42, 40] [108, 123, 129, 130, 127, 121]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 36, 41, 43, 42, 40] [108, 123, 129, 130, 127, 121]) rfl (by decide) rfl rfl rfl rfl
 theorem kit11p1 : Path (ring6 7 1 1 3 1 2) (ring4 2 2 2 2) [0, 3, 4, 5] all8 ([3, 3, 3] : List ℕ) ([4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3]) (J:=[4, 4, 4]) 0
   have h := @frozen_sound (ring6 7 1 1 3 1 2) ((ring4 2 2 2 2).rotate 0) [0, 3, 4, 5] all8 [3, 3, 3] [4, 4, 4] []
@@ -2934,19 +2933,19 @@ theorem kit11 (x0 : ℕ) : Piece (ring4 2 2 2 2) (ring4 2 2 2 2) [] all8 (inputs
 theorem kit12p0 (n : ℕ) : Path (ring2 3 3) (ring6 (n+3) 2 2 2 2 1) [] [0, 1, 2, 3, 4] ([3,3,n+4] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,n+4]) (J:=[4, 4]) 0
   exact flex (a:=[]) (b:=[0, 1, 2, 3, 4]) (l:=(ring2 3 3)) (m:=(ring6 (n+3) 2 2 2 2 1).rotate 0) (I:=[3,3,n+4]) (J:=[4, 4]) (false,34) n (ring2 3 3) [4192, 4192, 133]
-    (replacement [34, 33, 33, 32, 32, 1] [103, 100, 101, 97, 98, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 33, 33, 32, 32, 1] [103, 100, 101, 97, 98, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit12p0s (n : ℕ) : Path (ring6 (n+9) 2 2 2 2 1) (ring6 (n+3) 2 2 2 2 1) [0, 1, 2, 3, 4] [0, 1, 2, 3, 4] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 4
   exact flex (a:=[0, 1, 2, 3, 4]) (b:=[0, 1, 2, 3, 4]) (l:=(ring6 (n+9) 2 2 2 2 1)) (m:=(ring6 (n+3) 2 2 2 2 1).rotate 4) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring6 9 2 2 2 2 1) [4100, 101, 4100, 101, 4100, 99, 3, 3, 4096, 4192, 4193, 97]
-    (replacement [0, 41, 42, 42, 43, 40] [123, 126, 127, 129, 130, 121]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 42, 42, 43, 40] [123, 126, 127, 129, 130, 121]) rfl (by decide) rfl rfl rfl rfl
 theorem kit12p1 (n : ℕ) : Path (ring6 3 2 2 2 2 1) (ring6 (n+7) 1 1 2 1 2) [0, 1, 2, 3, 4] [0, 1, 2, 3, 4, 5] ([3,3,n+8] : List ℕ) ([4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,n+8]) (J:=[4, 4, 4]) 0
   exact flex (a:=[0, 1, 2, 3, 4]) (b:=[0, 1, 2, 3, 4, 5]) (l:=(ring6 3 2 2 2 2 1)) (m:=(ring6 (n+7) 1 1 2 1 2).rotate 0) (I:=[3,3,n+8]) (J:=[4, 4, 4]) (false,37) n (ring6 3 2 2 2 2 1) [4100, 101, 4100, 97, 4096, 257]
-    (replacement [37, 1, 2, 34, 35, 36] [112, 1, 102, 105, 108, 111]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [37, 1, 2, 34, 35, 36] [112, 1, 102, 105, 108, 111]) rfl (by decide) rfl rfl rfl rfl
 theorem kit12p1s (n : ℕ) : Path (ring6 (n+13) 1 1 2 1 2) (ring6 (n+7) 1 1 2 1 2) [0, 1, 2, 3, 4, 5] [0, 1, 2, 3, 4, 5] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 4
   exact flex (a:=[0, 1, 2, 3, 4, 5]) (b:=[0, 1, 2, 3, 4, 5]) (l:=(ring6 (n+13) 1 1 2 1 2)) (m:=(ring6 (n+7) 1 1 2 1 2).rotate 4) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring6 13 1 1 2 1 2) [0, 0, 4096, 4193, 4192, 101, 4192, 4098, 97, 4096, 101, 0]
-    (replacement [0, 34, 37, 38, 42, 41] [102, 111, 114, 126, 129, 124]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 34, 37, 38, 42, 41] [102, 111, 114, 126, 129, 124]) rfl (by decide) rfl rfl rfl rfl
 theorem kit12p2 : Path (ring6 7 1 1 2 1 2) (ring2 3 3) [0, 1, 2, 3, 4, 5] all8 ([] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[4]) 0
   have h := @frozen_sound (ring6 7 1 1 2 1 2) ((ring2 3 3).rotate 0) [0, 1, 2, 3, 4, 5] all8 [] [4] []
@@ -2964,27 +2963,27 @@ theorem kit12 (x0 x1 : ℕ) : Piece (ring2 3 3) (ring2 3 3) [] all8 (inputs (fat
 theorem kit13p0 (n : ℕ) : Path (ring2 2 2) (ring4 (n+4) 1 1 3) [] [0, 3] ([n+5] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+5]) (J:=[4]) 2
   exact flex (a:=[]) (b:=[0, 3]) (l:=(ring2 2 2)) (m:=(ring4 (n+4) 1 1 3).rotate 2) (I:=[n+5]) (J:=[4]) (false,32) n (ring2 2 2) [4256]
-    (replacement [32, 1, 0, 32] [98, 1, 96, 97]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 1, 0, 32] [98, 1, 96, 97]) rfl (by decide) rfl rfl rfl rfl
 theorem kit13p0s (n : ℕ) : Path (ring4 (n+10) 1 1 3) (ring4 (n+4) 1 1 3) [0, 3] [0, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 3]) (b:=[0, 3]) (l:=(ring4 (n+10) 1 1 3)) (m:=(ring4 (n+4) 1 1 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 10 1 1 3) [0, 4192, 4098, 99, 4192, 4098, 99, 97, 4098, 1, 99, 4096]
-    (replacement [0, 40, 42, 43] [120, 126, 129, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 40, 42, 43] [120, 126, 129, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit13p1 (n : ℕ) : Path (ring4 4 1 1 3) (ring4 (n+3) 1 2 3) [0, 3] [0, 1, 2, 3] ([n+4] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4]) (J:=[4]) 2
   exact flex (a:=[0, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 4 1 1 3)) (m:=(ring4 (n+3) 1 2 3).rotate 2) (I:=[n+4]) (J:=[4]) (false,33) n (ring4 4 1 1 3) [0, 4224]
-    (replacement [33, 3, 0, 33] [101, 3, 99, 100]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [33, 3, 0, 33] [101, 3, 99, 100]) rfl (by decide) rfl rfl rfl rfl
 theorem kit13p1s (n : ℕ) : Path (ring4 (n+9) 1 2 3) (ring4 (n+3) 1 2 3) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+9) 1 2 3)) (m:=(ring4 (n+3) 1 2 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 9 1 2 3) [4096, 97, 4192, 4098, 99, 97, 4098, 1, 99, 4096, 2, 4193]
-    (replacement [0, 41, 43, 43] [126, 129, 130, 131]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 43, 43] [126, 129, 130, 131]) rfl (by decide) rfl rfl rfl rfl
 theorem kit13p2 (n : ℕ) : Path (ring4 3 1 2 3) (ring4 (n+6) 2 2 2) [0, 1, 2, 3] [0, 1, 2, 3] ([n+7] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+7]) (J:=[4]) 0
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 3 1 2 3)) (m:=(ring4 (n+6) 2 2 2).rotate 0) (I:=[n+7]) (J:=[4]) (false,33) n (ring4 3 1 2 3) [4096, 225]
-    (replacement [33, 3, 0, 32] [100, 3, 96, 99]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [33, 3, 0, 32] [100, 3, 96, 99]) rfl (by decide) rfl rfl rfl rfl
 theorem kit13p2s (n : ℕ) : Path (ring4 (n+12) 2 2 2) (ring4 (n+6) 2 2 2) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+12) 2 2 2)) (m:=(ring4 (n+6) 2 2 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 12 2 2 2) [4192, 4098, 97, 4096, 99, 0, 99, 4096, 2, 4192, 4098, 99]
-    (replacement [0, 41, 43, 42] [123, 129, 130, 127]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 43, 42] [123, 129, 130, 127]) rfl (by decide) rfl rfl rfl rfl
 theorem kit13p3 : Path (ring4 6 2 2 2) (ring2 2 2) [0, 1, 2, 3] all8 ([3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3]) (J:=[4, 4, 4, 4]) 0
   have h := @frozen_sound (ring4 6 2 2 2) ((ring2 2 2).rotate 0) [0, 1, 2, 3] all8 [3, 3, 3, 3] [4, 4, 4, 4] []
@@ -3002,19 +3001,19 @@ theorem kit13 (x0 x1 x2 : ℕ) : Piece (ring2 2 2) (ring2 2 2) [] all8 (inputs (
 theorem kit15p0 (n : ℕ) : Path (ring2 4 2) (ring4 (n+4) 2 2 2) [] [0, 1, 3] ([3,n+5] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,n+5]) (J:=[4, 4]) 0
   exact flex (a:=[]) (b:=[0, 1, 3]) (l:=(ring2 4 2)) (m:=(ring4 (n+4) 2 2 2).rotate 0) (I:=[3,n+5]) (J:=[4, 4]) (false,34) n (ring2 4 2) [4192, 4098, 163]
-    (replacement [34, 33, 0, 32] [103, 100, 96, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 33, 0, 32] [103, 100, 96, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem kit15p0s (n : ℕ) : Path (ring4 (n+10) 2 2 2) (ring4 (n+4) 2 2 2) [0, 1, 3] [0, 1, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 3]) (b:=[0, 1, 3]) (l:=(ring4 (n+10) 2 2 2)) (m:=(ring4 (n+4) 2 2 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 10 2 2 2) [4192, 4098, 97, 4096, 99, 0, 99, 4096, 2, 4192, 4098, 99]
-    (replacement [0, 41, 43, 42] [123, 129, 130, 127]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 43, 42] [123, 129, 130, 127]) rfl (by decide) rfl rfl rfl rfl
 theorem kit15p1 (n : ℕ) : Path (ring4 4 2 2 2) (ring4 (n+6) 1 2 1) [0, 1, 3] [0, 1, 2, 3] ([3,3,3,n+7] : List ℕ) ([4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,n+7]) (J:=[4, 4, 4]) 0
   exact flex (a:=[0, 1, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 4 2 2 2)) (m:=(ring4 (n+6) 1 2 1).rotate 0) (I:=[3,3,3,n+7]) (J:=[4, 4, 4]) (false,38) n (ring4 4 2 2 2) [4192, 4098, 97, 4096, 99, 0, 227]
-    (replacement [38, 35, 0, 32] [115, 106, 96, 114]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [38, 35, 0, 32] [115, 106, 96, 114]) rfl (by decide) rfl rfl rfl rfl
 theorem kit15p1s (n : ℕ) : Path (ring4 (n+12) 1 2 1) (ring4 (n+6) 1 2 1) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+12) 1 2 1)) (m:=(ring4 (n+6) 1 2 1).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 12 1 2 1) [4096, 1, 4192, 4098, 99, 4192, 4098, 99, 97, 4098, 1, 99]
-    (replacement [0, 41, 43, 38] [123, 129, 130, 115]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 41, 43, 38] [123, 129, 130, 115]) rfl (by decide) rfl rfl rfl rfl
 theorem kit15p2 : Path (ring4 6 1 2 1) (ring2 4 2) [0, 1, 2, 3] all8 ([] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[4]) 0
   have h := @frozen_sound (ring4 6 1 2 1) ((ring2 4 2).rotate 0) [0, 1, 2, 3] all8 [] [4] []
@@ -3032,35 +3031,35 @@ theorem kit15 (x0 x1 : ℕ) : Piece (ring2 4 2) (ring2 4 2) [] all8 (inputs (fat
 theorem kit16p0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+3) 1 2 2) [] [0] ([n+4] : List ℕ) ([] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4]) (J:=[]) 0
   exact flex (a:=[]) (b:=[0]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+3) 1 2 2).rotate 0) (I:=[n+4]) (J:=[]) (false,32) n (ring4 1 2 2 3) [131]
-    (replacement [32, 1, 2, 3] [97, 1, 2, 96]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 1, 2, 3] [97, 1, 2, 96]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p0s (n : ℕ) : Path (ring4 (n+9) 1 2 2) (ring4 (n+3) 1 2 2) [0] [0] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0]) (b:=[0]) (l:=(ring4 (n+9) 1 2 2)) (m:=(ring4 (n+3) 1 2 2).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 9 1 2 2) [4096, 97, 4096, 99, 4098, 97, 4096, 99, 4098, 97, 4096, 99]
-    (replacement [0, 40, 43, 42] [120, 129, 130, 127]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 40, 43, 42] [120, 129, 130, 127]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p1 (n : ℕ) : Path (ring4 3 1 2 2) (ring6 (n+3) 2 1 2 1 3) [0] [0, 1, 4, 5] ([n+4] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4]) (J:=[4, 4]) 4
   exact flex (a:=[0]) (b:=[0, 1, 4, 5]) (l:=(ring4 3 1 2 2)) (m:=(ring6 (n+3) 2 1 2 1 3).rotate 4) (I:=[n+4]) (J:=[4, 4]) (false,33) n (ring4 3 1 2 2) [4096, 4224]
-    (replacement [33, 32, 2, 3, 0, 33] [101, 97, 2, 3, 99, 100]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [33, 32, 2, 3, 0, 33] [101, 97, 2, 3, 99, 100]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p1s (n : ℕ) : Path (ring6 (n+9) 2 1 2 1 3) (ring6 (n+3) 2 1 2 1 3) [0, 1, 4, 5] [0, 1, 4, 5] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 4
   exact flex (a:=[0, 1, 4, 5]) (b:=[0, 1, 4, 5]) (l:=(ring6 (n+9) 2 1 2 1 3)) (m:=(ring6 (n+3) 2 1 2 1 3).rotate 4) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring6 9 2 1 2 1 3) [97, 0, 2, 4096, 4192, 4193, 97, 4096, 101, 4100, 97, 4096]
-    (replacement [0, 36, 37, 41, 42, 43] [108, 111, 123, 126, 129, 130]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 36, 37, 41, 42, 43] [108, 111, 123, 126, 129, 130]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p2 (n : ℕ) : Path (ring6 3 2 1 2 1 3) (ring4 (n+5) 2 2 3) [0, 1, 4, 5] [0, 1, 2, 3] ([n+8] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+8]) (J:=[4]) 2
   exact flex (a:=[0, 1, 4, 5]) (b:=[0, 1, 2, 3]) (l:=(ring6 3 2 1 2 1 3)) (m:=(ring4 (n+5) 2 2 3).rotate 2) (I:=[n+8]) (J:=[4]) (false,32) n (ring6 3 2 1 2 1 3) [257, 0, 4098]
-    (replacement [32, 5, 0, 34] [99, 5, 102, 103]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 5, 0, 34] [99, 5, 102, 103]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p2s (n : ℕ) : Path (ring4 (n+11) 2 2 3) (ring4 (n+5) 2 2 3) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+11) 2 2 3)) (m:=(ring4 (n+5) 2 2 3).rotate 2) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 11 2 2 3) [4192, 4098, 97, 99, 4096, 97, 4096, 99, 0, 2, 4096, 4193]
-    (replacement [0, 42, 43, 43] [126, 129, 130, 131]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 42, 43, 43] [126, 129, 130, 131]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p3 (n : ℕ) : Path (ring4 5 2 2 3) (ring4 (n+1) 3 2 2) [0, 1, 2, 3] [0, 1, 2, 3] ([3,3,3,n+4,3] : List ℕ) ([4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3,3,3,n+4,3]) (J:=[4, 4, 4, 4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 5 2 2 3)) (m:=(ring4 (n+1) 3 2 2).rotate 2) (I:=[3,3,3,n+4,3]) (J:=[4, 4, 4, 4, 4]) (false,37) n (ring4 5 2 2 3) [4194, 101, 4100, 97, 4096, 129, 4096, 99, 4096, 4]
-    (replacement [37, 38, 0, 40] [114, 115, 123, 121]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [37, 38, 0, 40] [114, 115, 123, 121]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p3s (n : ℕ) : Path (ring4 (n+7) 3 2 2) (ring4 (n+1) 3 2 2) [0, 1, 2, 3] [0, 1, 2, 3] ([3, 3, 3, 3, 3, 3] : List ℕ) ([4, 4, 4, 4, 4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) 0
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+7) 3 2 2)) (m:=(ring4 (n+1) 3 2 2).rotate 0) (I:=[3, 3, 3, 3, 3, 3]) (J:=[4, 4, 4, 4, 4, 4]) (false,0) n (ring4 7 3 2 2) [4195, 4100, 101, 97, 4100, 101, 4100, 99, 3, 3, 4096, 4192]
-    (replacement [0, 43, 43, 42] [129, 130, 131, 127]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 43, 43, 42] [129, 130, 131, 127]) rfl (by decide) rfl rfl rfl rfl
 theorem kit16p4 : Path (ring4 1 3 2 2) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([] : List ℕ) ([] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[]) 0
   have h := @frozen_sound (ring4 1 3 2 2) ((ring4 1 3 2 2).rotate 0) [0, 1, 2, 3] all8 [] [] []
@@ -3239,18 +3238,18 @@ theorem charge (s : Axis) (n : ℕ) : Piece (lane s 0) (lane s n) [] (known s) {
     exact flex (l:=lane none 0) (m:=lane none n) (a:=[]) (b:=[0,1])
       (I:=[n+4]) (J:=[4]) (false,32) n (lane none 0) [129,4096]
       (replacement [32,33] [99,100])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
 theorem dropIn (o : Bool) (n : ℕ) :
     Piece (state o (n+2)) (lane none n) (active o) all8 {2} := by
   cases o
   · exact flex (l:=state false (n+2)) (m:=lane none n) (a:=[2,3]) (b:=all8)
       (I:=[2]) (J:=[4]) (false,2) n (state false 2) [67,3,4096]
       (replacement [2,34] [102,103])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
   · exact flex (l:=state true (n+2)) (m:=lane none n) (a:=[1,2]) (b:=all8)
       (I:=[2]) (J:=[4]) (false,2) n (state true 2) [67,2,4096]
       (replacement [2,34] [102,103])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
 
 theorem leave (o : Bool) (n : ℕ) :
     Piece (lane none (n+2)) (state o n) [0,1] all8 {2} := by
@@ -3258,12 +3257,12 @@ theorem leave (o : Bool) (n : ℕ) :
   · have h := flex (l:=lane none (n+2)) (m:=(state false n).rotate 2) (a:=[0,1]) (b:=all8)
       (I:=[2]) (J:=[4]) (false,0) n (lane none 2) [4160]
       (replacement [32,1,0,32] [98,1,96,97])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
     exact h.turn (List.rotate_perm _ _)
   · exact flex (l:=lane none (n+2)) (m:=state true n) (a:=[0,1]) (b:=all8)
       (I:=[2]) (J:=[4]) (false,0) n (lane none 2) [4161]
       (replacement [32,32,0,1] [97,98,0,96])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
 theorem depart (o : Bool) : Piece (lane none 1) (state o 0) [0,1] all8 {3} := by
   cases o
   · have h := @frozen_sound (lane none 1) ((state false 0).rotate 2) [0,1] all8 [3] [4] []
@@ -3280,17 +3279,17 @@ theorem crossing (s : Axis) (n : ℕ) :
   · exact flex (l:=lane none 1) (m:=lane none n) (a:=[0,1]) (b:=all8)
       (I:=[2,n+5]) (J:=[4,4]) (false,33) n (lane none 1) [4160,161,0,4096]
       (replacement [33,35] [105,106])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
   · have h := flex (l:=state false 1) (m:=(state false n).rotate 2) (a:=[2,3]) (b:=all8)
       (I:=[n+5,2]) (J:=[4,4]) (false,32) n (state false 1) [4257,4162,3,3]
       (replacement [2,33,32,32] [99,105,97,98])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
     rw [add_comm]
     exact h.turn (List.rotate_perm _ _)
   · have h := flex (l:=state true 1) (m:=(state true n).rotate 2) (a:=[1,2]) (b:=all8)
       (I:=[2,n+5]) (J:=[4,4]) (false,33) n (state true 1) [4161,4258,2,0]
       (replacement [2,33,33,32] [99,100,105,98])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
     exact h.turn (List.rotate_perm _ _)
 abbrev Bag := Multiset ℕ
 abbrev low (n d : ℕ) := Multiset.replicate n d
@@ -3703,7 +3702,7 @@ theorem stayE (a : ℕ) : Stay (EE a) := by
     flex (l:=s 0) (m:=s (4*a)) (a:=[]) (b:=all8)
       (I:=[4*a+4]) (J:=[4]) (false,32) (4*a) (s 0) [129,4096]
       (replacement [32,33] [99,100])
-      rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+      rfl (by decide) rfl rfl rfl rfl
   exact init.seq (pay none 0 a all8 (known_sub none) (fun _ h => h))
 
 theorem switchG (a : ℕ) : Switch (G a) :=
@@ -3775,7 +3774,7 @@ theorem landing (n : ℕ) :
     Path (duo n 0) (r n) mask all8 (low 2 2) (low 3 4) ∅ :=
   flex (a:=mask) (b:=all8) (l:=duo n 0) (m:=r n) (I:=[2,2]) (J:=[4,4,4]) (false,0) n
     (duo 0 0) [4160,1,4096,4162,1] (replacement [2,34,0,35] [102,103,105,108])
-    rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    rfl (by decide) rfl rfl rfl rfl
 theorem stack (n i : ℕ) :
     Path (duo (n+2*i) (2*i)) (duo n 0) mask mask (low (2*i) 2) (low (2*i) 4) ∅ := by
   induction i with
@@ -3835,27 +3834,27 @@ theorem repeat4 {l : ℕ → List Slot} {a : Mask}
 theorem redCCCCghhp0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+5) 3 1 2) [] [0, 1] ([n+7] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+7]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 1]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+5) 3 1 2).rotate 0) (I:=[n+7]) (J:=[4]) (false,32) n (ring4 1 2 2 3) [227, 4096]
-    (replacement [32, 33, 2, 3] [99, 100, 2, 96]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 33, 2, 3] [99, 100, 2, 96]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCCCghhp0s (n : ℕ) : Path (ring4 (n+9) 3 1 2) (ring4 (n+5) 3 1 2) [0, 1] [0, 1] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1]) (l:=(ring4 (n+9) 3 1 2)) (m:=(ring4 (n+5) 3 1 2).rotate 0) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 9 3 1 2) [65, 3, 4096, 4160]
-    (replacement [0, 35, 35, 34] [105, 106, 107, 103]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 35, 35, 34] [105, 106, 107, 103]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCCCghhp1 (n : ℕ) : Path (ring4 5 3 1 2) (ring4 (n+5) 1 1 2) [0, 1] [0, 1, 2, 3] ([2,2,n+6] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2,2,n+6]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1, 2, 3]) (l:=(ring4 5 3 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 0) (I:=[2,2,n+6]) (J:=[4, 4]) (false,36) n (ring4 5 3 1 2) [65, 3, 4096, 4160, 193]
-    (replacement [36, 34, 0, 35] [109, 103, 105, 108]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [36, 34, 0, 35] [109, 103, 105, 108]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCCCghhp1s (n : ℕ) : Path (ring4 (n+9) 1 1 2) (ring4 (n+5) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+9) 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 9 1 1 2) [0, 4096, 4161, 67]
-    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCCCghhp2 (n : ℕ) : Path (ring4 5 1 1 2) (ring4 (n+6) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([2,n+7] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2,n+7]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 5 1 1 2)) (m:=(ring4 (n+6) 1 1 2).rotate 0) (I:=[2,n+7]) (J:=[4, 4]) (false,35) n (ring4 5 1 1 2) [0, 4096, 4160, 225]
-    (replacement [35, 33, 0, 34] [106, 100, 102, 105]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [35, 33, 0, 34] [106, 100, 102, 105]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCCCghhp2s (n : ℕ) : Path (ring4 (n+10) 1 1 2) (ring4 (n+6) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+10) 1 1 2)) (m:=(ring4 (n+6) 1 1 2).rotate 2) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 10 1 1 2) [0, 4096, 4161, 67]
-    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCCCghhp3 : Path (ring4 6 1 1 2) (ring4 1 3 2 2) [0, 1, 2, 3] all8 ([2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring4 6 1 1 2) ((ring4 1 3 2 2).rotate 0) [0, 1, 2, 3] all8 [2] [4, 4] []
@@ -3875,35 +3874,35 @@ theorem redCCCCghh (x0 x1 x2 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) [] a
 theorem redCCeffgp0 (n : ℕ) : Path (ring4 1 2 2 3) (ring4 (n+3) 3 1 2) [] [0, 1] ([n+5] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+5]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 1]) (l:=(ring4 1 2 2 3)) (m:=(ring4 (n+3) 3 1 2).rotate 0) (I:=[n+5]) (J:=[4]) (false,32) n (ring4 1 2 2 3) [163, 4096]
-    (replacement [32, 33, 2, 3] [99, 100, 2, 96]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 33, 2, 3] [99, 100, 2, 96]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp0s (n : ℕ) : Path (ring4 (n+7) 3 1 2) (ring4 (n+3) 3 1 2) [0, 1] [0, 1] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1]) (l:=(ring4 (n+7) 3 1 2)) (m:=(ring4 (n+3) 3 1 2).rotate 0) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 7 3 1 2) [65, 3, 4096, 4160]
-    (replacement [0, 35, 35, 34] [105, 106, 107, 103]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 35, 35, 34] [105, 106, 107, 103]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp1 (n : ℕ) : Path (ring4 3 3 1 2) (ring4 (n+1) 3 1 2) [0, 1] [0, 1, 2, 3] ([n+4,2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+4,2]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1, 2, 3]) (l:=(ring4 3 3 1 2)) (m:=(ring4 (n+1) 3 1 2).rotate 0) (I:=[n+4,2]) (J:=[4, 4]) (false,32) n (ring4 3 3 1 2) [129, 4096, 4162, 1]
-    (replacement [32, 33, 0, 34] [99, 100, 102, 105]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 33, 0, 34] [99, 100, 102, 105]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp1s (n : ℕ) : Path (ring4 (n+5) 3 1 2) (ring4 (n+1) 3 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+5) 3 1 2)) (m:=(ring4 (n+1) 3 1 2).rotate 0) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 5 3 1 2) [65, 3, 4096, 4160]
-    (replacement [0, 35, 35, 34] [105, 106, 107, 103]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 35, 35, 34] [105, 106, 107, 103]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp2 (n : ℕ) : Path (ring4 1 3 1 2) (ring4 (n+4) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([n+5] : List ℕ) ([] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+5]) (J:=[]) 0
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 1 3 1 2)) (m:=(ring4 (n+4) 1 1 2).rotate 0) (I:=[n+5]) (J:=[]) (false,32) n (ring4 1 3 1 2) [161]
-    (replacement [32, 3, 0, 1] [97, 3, 0, 96]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [32, 3, 0, 1] [97, 3, 0, 96]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp2s (n : ℕ) : Path (ring4 (n+8) 1 1 2) (ring4 (n+4) 1 1 2) [0, 1, 2, 3] [0, 1, 2, 3] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 2
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1, 2, 3]) (l:=(ring4 (n+8) 1 1 2)) (m:=(ring4 (n+4) 1 1 2).rotate 2) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 8 1 1 2) [0, 4096, 4161, 67]
-    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp3 (n : ℕ) : Path (ring4 4 1 1 2) (ring2 (n+5) 1) [0, 1, 2, 3] [0, 1] ([n+6] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+6]) (J:=[4]) 0
   exact flex (a:=[0, 1, 2, 3]) (b:=[0, 1]) (l:=(ring4 4 1 1 2)) (m:=(ring2 (n+5) 1).rotate 0) (I:=[n+6]) (J:=[4]) (false,34) n (ring4 4 1 1 2) [0, 4096, 193]
-    (replacement [34, 33] [103, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 33] [103, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp3s (n : ℕ) : Path (ring2 (n+9) 1) (ring2 (n+5) 1) [0, 1] [0, 1] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1]) (l:=(ring2 (n+9) 1)) (m:=(ring2 (n+5) 1).rotate 0) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring2 9 1) [4096, 4160, 65, 3]
-    (replacement [0, 33] [99, 105]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33] [99, 105]) rfl (by decide) rfl rfl rfl rfl
 theorem redCCeffgp4 : Path (ring2 5 1) (ring4 1 3 2 2) [0, 1] all8 ([2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2]) (J:=[4, 4]) 0
   have h := @frozen_sound (ring2 5 1) ((ring4 1 3 2 2).rotate 0) [0, 1] all8 [2] [4, 4] []
@@ -3920,11 +3919,11 @@ theorem redCCeffg (x0 x1 x2 x3 : ℕ) : Piece (ring4 1 2 2 3) (ring4 1 3 2 2) []
 theorem redCgp0 (n : ℕ) : Path (ring2 2 3) (ring4 (n+5) 1 1 2) [] [0, 3] ([2,n+6] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2,n+6]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 3]) (l:=(ring2 2 3)) (m:=(ring4 (n+5) 1 1 2).rotate 0) (I:=[2,n+6]) (J:=[4]) (false,33) n (ring2 2 3) [4160, 193]
-    (replacement [33, 1, 0, 32] [100, 1, 96, 99]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [33, 1, 0, 32] [100, 1, 96, 99]) rfl (by decide) rfl rfl rfl rfl
 theorem redCgp0s (n : ℕ) : Path (ring4 (n+9) 1 1 2) (ring4 (n+5) 1 1 2) [0, 3] [0, 3] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 2
   exact flex (a:=[0, 3]) (b:=[0, 3]) (l:=(ring4 (n+9) 1 1 2)) (m:=(ring4 (n+5) 1 1 2).rotate 2) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 9 1 1 2) [0, 4096, 4161, 67]
-    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) rfl rfl rfl rfl
 theorem redCgp1 : Path (ring4 5 1 1 2) (ring2 2 3) [0, 3] all8 ([] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[4]) 0
   have h := @frozen_sound (ring4 5 1 1 2) ((ring2 2 3).rotate 0) [0, 3] all8 [] [4] []
@@ -3941,19 +3940,19 @@ theorem redCg (x0 : ℕ) : Piece (ring2 2 3) (ring2 2 3) [] all8 (G x0) := by
 theorem redCffp0 (n : ℕ) : Path (ring2 2 3) (ring4 (n+4) 1 1 2) [] [0, 3] ([2,n+5] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2,n+5]) (J:=[4]) 0
   exact flex (a:=[]) (b:=[0, 3]) (l:=(ring2 2 3)) (m:=(ring4 (n+4) 1 1 2).rotate 0) (I:=[2,n+5]) (J:=[4]) (false,33) n (ring2 2 3) [4160, 161]
-    (replacement [33, 1, 0, 32] [100, 1, 96, 99]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [33, 1, 0, 32] [100, 1, 96, 99]) rfl (by decide) rfl rfl rfl rfl
 theorem redCffp0s (n : ℕ) : Path (ring4 (n+8) 1 1 2) (ring4 (n+4) 1 1 2) [0, 3] [0, 3] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 2
   exact flex (a:=[0, 3]) (b:=[0, 3]) (l:=(ring4 (n+8) 1 1 2)) (m:=(ring4 (n+4) 1 1 2).rotate 2) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring4 8 1 1 2) [0, 4096, 4161, 67]
-    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33, 35, 34] [99, 105, 106, 104]) rfl (by decide) rfl rfl rfl rfl
 theorem redCffp1 (n : ℕ) : Path (ring4 4 1 1 2) (ring2 (n+4) 1) [0, 3] [0, 1] ([n+5] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[n+5]) (J:=[4]) 0
   exact flex (a:=[0, 3]) (b:=[0, 1]) (l:=(ring4 4 1 1 2)) (m:=(ring2 (n+4) 1).rotate 0) (I:=[n+5]) (J:=[4]) (false,34) n (ring4 4 1 1 2) [0, 4096, 161]
-    (replacement [34, 33] [103, 102]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [34, 33] [103, 102]) rfl (by decide) rfl rfl rfl rfl
 theorem redCffp1s (n : ℕ) : Path (ring2 (n+8) 1) (ring2 (n+4) 1) [0, 1] [0, 1] ([2, 2] : List ℕ) ([4, 4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[2, 2]) (J:=[4, 4]) 0
   exact flex (a:=[0, 1]) (b:=[0, 1]) (l:=(ring2 (n+8) 1)) (m:=(ring2 (n+4) 1).rotate 0) (I:=[2, 2]) (J:=[4, 4]) (false,0) n (ring2 8 1) [4096, 4160, 65, 3]
-    (replacement [0, 33] [99, 105]) rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    (replacement [0, 33] [99, 105]) rfl (by decide) rfl rfl rfl rfl
 theorem redCffp2 : Path (ring2 4 1) (ring2 2 3) [0, 1] all8 ([] : List ℕ) ([4] : List ℕ) ∅ := by
   apply Path.rotated (I:=[]) (J:=[4]) 0
   have h := @frozen_sound (ring2 4 1) ((ring2 2 3).rotate 0) [0, 1] all8 [] [4] []
@@ -4011,12 +4010,12 @@ theorem ccStart (n : ℕ) : Piece (ccState 0) (ccState n) [] all8 {n+4} :=
   flex (l:=ccState 0) (m:=ccState n) (a:=[]) (b:=all8)
     (I:=[n+4]) (J:=[4]) (false,32) n (ccState 0) [4224,2]
     (replacement [32,32] [99,97])
-    rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    rfl (by decide) rfl rfl rfl rfl
 theorem ccTick (n : ℕ) : Piece (ccState (n+2)) (ccState n) all8 all8 {2} :=
   flex (l:=ccState (n+2)) (m:=ccState n) (a:=all8) (b:=all8)
     (I:=[2]) (J:=[4]) (false,0) n (ccState 2) [4160,1]
     (replacement [0,32] [96,99])
-    rfl (by decide) (by decide) rfl rfl (by decide) (by decide) rfl rfl
+    rfl (by decide) rfl rfl rfl rfl
 theorem ccHigh (n : ℕ) : Piece (ccState 0) (ccState 0) [] all8 ({2*n+4} + low n 2) := by
   have k : Piece (ccState (2*n)) (ccState 0) all8 all8 (low n 2) := by
     induction n with
